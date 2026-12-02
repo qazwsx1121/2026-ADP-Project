@@ -54,7 +54,7 @@ bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
 ### 주행 (터미널 3개)
 
 ```bash
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=gt        # T1 시뮬
+ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf        # T1 시뮬 (RViz 포함, 위치추정은 파티클 필터)
 ros2 launch svg_mppi svg_mppi_launch.xml                                                 # T2 SVG-MPPI
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=0   # T3
 ```
@@ -118,3 +118,77 @@ bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_noise params=$C/<설정>.ya
 - Honda et al., "Stein Variational Guided Model Predictive Path Integral Control: Proposal and Experiments with Fast Maneuvering Vehicles", ICRA 2024 ([arXiv:2309.11040](https://arxiv.org/abs/2309.11040))
 - 공식 코드: https://github.com/kohonda/proj-svg_mppi
 - ForzaETH race stack: https://github.com/ForzaETH/race_stack
+
+---
+
+# 최종 제출 안내 (`/home/misys/README.md`용)
+
+## [레이스 스택 사용법]
+
+터미널 3개를 **모두 컨테이너(`misys:final_demo`) 안에서** 엽니다. 각 터미널에서 먼저 아래 3줄을 실행합니다.
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/forza_ws/race_stack/install/setup.bash
+cd ~/forza_ws/race_stack
+```
+
+실행 순서는 T1 → T2 → T3이고, 각 명령은 앞 터미널이 뜬 뒤 실행합니다.
+
+```bash
+# [터미널 1] 시뮬레이터 + 위치추정(파티클 필터) + RViz  (RViz는 이 launch가 함께 띄움)
+ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
+
+# [터미널 2] Race Stack (SVG-MPPI 컨트롤러)
+ros2 launch svg_mppi svg_mppi_launch.xml
+
+# [터미널 3] Race Manager (num_obstacles는 1, 3, 5 중 선택)
+ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=1
+```
+
+- 위치추정은 반드시 `pose_source:=pf`입니다(gt는 감점).
+- CPU가 부족해 컨트롤러 계산 시간이 25 ms를 넘으면 T2를 `ros2 launch svg_mppi svg_mppi_launch.xml params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml`로 실행합니다.
+- 평가 중에는 파라미터를 바꾸지 않습니다. 시뮬레이터와 Race Manager는 수정하지 않았습니다.
+- 환경변수는 터미널 3개에서 `ROS_DOMAIN_ID`가 같아야 합니다(기본값 그대로 쓰면 됩니다).
+
+## [변경 사항들]
+
+기본 이미지(`misys:forza_full`) 대비 변경 내용입니다(근거: 이 저장소 Git 기록, `race_stack_changes/particle_filter.diff`).
+
+| 구분 | 위치 | 내용 / 목적 |
+|---|---|---|
+| 추가 ROS 패키지 | `~/forza_ws/race_stack/svg_mppi` (원본: `svg_mppi/`) | SVG-MPPI 컨트롤러 노드. `/scan`, `/car_state/odom`, `/global_waypoints_scaled` → `/drive` |
+| 추가 외부 코드 | `proj-svg_mppi/` | 공식 SVG-MPPI(kohonda/proj-svg_mppi, MIT), 수정 없이 컴파일 |
+| 수정 파일 | `particle_filter/particle_filter/particle_filter.py` | 오도메트리 이동량을 속도 x 간격으로 계산, 시스템 시계 점프 대응 (pf 위치 순간이동 방지) |
+| 추가 도구 | `svg_mppi_exp/tools/`, `configs/`, `analysis/` | 실험·학습·검증, 주행 중 파라미터 적용(`param_scheduler.py`) |
+| 추가 파이썬 라이브러리 | `svg_mppi_exp/pylib/` | Optuna 등 (pip 없이 사용하기 위해 포함) |
+| 설정 | `svg_mppi/config/svg_mppi.yaml`, `svg_mppi_light.yaml` | SVG-MPPI 파라미터 |
+
+- 설치: `bash apply_to_pc.sh` (코드 갱신 + 빌드). 최종 제출 시에는 `install_final_demo.sh`로 위 변경을 `misys:forza_full`에 설치해야 합니다. **`install_final_demo.sh`는 아직 작성되지 않았습니다.**
+- 새로 설치한 apt/pip 패키지와 버전: **미확인(확인 후 기록 필요)**.
+
+## [내부 조사가 요구되는 파일들]
+
+| 파일 | 담당자 | 구현 내용 |
+|---|---|---|
+| `svg_mppi/src/svg_mppi_node.cpp` | 미확인(`git log --stat --author`로 확인 필요) | ROS 2 연결 노드 |
+| `race_stack_changes/particle_filter/particle_filter/particle_filter.py` | 미확인 | 오도메트리 이동량 계산 수정 |
+| `svg_mppi_exp/tools/` | 미확인 | 실험·학습 도구 |
+
+- Git 작성자는 현재 `qazwsx1121`, `지민혁` 두 이름만 확인됩니다. 팀원(지민혁, 이해담, 국소이, 서병수)별 담당은 실제 기록 확인 후 채웁니다. 임의로 지정하지 않았습니다.
+- 최종 코드에서 제외된 실험 코드 여부: **미확인**.
+
+## [자체 평가 결과]
+
+아래 값은 아직 공식 평가 방식으로 확정 측정하지 않았습니다.
+
+| 항목 | 값 |
+|---|---|
+| obs1_best_lap_time | 미측정 |
+| obs1_highest_lap_count | 미측정 |
+| obs3_best_lap_time | 미측정 |
+| obs3_highest_lap_count | 미측정 |
+| obs5_best_lap_time | 미측정 |
+| obs5_highest_lap_count | 미측정 |
+
+Best lap time은 해당 장애물 조건에서 highest lap count를 달성한 같은 주행에서 얻은 값만 씁니다.
