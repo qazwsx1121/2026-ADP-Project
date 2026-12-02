@@ -63,6 +63,20 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
   `params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml`
 - 주행 중 파라미터 변경: `ros2 param set /svg_mppi <이름> <값>` (예: `reference_sdf.reference_speed_scale 1.2`, `svg_mppi.lambda 1.0`, `guide.enable true`)
 
+### Berlin 데모의 지도 기준 PF 초기화
+
+컨테이너 공유 폴더에 이 버전을 준비하고 기존 설치 절차(`apply_to_pc.sh`)를 적용한 뒤 실행합니다. `init_x`, `init_y`는 Berlin `map` 프레임의 미터 좌표이고, `init_yaw`는 +x 방향 기준 반시계방향 라디안입니다. 아래 값은 시작 자세 예시입니다. 데모에서 정한 출발 좌표와 방향으로 세 값을 모두 지정하세요.
+
+```bash
+bash ~/shared_dir/svg_mppi_exp/tools/run_exp.sh berlin_demo \
+  pose=pf init_source=map init_x=0.50 init_y=1.25 init_yaw=-0.70 \
+  obs=0 eval=1 dur=180
+```
+
+지도 초기화 노드는 `/initialpose`에 지정한 자세를 보내고 `/pf/viz/inferred_pose`로 수렴 여부를 확인합니다. 위치 오차가 1 m 미만이고 방향 오차가 30° 미만이면 SVG-MPPI를 시작합니다. 초기화를 확인하지 못하면 실행을 종료합니다. 로그는 실행 결과 폴더의 `init_pose.log`에 있습니다.
+
+데모 모드에서 **초기화 노드의 구독 토픽은 `/pf/viz/inferred_pose`뿐**입니다. 자동 복구는 꺼집니다. 기존 실험 로그와 채점의 GT 사용, 제공 스택의 EKF 입력은 기존 설정을 따릅니다. 기존처럼 `pose=pf`로 실행하거나 `init_source=gt`를 지정하면 실험용 GT 초기화를 사용합니다.
+
 ### 실험·학습
 
 ```bash

@@ -1,48 +1,72 @@
 #!/usr/bin/env python3
-"""pose_source:=pf 로 실험할 때 시작 위치를 particle filter 에 알려준다.
-
-매뉴얼의 "RViz 2D Pose Estimate 로 시작 위치 지정"을 자동으로 하는 것과 같다.
-시뮬레이터의 실제 위치(/car_state/odom_GT)를 한 번 읽어 /initialpose 로 보낸다.
-(컨트롤러는 이 값을 쓰지 않는다. 시작할 때 측위를 초기화하는 용도뿐)
-
-[11/24] 보낸 메시지가 사라지는 일이 있었다 (particle filter 가 아직 구독 전이거나, 컴퓨터가 잠깐 멈춤).
-그러면 particle filter 는 지도 전체에서 위치를 찾다가 엉뚱한 곳(14 m 밖)에 자리 잡았다.
-이제 particle filter 가 구독할 때까지 기다리고, 보낸 뒤 /pf/viz/inferred_pose 가 1 m 안으로 들어왔는지 확인해서
-아니면 다시 보낸다 (최대 5번).
-"""
+"""Initialize PF from experiment GT or an explicit Berlin map pose."""
+import argparse
 import math
 import sys
 import time
 
-import rclpy
-from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
-from nav_msgs.msg import Odometry
 
-
-def spin_until(node, cond, timeout):
+def spin_until(rclpy, node, cond, timeout):
     t0 = time.monotonic()  # the system clock can jump (WSL2)
     while not cond() and time.monotonic() - t0 < timeout:
         rclpy.spin_once(node, timeout_sec=0.1)
     return cond()
 
 
-def main():
-    rclpy.init()
-    node = rclpy.create_node("init_pf_pose")
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=("gt", "map"), default="gt")
+    parser.add_argument("--x", type=float, help="Map x in meters")
+    parser.add_argument("--y", type=float, help="Map y in meters")
+    parser.add_argument("--yaw", type=float, help="Map yaw in radians")
+    parser.add_argument("--validate-only", action="store_true", help="Validate options without starting ROS")
+    args = parser.parse_args(argv)
+    values = (args.x, args.y, args.yaw)
+    if args.source == "map" and not all(value is not None and math.isfinite(value) for value in values):
+        parser.error("--source map requires finite --x, --y and --yaw")
+    if args.source == "gt" and any(value is not None for value in values):
+        parser.error("--x, --y and --yaw require --source map")
+    return args
+
+
+def gt_pose(rclpy, node):
+    from nav_msgs.msg import Odometry
+
+    got = {}
+    sub = node.create_subscription(Odometry, "/car_state/odom_GT", lambda m: got.setdefault("odom", m), 10)
+    try:
+        if spin_until(rclpy, node, lambda: "odom" in got, 30.0):
+            return got["odom"].pose.pose
+        print("init_pf_pose: /car_state/odom_GT 를 받지 못함", flush=True)
+        return None
+    finally:
+        node.destroy_subscription(sub)
+
+
+def initialize(rclpy, node, args):
+    from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
+
     pub = node.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
     got = {}
-    node.create_subscription(Odometry, "/car_state/odom_GT", lambda m: got.setdefault("odom", m), 10)
     node.create_subscription(PoseStamped, "/pf/viz/inferred_pose", lambda m: got.__setitem__("pf", m), 10)
-    if not spin_until(node, lambda: "odom" in got, 30.0):
-        print("init_pf_pose: /car_state/odom_GT 를 받지 못함", flush=True)
-        sys.exit(1)
-    if not spin_until(node, lambda: pub.get_subscription_count() > 0, 15.0):
-        print("init_pf_pose: /initialpose 구독자가 없음", flush=True)
-    m = got["odom"]
-    p = m.pose.pose.position
     msg = PoseWithCovarianceStamped()
     msg.header.frame_id = "map"
-    msg.pose.pose = m.pose.pose
+    if args.source == "map":
+        msg.pose.pose.position.x, msg.pose.pose.position.y = args.x, args.y
+        msg.pose.pose.orientation.z = math.sin(args.yaw / 2)
+        msg.pose.pose.orientation.w = math.cos(args.yaw / 2)
+        print(f"init_pf_pose: source=map x={args.x} y={args.y} yaw={args.yaw} rad", flush=True)
+    else:
+        pose = gt_pose(rclpy, node)
+        if pose is None:
+            return 1
+        msg.pose.pose = pose
+
+    if not spin_until(rclpy, node, lambda: pub.get_subscription_count() > 0, 15.0):
+        print("init_pf_pose: /initialpose 구독자가 없음", flush=True)
+        if args.source == "map":
+            return 1
+    p = msg.pose.pose.position
     msg.pose.covariance[0] = msg.pose.covariance[7] = 0.01
     msg.pose.covariance[35] = 0.005
 
@@ -50,22 +74,54 @@ def main():
         q = got.get("pf")
         return math.hypot(q.pose.position.x - p.x, q.pose.position.y - p.y) if q else float("inf")
 
+    def confirmed():
+        if not pf_err() < 1.0:
+            return False
+        if args.source == "gt":
+            return True
+        pose = got["pf"]
+        if pose.header.frame_id != "map":
+            return False
+        q = pose.pose.orientation
+        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2))
+        delta = yaw - args.yaw
+        return abs(math.atan2(math.sin(delta), math.cos(delta))) < math.pi / 6
+
     for attempt in range(1, 6):
-        for _ in range(3):
+        got.pop("pf", None)
+        for _ in range(1 if args.source == "map" else 3):
             msg.header.stamp = node.get_clock().now().to_msg()
             pub.publish(msg)
-            rclpy.spin_once(node, timeout_sec=0.3)
-        got.pop("pf", None)
-        if spin_until(node, lambda: pf_err() < 1.0, 3.0):
+            if args.source == "gt":
+                rclpy.spin_once(node, timeout_sec=0.3)
+        if args.source == "gt":
+            got.pop("pf", None)
+        if spin_until(rclpy, node, confirmed, 3.0):
             print(f"init_pf_pose: /initialpose -> ({p.x:.2f}, {p.y:.2f}), particle filter {pf_err():.2f} m "
                   f"(attempt {attempt})", flush=True)
-            break
-        print(f"init_pf_pose: attempt {attempt}: particle filter still {pf_err():.1f} m away, sending again", flush=True)
-    else:
-        print(f"init_pf_pose: /initialpose -> ({p.x:.2f}, {p.y:.2f}) NOT confirmed (pf {pf_err():.1f} m away)", flush=True)
-    node.destroy_node()
-    rclpy.shutdown()
+            return 0
+        print(f"init_pf_pose: attempt {attempt}: PF pose not confirmed (position error {pf_err():.1f} m)", flush=True)
+    print(f"init_pf_pose: /initialpose -> ({p.x:.2f}, {p.y:.2f}) NOT confirmed", flush=True)
+    return 1 if args.source == "map" else 0
+
+
+def main():
+    argv = sys.argv[1:]
+    split = argv.index("--ros-args") if "--ros-args" in argv else len(argv)
+    args = parse_args(argv[:split])
+    if args.validate_only:
+        return 0
+
+    import rclpy
+
+    rclpy.init(args=[sys.argv[0], *argv[split:]])
+    node = rclpy.create_node("init_pf_pose")
+    try:
+        return initialize(rclpy, node, args)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
