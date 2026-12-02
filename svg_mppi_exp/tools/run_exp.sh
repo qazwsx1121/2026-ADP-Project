@@ -16,6 +16,7 @@
 #   eval=1             최종 평가 방식: 자동 복구 없음, 첫 충돌(차가 멈춤) / maxlaps 바퀴 / dur 초 중 먼저 오는 것에서 종료
 #   maxlaps=10         eval=1 일 때 이 바퀴 수를 채우면 종료 (평가: 최대 10바퀴 또는 3분)
 #   pose=pf            차량 위치 소스: pf(particle filter, 기본, 최종 평가와 같음) | gt(시뮬 정답, 11/20 이전 결과와 비교할 때). pf면 시작 때 /initialpose 로 측위 초기화
+#   init_source=gt     PF 초기 자세 출처: gt(실험 기본값) | map(데모: init_x, init_y[m], init_yaw[rad] 필요)
 #   race_first=1       1: race_manager 를 먼저 켜고 첫 장애물 배치가 끝난 뒤 svg_mppi 를 켬 (race_manager 가 장애물 후보 계산에 ~3 s 걸려
 #                      그동안 차가 달리면 첫 장애물이 차 위에 생기는 문제 회피). 0: 예전 순서 (svg_mppi 먼저)
 #   [장애물 노이즈] onoise=0.10 위치 σ[m]  orot=1 회전 무작위  odyn=0.02 매초 추가로 흔듦[m]  nseed=0
@@ -25,8 +26,24 @@
 TAG=${1:-run}; shift
 dur=120; params=""; mode=svg_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0
 onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
+init_source=gt; init_x=""; init_y=""; init_yaw=""
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
 [ "$eval" = 1 ] && recover=0   # 평가 방식: 충돌하면 그 run 은 끝 (사람이 옮기지 않음)
+
+if [ "$init_source" != gt ] && [ "$init_source" != map ]; then
+  echo "init_source must be gt or map" >&2
+  exit 2
+fi
+if [ "$init_source" = map ]; then
+  if [ "$pose" != pf ]; then
+    echo "init_source=map requires pose=pf" >&2
+    exit 2
+  fi
+  init_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/init_pf_pose.py"
+  init_args=(--source map "--x=$init_x" "--y=$init_y" "--yaw=$init_yaw")
+  python3 "$init_script" "${init_args[@]}" --validate-only || exit 2
+  recover=0  # 데모 중 기록 노드가 /initialpose 로 자동 복구하는 것을 막음
+fi
 
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
@@ -36,6 +53,9 @@ OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
 WPNTS=~/forza_ws/race_stack/stack_master/maps/berlin/global_waypoints.json
 echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost pose=$pose race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
+if [ "$init_source" = map ]; then
+  printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
+fi
 cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"; fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"
@@ -80,7 +100,14 @@ fi
 for i in $(seq 1 60); do ros2 topic list 2>/dev/null | grep -q /global_waypoints_scaled && break; sleep 1; done
 sleep 3
 if [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치를 particle filter 에 알려줌
-  timeout 60 python3 $EXP/tools/init_pf_pose.py > "$OUT/init_pose.log" 2>&1 || echo "warning: init_pf_pose failed, see $OUT/init_pose.log"
+  if [ "$init_source" = map ]; then
+    if ! timeout 60 python3 "$init_script" "${init_args[@]}" > "$OUT/init_pose.log" 2>&1; then
+      echo "Map pose initialization failed; see $OUT/init_pose.log" >&2
+      exit 1
+    fi
+  else
+    timeout 60 python3 "$EXP/tools/init_pf_pose.py" > "$OUT/init_pose.log" 2>&1 || echo "warning: init_pf_pose failed, see $OUT/init_pose.log"
+  fi
   sleep 3
 fi
 
