@@ -31,8 +31,8 @@ svg_mppi:
       prediction_step_size: 15     # 15 x 0.05 s = 0.75 s 앞까지 예측
       prediction_interval: 0.05
       steer_delay: 0.025
-      max_steer_angle: 0.45
-      min_steer_angle: -0.45
+      max_steer_angle: 0.4189         # [12/02] 시뮬레이터 조향 한계(s_max)와 맞춤. 0.45 는 실제보다 작게 돈다고 예측해 헤어핀 충돌 (14 seed A/B: 연속 랩 91 -> 118)
+      min_steer_angle: -0.4189
       speed_prediction_mode: reference
       max_accel: 5.0
       min_accel: -3.0
