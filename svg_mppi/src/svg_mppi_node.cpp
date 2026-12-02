@@ -157,6 +157,7 @@ class SVGMPPINode : public rclcpp::Node {
     debug_dump_dir_ = declare_parameter<std::string>("debug.dump_dir", "");  // [진단] 비우면 꺼짐
     debug_flip_thresh_ = declare_parameter<double>("debug.flip_threshold", 0.12);
     debug_num_candidates_ = declare_parameter<int>("debug.num_candidates", 400);
+    debug_period_ = declare_parameter<double>("debug.period", 0.0);  // [진단] > 0: 뒤집힘과 상관없이 이 간격[s]마다 저장
 
     // ---------------- mppi_controller.yaml (official names) ----------------
     control_sampling_time_ = declare_parameter<double>("control_sampling_time", 0.025);
@@ -176,8 +177,8 @@ class SVGMPPINode : public rclcpp::Node {
     SP(int, "common.prediction_step_size", 15, common.prediction_step_size);
     SP(double, "common.prediction_interval", 0.05, common.prediction_interval);
     SP(double, "common.steer_delay", 0.025, common.steer_delay);
-    SP(double, "common.max_steer_angle", 0.45, common.max_steer_angle);
-    SP(double, "common.min_steer_angle", -0.45, common.min_steer_angle);
+    SP(double, "common.max_steer_angle", 0.4189, common.max_steer_angle);
+    SP(double, "common.min_steer_angle", -0.4189, common.min_steer_angle);
     SP(double, "common.max_accel", 5.0, common.max_accel);
     SP(double, "common.min_accel", -3.0, common.min_accel);
     SP(std::string, "common.speed_prediction_mode", std::string("reference"), common.speed_prediction_mode);
@@ -1287,7 +1288,11 @@ class SVGMPPINode : public rclcpp::Node {
     // trigger: steering jumps by more than 2*threshold, or the collision rate jumps from ~0 to > 0.3 in one cycle
     const bool flip = std::abs(steer - prev) > 2.0 * debug_flip_thresh_ || (prev_coll < 0.1 && collision_rate > 0.3);
     const double t = steady_sec();
-    if (!flip || t - last_dump_t_ < 2.0) return;
+    if (debug_period_ > 0.0) {
+      if (t - last_dump_t_ < debug_period_) return;
+    } else if (!flip || t - last_dump_t_ < 2.0) {
+      return;
+    }
     last_dump_t_ = t;
     auto seq_json = [](const mppi::cpu::StateSeq& s) {
       std::string o = "[";
@@ -1346,7 +1351,7 @@ class SVGMPPINode : public rclcpp::Node {
     if (FILE* f = fopen(b, "w")) {
       fputs(j.c_str(), f);
       fclose(f);
-      RCLCPP_WARN(get_logger(), "steer flip %.2f -> %.2f (collision rate %.2f) dumped to %s", prev, steer, collision_rate, b);
+      if (flip || debug_period_ <= 0.0) RCLCPP_WARN(get_logger(), "steer flip %.2f -> %.2f (collision rate %.2f) dumped to %s", prev, steer, collision_rate, b);
     }
   }
 
@@ -1437,6 +1442,7 @@ class SVGMPPINode : public rclcpp::Node {
   std::string static_map_topic_, mpc_mode_, debug_dump_dir_;
   double debug_flip_thresh_ = 0.12, last_dump_t_ = 0.0, dbg_prev_coll_ = 0.0;
   int debug_num_candidates_ = 400;
+  double debug_period_ = 0.0;
   std::mutex dbg_mtx_;
   std::vector<Pose2D> last_wps_;
   std::atomic<bool> drive_publish_enabled_{false}, visualize_candidates_{false}, constant_speed_mode_{false};

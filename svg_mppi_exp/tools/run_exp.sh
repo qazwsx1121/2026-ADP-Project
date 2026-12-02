@@ -13,6 +13,7 @@
 #   set="a:=1 b:=2"    시작 후 ros2 param set /svg_mppi 로 바꿀 값 (공백 구분, 이름:=값)
 #   sched=<yaml>       param_scheduler.py 표 (구간/장애물별 파라미터 자동 변경)
 #   debug=1            조향이 뒤집히는 순간 solver 상태를 OUT/flip_*.json 으로 저장
+#   dbgp=0.1 dbgn=100  (debug=1 과 같이) 뒤집힘과 상관없이 0.1 s 마다 저장, 샘플 궤적 100개
 #   eval=1             최종 평가 방식: 자동 복구 없음, 첫 충돌(차가 멈춤) / maxlaps 바퀴 / dur 초 중 먼저 오는 것에서 종료
 #   maxlaps=10         eval=1 일 때 이 바퀴 수를 채우면 종료 (평가: 최대 10바퀴 또는 3분)
 #   pose=pf            차량 위치 소스: pf(particle filter, 기본, 최종 평가와 같음) | gt(시뮬 정답, 11/20 이전 결과와 비교할 때). pf면 시작 때 /initialpose 로 측위 초기화
@@ -21,11 +22,14 @@
 #                      그동안 차가 달리면 첫 장애물이 차 위에 생기는 문제 회피). 0: 예전 순서 (svg_mppi 먼저)
 #   [장애물 노이즈] onoise=0.10 위치 σ[m]  orot=1 회전 무작위  odyn=0.02 매초 추가로 흔듦[m]  nseed=0
 #   [라이다 노이즈] snoise=0.03 거리 σ[m]  sdrop=0.02 빔 누락 확률  sghost=0.005 허상 점 확률 (컨트롤러만 봄)
+#   [IMU/odom 노이즈] vnoise=0.05 odom 속도 σ[m/s]  vscale=0.03 속도 스케일 오차  gnoise=0.02 각속도 σ[rad/s]  gbias=0.01 각속도 바이어스[rad/s]
+#                     ynoise=0.01 IMU 방향 σ[rad]  ydrift=0.002 IMU 방향 드리프트[rad/s]  (EKF 입력에 섞음: odom_imu_noise.py, nseed 공유)
 # 결과: ~/shared_dir/svg_mppi_exp/runs/<날짜_시간>_<tag>/  (race_result_*.json/png, trace.csv, events.csv, *.log)
 
 TAG=${1:-run}; shift
-dur=120; params=""; mode=svg_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0
+dur=120; params=""; mode=svg_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
 onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
+vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
 init_source=gt; init_x=""; init_y=""; init_yaw=""
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
 [ "$eval" = 1 ] && recover=0   # 평가 방식: 충돌하면 그 run 은 끝 (사람이 옮기지 않음)
@@ -52,17 +56,18 @@ EXP=~/shared_dir/svg_mppi_exp
 OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
 WPNTS=~/forza_ws/race_stack/stack_master/maps/berlin/global_waypoints.json
-echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost pose=$pose race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
+echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug dbgp=$dbgp onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost vnoise=$vnoise vscale=$vscale gnoise=$gnoise gbias=$gbias ynoise=$ynoise ydrift=$ydrift pose=$pose race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
 if [ "$init_source" = map ]; then
   printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
 fi
 cp "$params" "$OUT/params.yaml"
-if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"; fi
+if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"
 nz() { python3 -c "import sys; sys.exit(0 if float('$1') != 0 else 1)"; }
-SCAN_NOISE=0; OBS_NOISE=0
+SCAN_NOISE=0; OBS_NOISE=0; ODOM_NOISE=0
 { nz $snoise || nz $sdrop || nz $sghost; } && SCAN_NOISE=1
 { nz $onoise || nz $orot || nz $odyn; } && OBS_NOISE=1
+{ nz $vnoise || nz $vscale || nz $gnoise || nz $gbias || nz $ynoise || nz $ydrift; } && ODOM_NOISE=1
 if [ $SCAN_NOISE = 1 ]; then  # controller sees /scan_noisy, the simulator keeps the true scan
   sed -i 's#^\(\s*scan_topic:\s*\)/scan\b#\1/scan_noisy#' "$OUT/params.yaml"
   grep -q "scan_topic: /scan_noisy" "$OUT/params.yaml" || { echo "could not switch scan_topic"; exit 1; }
@@ -75,7 +80,7 @@ cleanup() {
   sleep 2
   for p in $PIDS; do kill -KILL -- -$p 2>/dev/null; done
   pkill -f rviz2 2>/dev/null; pkill -f "race_manager" 2>/dev/null; pkill -f exp_monitor.py 2>/dev/null; pkill -f param_scheduler.py 2>/dev/null
-  pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null
+  pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null; pkill -f odom_imu_noise.py 2>/dev/null
 }
 trap cleanup EXIT
 PIDS=""
@@ -88,7 +93,8 @@ start() {  # start <name> <cmd...> : new process group so it can be stopped as a
 # 이전 실행 잔여 프로세스 정리
 pkill -f "ros2 launch" 2>/dev/null; pkill -f rviz2 2>/dev/null; pkill -f gym_bridge 2>/dev/null; pkill -f svg_mppi_node 2>/dev/null
 pkill -f exp_monitor.py 2>/dev/null; pkill -f race_manager 2>/dev/null; pkill -f param_scheduler.py 2>/dev/null
-pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null; sleep 2
+pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null; pkill -f odom_imu_noise.py 2>/dev/null
+pkill -f "lib/robot_localization/ekf_node" 2>/dev/null; sleep 2
 
 [ "$pose" = gt ] || [ "$pose" = pf ] || { echo "pose must be gt or pf"; exit 1; }
 start base ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=$pose
@@ -99,6 +105,21 @@ fi
 # 시뮬 준비 대기
 for i in $(seq 1 60); do ros2 topic list 2>/dev/null | grep -q /global_waypoints_scaled && break; sleep 1; done
 sleep 3
+if [ $ODOM_NOISE = 1 ]; then
+  # IMU/odom 노이즈: 스택의 EKF 를 끄고, 입력 토픽만 노이즈 토픽으로 바꾼 같은 EKF(ekf_sim.yaml)를 다시 띄운다 (스택 파일은 그대로)
+  start odomnoise python3 $EXP/tools/odom_imu_noise.py --ros-args -p vsig:=$vnoise -p vscale:=$vscale -p gsig:=$gnoise \
+    -p gbias:=$gbias -p ysig:=$ynoise -p ydrift:=$ydrift -p seed:=$nseed
+  EKF_YAML=$(ros2 pkg prefix state_estimation)/share/state_estimation/config/ekf_sim.yaml
+  sed -e 's#^\(\s*odom0:\s*\)/car_state/odom_GT\s*$#\1/car_state/odom_noisy#' \
+      -e 's#^\(\s*imu0:\s*\)/vesc/sensors/imu/raw\s*$#\1/vesc/sensors/imu/raw_noisy#' "$EKF_YAML" > "$OUT/ekf_noisy.yaml"
+  grep -q "odom0: /car_state/odom_noisy" "$OUT/ekf_noisy.yaml" && grep -q "imu0: /vesc/sensors/imu/raw_noisy" "$OUT/ekf_noisy.yaml" \
+    || { echo "ERROR: could not switch EKF input topics (see $OUT/ekf_noisy.yaml)"; exit 1; }
+  pkill -f "lib/robot_localization/ekf_node"; sleep 1
+  start ekf ros2 run robot_localization ekf_node --ros-args -r __node:=ekf_filter_node --params-file "$OUT/ekf_noisy.yaml" \
+    -r /odometry/filtered:=/early_fusion/odom
+  sleep 2
+  pgrep -f "lib/robot_localization/ekf_node" >/dev/null || { echo "ERROR: noisy EKF did not start (see $OUT/ekf.log)"; exit 1; }
+fi
 if [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치를 particle filter 에 알려줌
   if [ "$init_source" = map ]; then
     if ! timeout 60 python3 "$init_script" "${init_args[@]}" > "$OUT/init_pose.log" 2>&1; then
@@ -111,8 +132,9 @@ if [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치
   sleep 3
 fi
 
+STOP_ARG=""; [ "$eval" = 1 ] && STOP_ARG="-p stop_file:=$OUT/STOP"   # 빈 값(-p stop_file:=)은 rcl 이 거부해 기록 노드가 죽음
 start monitor python3 $EXP/tools/exp_monitor.py --ros-args -p out_dir:=$OUT -p waypoints_file:=$WPNTS -p recover:=$([ "$recover" = 1 ] && echo true || echo false) \
-  -p stop_file:=$([ "$eval" = 1 ] && echo "$OUT/STOP" || echo "")
+  $STOP_ARG
 [ $SCAN_NOISE = 1 ] && start scannoise python3 $EXP/tools/scan_noise.py --ros-args -p sigma:=$snoise -p drop:=$sdrop -p ghost:=$sghost -p seed:=$nseed
 start_mppi() {
   start mppi ros2 launch svg_mppi svg_mppi_launch.xml mpc_mode:=$mode params:=$OUT/params.yaml
