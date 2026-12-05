@@ -159,6 +159,23 @@ class SVGMPPINode : public rclcpp::Node {
     debug_num_candidates_ = declare_parameter<int>("debug.num_candidates", 400);
     debug_period_ = declare_parameter<double>("debug.period", 0.0);  // [진단] > 0: 뒤집힘과 상관없이 이 간격[s]마다 저장
 
+    // [12/02] planner = SVG-MPPI, steering = pure pursuit on the MPPI optimal trajectory (team decision).
+    // MPPI's own first steering input chatters (~0.015 rad per step everywhere); PP follows the planned path with a
+    // speed-proportional lookahead L = offset + time * v (short L oscillates, long L cuts corners).
+    pp_enable_ = declare_parameter<bool>("pp.enable", false);
+    pp_offset_ = declare_parameter<double>("pp.lookahead_offset", 0.3);  // [m]
+    pp_time_ = declare_parameter<double>("pp.lookahead_time", 0.3);      // [s] lookahead grows by v * this
+    pp_min_ = declare_parameter<double>("pp.lookahead_min", 0.6);        // [m]
+    pp_max_ = declare_parameter<double>("pp.lookahead_max", 3.0);        // [m]
+    pp_wheelbase_ = declare_parameter<double>("pp.wheelbase", 0.33);     // [m] simulator lf + lr
+    pp_max_rate_ = declare_parameter<double>("pp.max_steer_rate", 0.0);  // [rad/s] 0 = no rate limit
+    pp_takeover_rate_ = declare_parameter<double>("pp.takeover_collision_rate", 0.0);  // MPPI steers above this (0 = never)
+    pp_takeover_hold_ = declare_parameter<double>("pp.takeover_hold", 0.5);            // [s] stay with MPPI after the rate drops
+    // [12/05] Savitzky-Golay smoothing of the MPPI optimal steer sequence (as in Nav2 MPPI): m past commands +
+    // u(0) + m planned inputs, spaced by prediction_interval. Removes per-cycle sampling noise, keeps planned turns.
+    sg_enable_ = declare_parameter<bool>("smoothing.sg_enable", false);
+    sg_window_ = static_cast<int>(declare_parameter<int>("smoothing.sg_window", 5));  // 5, 7 or 9 points
+
     // ---------------- mppi_controller.yaml (official names) ----------------
     control_sampling_time_ = declare_parameter<double>("control_sampling_time", 0.025);
     constant_speed_mode_ = declare_parameter<bool>("constant_speed_mode", false);
@@ -189,6 +206,7 @@ class SVGMPPINode : public rclcpp::Node {
     SP(double, "common.collision_weight", 1.0, common.collision_weight);
     SP(double, "common.q_terminal_dist", 1.0, common.q_terminal_dist);
     SP(double, "common.q_terminal_angle", 0.01, common.q_terminal_angle);
+    SP(double, "common.q_steer_rate", 0.0, common.q_steer_rate);  // [12/05] added to the official cost (0 = official)
 
     SP(int, "forward_mppi.sample_batch_num", 10000, forward_mppi.sample_batch_num);
     SP(double, "forward_mppi.lambda", 3.0, forward_mppi.lambda);
@@ -416,6 +434,17 @@ class SVGMPPINode : public rclcpp::Node {
       else if (n == "constant_speed_mode") constant_speed_mode_ = q.as_bool();
       else if (n == "pose_latency_comp") pose_latency_comp_ = q.as_bool();
       else if (n == "pose_latency_max") pose_latency_max_ = q.as_double();
+      else if (n == "pp.enable") pp_enable_ = q.as_bool();
+      else if (n == "pp.lookahead_offset") pp_offset_ = q.as_double();
+      else if (n == "pp.lookahead_time") pp_time_ = q.as_double();
+      else if (n == "pp.lookahead_min") pp_min_ = q.as_double();
+      else if (n == "pp.lookahead_max") pp_max_ = q.as_double();
+      else if (n == "pp.wheelbase") pp_wheelbase_ = q.as_double();
+      else if (n == "pp.max_steer_rate") pp_max_rate_ = q.as_double();
+      else if (n == "pp.takeover_collision_rate") pp_takeover_rate_ = q.as_double();
+      else if (n == "pp.takeover_hold") pp_takeover_hold_ = q.as_double();
+      else if (n == "smoothing.sg_enable") sg_enable_ = q.as_bool();
+      else if (n == "smoothing.sg_window") sg_window_ = static_cast<int>(q.as_int());
       else if (n == "steer_1st_delay") {
         std::lock_guard<std::mutex> lk(params_mtx_);
         steer_1st_delay_param_ = q.as_double();
@@ -1240,7 +1269,28 @@ class SVGMPPINode : public rclcpp::Node {
     const auto [best_seq, state_cost, collision_cost, input_error] = solver_->get_predictive_seq(x0, u_seq);
     (void)input_error;
 
-    const double steer = wrap(u_seq(0, mppi::CONTROL_SPACE::steer));
+    const double mppi_steer = sg_enable_ ? sg_smooth_steer(u_seq) : wrap(u_seq(0, mppi::CONTROL_SPACE::steer));
+    double steer = mppi_steer;
+    if (pp_enable_) {
+      // [12/03] PP cuts corners: it turns early and gently where MPPI plans "straight now, sharp turn later".
+      // In open space that only removes chatter, but in a tight gap (many sampled trajectories collide) the
+      // 0.2 m difference hits the obstacle. While MPPI's collision rate is high, send MPPI's own command
+      // until the rate stays below the threshold for takeover_hold seconds.
+      const double pp_steer = pure_pursuit_steer(x0, best_seq);
+      const double th = pp_takeover_rate_, tnow = steady_sec();
+      if (th > 0.0 && collision_rate >= th) {
+        if (!pp_takeover_) {
+          ++pp_takeover_count_;
+          RCLCPP_INFO(get_logger(), "[pp] MPPI takeover #%d: collision_rate %.2f at (%.2f, %.2f) v %.1f, pp %.2f -> mppi %.2f",
+                      pp_takeover_count_, collision_rate, robot.x, robot.y, robot.vel, pp_steer, mppi_steer);
+        }
+        pp_takeover_ = true;
+        pp_takeover_until_ = tnow + pp_takeover_hold_;
+      } else if (pp_takeover_ && tnow >= pp_takeover_until_) {
+        pp_takeover_ = false;
+      }
+      steer = pp_takeover_ ? mppi_steer : pp_steer;
+    }
     if (!debug_dump_dir_.empty()) debug_dump(x0, u_seq, best_seq, steer, collision_rate);
     double speed = reference_speed_;
     if (!constant_speed_mode_) {
@@ -1252,6 +1302,8 @@ class SVGMPPINode : public rclcpp::Node {
       }
     }
     last_cmd_steer_ = steer;
+    steer_hist_.push_back(steer);  // newest last, one entry per control cycle
+    while (steer_hist_.size() > 32) steer_hist_.pop_front();
 
     ackermann_msgs::msg::AckermannDriveStamped cmd;
     cmd.header.stamp = now();
@@ -1277,6 +1329,95 @@ class SVGMPPINode : public rclcpp::Node {
                            calc_ms, control_sampling_time_ * 1e3, ms(t_a, t_b), ms(t_b, t_c), ms(t_c, t_d),
                            ms(t0, t_a), sdf_ms_.load());
     }
+  }
+
+  // [12/05] Savitzky-Golay (window 5/7/9 = smoothing.sg_window, quadratic) value at the centre of
+  //   [cmd(t-mh) .. cmd(t-h), u(0), u(1) .. u(m)],  h = prediction_interval (u rows are h apart; commands are
+  //   control_sampling_time apart, so past commands are picked every h / control_sampling_time cycles).
+  // Falls back to u(0) until enough history exists.
+  double sg_smooth_steer(const mppi::cpu::ControlSeq& u) {
+    // quadratic SG coefficients for window 5 / 7 / 9 (half width m = 2 / 3 / 4), centre first
+    static constexpr double c5[3] = {17.0 / 35, 12.0 / 35, -3.0 / 35};
+    static constexpr double c7[4] = {7.0 / 21, 6.0 / 21, 3.0 / 21, -2.0 / 21};
+    static constexpr double c9[5] = {59.0 / 231, 54.0 / 231, 39.0 / 231, 14.0 / 231, -21.0 / 231};
+    const int win = sg_window_;
+    const int m = win <= 5 ? 2 : (win <= 7 ? 3 : 4);
+    const double* c = m == 2 ? c5 : (m == 3 ? c7 : c9);
+    const double u0 = wrap(u(0, mppi::CONTROL_SPACE::steer));
+    double h;
+    {
+      std::lock_guard<std::mutex> lk(params_mtx_);
+      h = params_.common.prediction_interval;
+    }
+    const int stride = std::max(1, static_cast<int>(std::lround(h / control_sampling_time_)));
+    if (u.rows() < m + 1 || static_cast<int>(steer_hist_.size()) < m * stride) return u0;
+    double acc = c[0] * u0;
+    for (int k = 1; k <= m; ++k) {
+      acc += c[k] * steer_hist_[steer_hist_.size() - static_cast<size_t>(k * stride)];
+      acc += c[k] * u(k, mppi::CONTROL_SPACE::steer);
+    }
+    double lo, hi;
+    {
+      std::lock_guard<std::mutex> lk(params_mtx_);
+      lo = params_.common.min_steer_angle;
+      hi = params_.common.max_steer_angle;
+    }
+    return std::clamp(acc, lo, hi);
+  }
+
+  // [12/02] pure pursuit on the MPPI optimal trajectory (state point = base_link, as in the MPPI model).
+  // Target = where the polyline [car, predicted states...] first leaves the circle of radius L around the car
+  // (interpolated, so the target does not jump between the ~0.1-0.25 m spaced states). If the whole prediction
+  // (0.75 s) is inside the circle (slow speed), the last predicted state is extended along its heading.
+  double pure_pursuit_steer(const mppi::cpu::State& x0, const mppi::cpu::StateSeq& seq) {
+    namespace S = mppi::STATE_SPACE;
+    const double cx = x0[S::x], cy = x0[S::y], yaw = x0[S::yaw], v = std::max(0.0, x0[S::vel]);
+    const double L = std::clamp(pp_offset_ + pp_time_ * v, static_cast<double>(pp_min_),
+                                std::max(static_cast<double>(pp_min_), static_cast<double>(pp_max_)));
+    double tx = 0.0, ty = 0.0;
+    bool found = false;
+    double px = cx, py = cy;
+    for (int i = 0; i < seq.rows() && !found; ++i) {
+      const double qx = seq(i, S::x), qy = seq(i, S::y);
+      if (std::hypot(qx - cx, qy - cy) >= L) {  // segment p->q leaves the circle: |p + t(q-p) - c| = L
+        const double dx = qx - px, dy = qy - py, fx = px - cx, fy = py - cy;
+        const double a = dx * dx + dy * dy, b = 2.0 * (fx * dx + fy * dy), c = fx * fx + fy * fy - L * L;
+        const double disc = b * b - 4.0 * a * c;
+        const double t = (a > 1e-12 && disc >= 0.0) ? std::clamp((-b + std::sqrt(disc)) / (2.0 * a), 0.0, 1.0) : 1.0;
+        tx = px + t * dx;
+        ty = py + t * dy;
+        found = true;
+      }
+      px = qx;
+      py = qy;
+    }
+    if (!found) {  // ray from the last state along its heading: |l + s*h - c| = L, s >= 0 (l is inside, so c < 0)
+      const int k = static_cast<int>(seq.rows()) - 1;
+      const double lx = k >= 0 ? seq(k, S::x) : cx, ly = k >= 0 ? seq(k, S::y) : cy, lyaw = k >= 0 ? seq(k, S::yaw) : yaw;
+      const double hx = std::cos(lyaw), hy = std::sin(lyaw), fx = lx - cx, fy = ly - cy;
+      const double b = 2.0 * (fx * hx + fy * hy), c = fx * fx + fy * fy - L * L;
+      const double s = 0.5 * (-b + std::sqrt(std::max(0.0, b * b - 4.0 * c)));
+      tx = lx + s * hx;
+      ty = ly + s * hy;
+    }
+    const double alpha = wrap(std::atan2(ty - cy, tx - cx) - yaw);
+    const double ld = std::max(1e-3, std::hypot(tx - cx, ty - cy));
+    double delta = std::atan(2.0 * pp_wheelbase_ * std::sin(alpha) / ld);
+    double lo, hi;
+    {
+      std::lock_guard<std::mutex> lk(params_mtx_);
+      lo = params_.common.min_steer_angle;
+      hi = params_.common.max_steer_angle;
+    }
+    delta = std::clamp(delta, lo, hi);
+    if (pp_max_rate_ > 0.0) {
+      const double d = pp_max_rate_ * control_sampling_time_;
+      delta = std::clamp(delta, last_cmd_steer_ - d, last_cmd_steer_ + d);
+    }
+    pp_tx_ = tx;
+    pp_ty_ = ty;
+    pp_L_ = L;
+    return delta;
   }
 
   // [진단] 조향 부호가 한 주기 만에 크게 뒤집히면 그 순간 solver 가 본 것을 JSON 으로 저장 (debug.dump_dir 가 비어 있으면 꺼짐)
@@ -1312,6 +1453,17 @@ class SVGMPPINode : public rclcpp::Node {
     j += "\"u_seq\":[";
     for (int i = 0; i < u_seq.rows(); ++i) j += (i ? "," : "") + std::to_string(u_seq(i, 0));
     j += "],\"best\":" + seq_json(best_seq);
+    {  // [12/05] steer sampling covariance actually used this cycle (adapted by SVG-MPPI when is_covariance_adaptation)
+      const auto covs = solver_->get_cov_matrices();
+      j += ",\"cov\":[";
+      for (size_t i = 0; i < covs.size(); ++i) j += (i ? "," : "") + std::to_string(covs[i](0, 0));
+      j += "]";
+    }
+    if (pp_enable_) {  // [12/02] PP target point, lookahead, and what MPPI alone would have steered
+      snprintf(b, sizeof(b), ",\"pp\":[%.3f,%.3f,%.3f],\"mppi_steer\":%.4f,\"takeover\":%d", pp_tx_, pp_ty_, pp_L_,
+               wrap(u_seq(0, mppi::CONTROL_SPACE::steer)), pp_takeover_ ? 1 : 0);
+      j += b;
+    }
     const auto nominal = solver_->get_control_seq();
     const auto [gseq, gcost, gcoll, gin] = solver_->get_predictive_seq(x0, nominal);
     (void)gin;
@@ -1444,6 +1596,17 @@ class SVGMPPINode : public rclcpp::Node {
   int debug_num_candidates_ = 400;
   double debug_period_ = 0.0;
   std::mutex dbg_mtx_;
+  // [12/02] pure pursuit steering on the MPPI trajectory
+  std::atomic<bool> pp_enable_{false};
+  std::atomic<double> pp_offset_{0.3}, pp_time_{0.3}, pp_min_{0.6}, pp_max_{3.0}, pp_wheelbase_{0.33}, pp_max_rate_{0.0};
+  double pp_tx_ = 0.0, pp_ty_ = 0.0, pp_L_ = 0.0;
+  std::atomic<double> pp_takeover_rate_{0.0}, pp_takeover_hold_{0.5};
+  bool pp_takeover_ = false;  // control thread only
+  double pp_takeover_until_ = 0.0;
+  int pp_takeover_count_ = 0;
+  std::atomic<bool> sg_enable_{false};
+  std::atomic<int> sg_window_{5};
+  std::deque<double> steer_hist_;  // control thread only
   std::vector<Pose2D> last_wps_;
   std::atomic<bool> drive_publish_enabled_{false}, visualize_candidates_{false}, constant_speed_mode_{false};
   int publish_costmap_every_ = 4, cycle_ = 0;

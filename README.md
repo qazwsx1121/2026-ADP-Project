@@ -10,14 +10,14 @@ ForzaETH race stack(ROS 2 Humble)의 PP/TLN 컨트롤러를 **SVG-MPPI**(Honda e
 ```
 
 - 컨트롤러는 SVG-MPPI 하나만 씁니다. 학습 결과는 `/drive`를 직접 내지 않고, MPPI의 파라미터만 바꿉니다.
-- 공식 SVG-MPPI 알고리즘 코드는 **수정하지 않고** 그대로 컴파일합니다. 우리가 만든 것은 ROS 2 연결 노드와 실험·학습 도구입니다.
+- 공식 SVG-MPPI 알고리즘 코드는 그대로 컴파일하고, 수정은 옵션 1건뿐입니다(조향 변화율 비용 `common.q_steer_rate`, 기본값 0 = 공식 동작). 우리가 만든 것은 ROS 2 연결 노드와 실험·학습 도구입니다.
 
 ## 저장소 구조
 
 | 경로 | 내용 |
 |---|---|
 | [`svg_mppi/`](svg_mppi/) | ROS 2 연결 노드 패키지 (공식 ROS 1 노드 3개를 노드 1개로 이식, 주행 중 파라미터 변경, 연속 장애물용 가이드 기준 경로 등). 자세한 내용은 [`svg_mppi/README.md`](svg_mppi/README.md) |
-| [`proj-svg_mppi/`](proj-svg_mppi/) | 공식 SVG-MPPI 코드 ([kohonda/proj-svg_mppi](https://github.com/kohonda/proj-svg_mppi), MIT, 수정 없음) |
+| [`proj-svg_mppi/`](proj-svg_mppi/) | 공식 SVG-MPPI 코드 ([kohonda/proj-svg_mppi](https://github.com/kohonda/proj-svg_mppi), MIT). 수정 1건: `common.q_steer_rate` 옵션 추가, 기본 0 = 공식 동작 |
 | [`svg_mppi_exp/tools/`](svg_mppi_exp/tools/) | 실험 실행(`run_exp.sh`, `batch*.sh`), 학습(`train.sh`, `tune.py`), 검증(`validate.sh`), 주행 중 파라미터 적용(`param_scheduler.py`), 노이즈 실험(`obstacle_noise.py`, `scan_noise.py`, `noise_sweep.sh`) |
 | [`svg_mppi_exp/configs/`](svg_mppi_exp/configs/) | 실험별 파라미터 파일, 학습 탐색 범위(`tune_space.yaml`) |
 | [`svg_mppi_exp/analysis/`](svg_mppi_exp/analysis/) | 결과 요약·그래프 스크립트 |
@@ -158,7 +158,8 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 | 구분 | 위치 | 내용 / 목적 |
 |---|---|---|
 | 추가 ROS 패키지 | `~/forza_ws/race_stack/svg_mppi` (원본: `svg_mppi/`) | SVG-MPPI 컨트롤러 노드. `/scan`, `/car_state/odom`, `/global_waypoints_scaled` → `/drive` |
-| 추가 외부 코드 | `proj-svg_mppi/` | 공식 SVG-MPPI(kohonda/proj-svg_mppi, MIT), 수정 없이 컴파일 |
+| 추가 외부 코드 | `proj-svg_mppi/` | 공식 SVG-MPPI(kohonda/proj-svg_mppi, MIT, f4fb7b7)를 컴파일 |
+| 수정 파일 (공식 코드) | `proj-svg_mppi/src/mppi_controller/include/mppi_controller/common.hpp`, `mpc_base.hpp`, `src/mpc_base.cpp` | 조향 변화율 비용 `common.q_steer_rate` 추가: 예측 조향각 변화율의 제곱에 가중치를 곱해 비용에 더함. 조향 떨림을 줄이려는 실험용 옵션이며, 기본값 0이면 공식 동작과 같음. 본 검증에서 0.01은 랩타임 손실로 채택하지 않아 설정값은 0. 수정 위치는 `[team 8` 주석으로 표시 |
 | 수정 파일 | `particle_filter/particle_filter/particle_filter.py` | 오도메트리 이동량을 속도 x 간격으로 계산, 시스템 시계 점프 대응 (pf 위치 순간이동 방지) |
 | 추가 도구 | `svg_mppi_exp/tools/`, `configs/`, `analysis/` | 실험·학습·검증, 주행 중 파라미터 적용(`param_scheduler.py`) |
 | 추가 파이썬 라이브러리 | `svg_mppi_exp/pylib/` | Optuna 등 (pip 없이 사용하기 위해 포함) |

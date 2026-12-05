@@ -22,7 +22,8 @@ namespace cpu {
           // q_speed_(params.q_speed),
           collision_weight_(params.collision_weight),
           q_terminal_dist_(params.q_terminal_dist),
-          q_terminal_angle_(params.q_terminal_angle)
+          q_terminal_angle_(params.q_terminal_angle),
+          q_steer_rate_(params.q_steer_rate)
     // q_terminal_speed_(params.q_terminal_speed),
     {
         // set parameters
@@ -354,7 +355,19 @@ namespace cpu {
 
         sum_collision_cost += collision_cost * collision_weight_;
 
-        return std::make_pair(sum_collision_cost, sum_collision_cost);
+        // [team 8, 2026-12-05] steering-rate cost (see the other state_cost)
+        return std::make_pair(sum_collision_cost + steer_rate_cost(local_state_seq), sum_collision_cost);
+    }
+
+    // [team 8, 2026-12-05] sum of q_steer_rate * (d steer / dt)^2 over the predicted steer state (0 when q_steer_rate = 0)
+    double MPCBase::steer_rate_cost(const StateSeq& state_seq) const {
+        if (q_steer_rate_ <= 0.0) return 0.0;
+        double cost = 0.0;
+        for (size_t i = 0; i + 1 < prediction_step_size_; i++) {
+            const double rate = (state_seq(i + 1, STATE_SPACE::steer) - state_seq(i, STATE_SPACE::steer)) / prediction_interval_;
+            cost += q_steer_rate_ * rate * rate;
+        }
+        return cost;
     }
 
     // calculate state cost using obstacle map and reference map from both global state sequence and local state sequence
@@ -415,6 +428,10 @@ namespace cpu {
         // cost += q_terminal_speed_ * diff_terminal_speed * diff_terminal_speed;
         sum_ref_cost += q_terminal_dist_ * diff_terminal_ref_path * diff_terminal_ref_path;
         sum_ref_cost += q_terminal_angle_ * diff_terminal_angle * diff_terminal_angle;
+
+        // [team 8, 2026-12-05] steering-rate cost: penalize how fast the (1st-order delayed) steer state changes,
+        // starting from the current steer. Smooths the command without a filter after the optimizer.
+        sum_ref_cost += steer_rate_cost(global_state_seq);
 
         double collision_cost = 10.0;
         if (local_obstacle_map.isInside(grid_map::Position(local_terminal_state(STATE_SPACE::x), local_terminal_state(STATE_SPACE::y)))) {
