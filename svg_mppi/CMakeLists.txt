@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.13)
 project(svg_mppi)
 
 # ---------------------------------------------------------------------------
-# 알고리즘 본체는 공식 저장소(kohonda/proj-svg_mppi)의 파일을 "그대로" 컴파일한다.
+# 알고리즘 본체는 공식 저장소(kohonda/proj-svg_mppi)의 파일을 이 패키지에서 직접 컴파일한다.
+# 저장소의 proj-svg_mppi/ 는 공식 코드(f4fb7b7)에 8조 수정 1건을 더한 사본이다:
+#   조향 변화율 비용 common.q_steer_rate (2026-12-05, 기본 0 = 공식 동작과 같음)
+#   수정 위치는 "[team 8" 주석으로 표시. apply_to_pc.sh 가 이 사본을 아래 경로로 복사해서 빌드한다.
 # 공식 코드를 고치면(VS Code) 이 패키지를 다시 빌드하는 것만으로 반영된다.
 #   기본 경로: ~/shared_dir/proj-svg_mppi/src/mppi_controller
 #   다른 곳에 받았으면: colcon build ... --cmake-args -DSVG_MPPI_CORE_DIR=<경로>

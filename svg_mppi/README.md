@@ -1,6 +1,6 @@
 # svg_mppi — ForzaETH race stack용 SVG-MPPI 컨트롤러 (8조)
 
-공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 **수정 없이** 컴파일해서,
+공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 컴파일해서,
 PP·TLN처럼 `/drive`로 주행 명령을 내는 ROS 2 노드로 쓰는 패키지입니다.
 
 ```
@@ -12,7 +12,7 @@ PP·TLN처럼 `/drive`로 주행 명령을 내는 ROS 2 노드로 쓰는 패키�
 | `src/svg_mppi_node.cpp` | 공식 ROS 1 노드 3개(reference_sdf_generator, local_costmap_generator, mppi_controller_ros)를 ROS 2 노드 하나로 옮긴 것 |
 | `config/svg_mppi.yaml` | 공식 설정값 그대로 (thread_num만 6으로) |
 | `launch/svg_mppi_launch.xml` | 실행 파일 (`mpc_mode:=svg_mppi` 또는 `forward_mppi`) |
-| 알고리즘 본체 | `~/shared_dir/proj-svg_mppi/src/mppi_controller` (공식 코드, 빌드 때 그대로 컴파일) |
+| 알고리즘 본체 | `~/shared_dir/proj-svg_mppi/src/mppi_controller` (공식 코드 + 8조 옵션 1건, 아래 "공식 코드 수정" 참고) |
 
 ## 설치 (컨테이너 안)
 ```bash
@@ -53,6 +53,11 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 - 레이스라인 지도(reference SDF)는 공식처럼 제어와 **별도 스레드**에서 갱신
 - 로봇 프레임은 `/car_state/odom`의 child_frame_id를 자동 사용 (우리 스택: `car_state/base_link`)
 - 25 ms를 넘기면 로그에 단계별 시간이 찍힘: `copy_sdf / costmap / solve / ref_sdf thread`
+
+### 공식 코드 수정 (12/05)
+- `common.q_steer_rate` (기본 0 = 공식 동작): 예측 조향각 변화율의 제곱 × 가중치를 비용에 더함. `common.hpp`, `mpc_base.hpp`, `mpc_base.cpp`에 `[team 8` 주석으로 표시.
+- 본 검증(pf, 장애물 3개 14 seed, 1·5개 각 7 seed)에서 0.01은 떨림 6~17% 감소, 연속 랩 같음, 최고 랩 약 0.13초 느림 → 설정값 0 유지.
+- 같은 실험용으로 노드에 `smoothing.sg_enable`(조향 SG 평활화, 기본 false)을 추가. 헤어핀에서 조향이 늦어 충돌해서 쓰지 않음.
 
 ## 추가 기능 (11/17): 기준 경로 확인용
 
