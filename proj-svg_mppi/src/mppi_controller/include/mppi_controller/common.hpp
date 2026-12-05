@@ -43,6 +43,8 @@ struct Params {
         double q_terminal_dist;
         double q_terminal_angle;
         double q_terminal_speed;
+        // [team 8, 2026-12-05] steering-rate cost weight on the predicted steer state (0 = original behaviour)
+        double q_steer_rate = 0.0;
     };
     Common common;
 

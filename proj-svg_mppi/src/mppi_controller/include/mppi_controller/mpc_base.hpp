@@ -71,6 +71,8 @@ namespace cpu {
         double reference_speed_prediction(const double& pos_x, const double& pos_y, const grid_map::GridMap& reference_map) const;
 
         std::pair<double, double> state_cost(const StateSeq& local_state_seq, const grid_map::GridMap& obstacle_map) const;
+
+        double steer_rate_cost(const StateSeq& state_seq) const;  // [team 8, 2026-12-05]
         std::pair<double, double> state_cost(const StateSeq& global_state_seq,
                                              const StateSeq& local_base_state_seq,
                                              const grid_map::GridMap& obstacle_map,
@@ -104,6 +106,7 @@ namespace cpu {
         const double collision_weight_;
         const double q_terminal_dist_;
         const double q_terminal_angle_;
+        const double q_steer_rate_;  // [team 8, 2026-12-05] steering-rate cost weight (0 = off)
         // const double q_terminal_speed_;
 
         // == Inner-variables ==
