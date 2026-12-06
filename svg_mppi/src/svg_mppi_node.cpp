@@ -162,15 +162,19 @@ class SVGMPPINode : public rclcpp::Node {
     // [12/02] planner = SVG-MPPI, steering = pure pursuit on the MPPI optimal trajectory (team decision).
     // MPPI's own first steering input chatters (~0.015 rad per step everywhere); PP follows the planned path with a
     // speed-proportional lookahead L = offset + time * v (short L oscillates, long L cuts corners).
-    pp_enable_ = declare_parameter<bool>("pp.enable", false);
+    // [12/06] Startup-only option (read-only, default true): the steering controller is fixed for the whole run.
+    {
+      rcl_interfaces::msg::ParameterDescriptor d;
+      d.read_only = true;
+      d.description = "true: pure pursuit on the MPPI optimal path is the steering controller (fixed at startup)";
+      pp_enable_ = declare_parameter<bool>("pp.enable", true, d);
+    }
     pp_offset_ = declare_parameter<double>("pp.lookahead_offset", 0.3);  // [m]
     pp_time_ = declare_parameter<double>("pp.lookahead_time", 0.3);      // [s] lookahead grows by v * this
     pp_min_ = declare_parameter<double>("pp.lookahead_min", 0.6);        // [m]
     pp_max_ = declare_parameter<double>("pp.lookahead_max", 3.0);        // [m]
     pp_wheelbase_ = declare_parameter<double>("pp.wheelbase", 0.33);     // [m] simulator lf + lr
     pp_max_rate_ = declare_parameter<double>("pp.max_steer_rate", 0.0);  // [rad/s] 0 = no rate limit
-    pp_takeover_rate_ = declare_parameter<double>("pp.takeover_collision_rate", 0.0);  // MPPI steers above this (0 = never)
-    pp_takeover_hold_ = declare_parameter<double>("pp.takeover_hold", 0.5);            // [s] stay with MPPI after the rate drops
     // [12/05] Savitzky-Golay smoothing of the MPPI optimal steer sequence (as in Nav2 MPPI): m past commands +
     // u(0) + m planned inputs, spaced by prediction_interval. Removes per-cycle sampling noise, keeps planned turns.
     sg_enable_ = declare_parameter<bool>("smoothing.sg_enable", false);
@@ -434,15 +438,12 @@ class SVGMPPINode : public rclcpp::Node {
       else if (n == "constant_speed_mode") constant_speed_mode_ = q.as_bool();
       else if (n == "pose_latency_comp") pose_latency_comp_ = q.as_bool();
       else if (n == "pose_latency_max") pose_latency_max_ = q.as_double();
-      else if (n == "pp.enable") pp_enable_ = q.as_bool();
       else if (n == "pp.lookahead_offset") pp_offset_ = q.as_double();
       else if (n == "pp.lookahead_time") pp_time_ = q.as_double();
       else if (n == "pp.lookahead_min") pp_min_ = q.as_double();
       else if (n == "pp.lookahead_max") pp_max_ = q.as_double();
       else if (n == "pp.wheelbase") pp_wheelbase_ = q.as_double();
       else if (n == "pp.max_steer_rate") pp_max_rate_ = q.as_double();
-      else if (n == "pp.takeover_collision_rate") pp_takeover_rate_ = q.as_double();
-      else if (n == "pp.takeover_hold") pp_takeover_hold_ = q.as_double();
       else if (n == "smoothing.sg_enable") sg_enable_ = q.as_bool();
       else if (n == "smoothing.sg_window") sg_window_ = static_cast<int>(q.as_int());
       else if (n == "steer_1st_delay") {
@@ -1269,28 +1270,11 @@ class SVGMPPINode : public rclcpp::Node {
     const auto [best_seq, state_cost, collision_cost, input_error] = solver_->get_predictive_seq(x0, u_seq);
     (void)input_error;
 
-    const double mppi_steer = sg_enable_ ? sg_smooth_steer(u_seq) : wrap(u_seq(0, mppi::CONTROL_SPACE::steer));
-    double steer = mppi_steer;
-    if (pp_enable_) {
-      // [12/03] PP cuts corners: it turns early and gently where MPPI plans "straight now, sharp turn later".
-      // In open space that only removes chatter, but in a tight gap (many sampled trajectories collide) the
-      // 0.2 m difference hits the obstacle. While MPPI's collision rate is high, send MPPI's own command
-      // until the rate stays below the threshold for takeover_hold seconds.
-      const double pp_steer = pure_pursuit_steer(x0, best_seq);
-      const double th = pp_takeover_rate_, tnow = steady_sec();
-      if (th > 0.0 && collision_rate >= th) {
-        if (!pp_takeover_) {
-          ++pp_takeover_count_;
-          RCLCPP_INFO(get_logger(), "[pp] MPPI takeover #%d: collision_rate %.2f at (%.2f, %.2f) v %.1f, pp %.2f -> mppi %.2f",
-                      pp_takeover_count_, collision_rate, robot.x, robot.y, robot.vel, pp_steer, mppi_steer);
-        }
-        pp_takeover_ = true;
-        pp_takeover_until_ = tnow + pp_takeover_hold_;
-      } else if (pp_takeover_ && tnow >= pp_takeover_until_) {
-        pp_takeover_ = false;
-      }
-      steer = pp_takeover_ ? mppi_steer : pp_steer;
-    }
+    // [12/06] One planner + one controller: with pp.enable (startup option, default true) SVG-MPPI is only the
+    // local planner (its optimal path best_seq) and pure pursuit is the only steering controller. MPPI's own
+    // steering output is not sent. There is no runtime switching between controllers.
+    const double steer = pp_enable_ ? pure_pursuit_steer(x0, best_seq)
+                                    : (sg_enable_ ? sg_smooth_steer(u_seq) : wrap(u_seq(0, mppi::CONTROL_SPACE::steer)));
     if (!debug_dump_dir_.empty()) debug_dump(x0, u_seq, best_seq, steer, collision_rate);
     double speed = reference_speed_;
     if (!constant_speed_mode_) {
@@ -1459,9 +1443,9 @@ class SVGMPPINode : public rclcpp::Node {
       for (size_t i = 0; i < covs.size(); ++i) j += (i ? "," : "") + std::to_string(covs[i](0, 0));
       j += "]";
     }
-    if (pp_enable_) {  // [12/02] PP target point, lookahead, and what MPPI alone would have steered
-      snprintf(b, sizeof(b), ",\"pp\":[%.3f,%.3f,%.3f],\"mppi_steer\":%.4f,\"takeover\":%d", pp_tx_, pp_ty_, pp_L_,
-               wrap(u_seq(0, mppi::CONTROL_SPACE::steer)), pp_takeover_ ? 1 : 0);
+    if (pp_enable_) {  // [12/02] PP target point, lookahead, and MPPI's first input (diagnostic only, never sent)
+      snprintf(b, sizeof(b), ",\"pp\":[%.3f,%.3f,%.3f],\"mppi_steer\":%.4f", pp_tx_, pp_ty_, pp_L_,
+               wrap(u_seq(0, mppi::CONTROL_SPACE::steer)));
       j += b;
     }
     const auto nominal = solver_->get_control_seq();
@@ -1597,13 +1581,9 @@ class SVGMPPINode : public rclcpp::Node {
   double debug_period_ = 0.0;
   std::mutex dbg_mtx_;
   // [12/02] pure pursuit steering on the MPPI trajectory
-  std::atomic<bool> pp_enable_{false};
+  std::atomic<bool> pp_enable_{true};
   std::atomic<double> pp_offset_{0.3}, pp_time_{0.3}, pp_min_{0.6}, pp_max_{3.0}, pp_wheelbase_{0.33}, pp_max_rate_{0.0};
   double pp_tx_ = 0.0, pp_ty_ = 0.0, pp_L_ = 0.0;
-  std::atomic<double> pp_takeover_rate_{0.0}, pp_takeover_hold_{0.5};
-  bool pp_takeover_ = false;  // control thread only
-  double pp_takeover_until_ = 0.0;
-  int pp_takeover_count_ = 0;
   std::atomic<bool> sg_enable_{false};
   std::atomic<int> sg_window_{5};
   std::deque<double> steer_hist_;  // control thread only
