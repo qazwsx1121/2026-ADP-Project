@@ -102,6 +102,10 @@ ros2 param set /svg_mppi guide.enable true
 RViz: `/mppi/guide_path` (DP 결과), `/mppi/guide_obstacles` (인식한 장애물 점), `/mppi/reference_path`.
 - 같은 칸이 스캔 3번 이상 보여야 장애물로 인정 (벽 오인식 방지), 라이다 점은 스캔 시각의 자세로 변환
 - `guide.w_side`: 직전 계획과 반대쪽으로 같은 장애물을 지나가는 비용 (좌/우 결정이 주기마다 뒤집히지 않게)
+- **좁은 틈 감속** (`guide.squeeze_*`, 12/06 추가, 기본 켬): DP 가 고른 경로가 장애물 옆을 지날 때 옆 여유(장애물 점 또는 벽까지)가 `squeeze_clear` 0.35 m 보다 작으면, 그곳 속도를 `squeeze_speed` 1.5 m/s x (여유 / 0.35) 로 제한(최소 `squeeze_min_speed` 0.8)하고 `squeeze_decel` 1.5 m/s² 로 미리 줄인다. 구간·좌표가 아니라 그 순간의 여유로만 정하는 일반 규칙.
+  - 원인 (디버그 덤프): 헤어핀 진입부 충돌은 장애물 생성기가 만든 폭 약 0.4 m 틈을 3.1 m/s로 지나가다 생김. 충돌 지도(반지름 0.15 부풀림)에서 차 중심이 지나갈 폭은 0.24 m
+  - A/B (pf, 같은 seed 번갈아, 장애물 3개 14쌍 + 5개 7쌍): 연속 랩 125 → 148, 헤어핀 충돌 14 → 5회, 최고 랩 대부분 ±0.2 s
+  - 함께 시험했지만 채택하지 않은 것: 회피 중 전체 감속 `guide.speed_scale` 0.7 (최고 랩 0.5~1.6 s 느려짐), `guide.wall_clear` 0.45 (50 → 35랩), 옮긴 경로 곡률 제한 `guide.max_path_curvature` 1.1 (효과 없음, 코드에 남아 있고 기본 0 = 끔)
 
 ### 3) 충돌 지도 부풀림 방식 (`local_costmap.inflation_mode`) — 기본값 circle 0.15 (11/19 변경)
 - `circle` (기본): 방향과 무관하게 반지름 `local_costmap.circle_radius` = 0.15 m (시뮬 차 반폭 0.10 + 여유 0.05)로 부풀림
