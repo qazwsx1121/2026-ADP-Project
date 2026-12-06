@@ -138,17 +138,16 @@ svg_mppi:
       curv_back: 0.5             # [m] 곡률을 볼 범위 (뒤)
       curv_keep_obs: 2.5         # [m] [11/26] 이 거리 안(앞)에 장애물이 보이면 곡률이 커도 guide 유지 (회피 중 헤어핀 입구에서 꺼져 장애물로 복귀하던 문제). 0 = 항상 쉼
 
-    # ---------- [12/02] 조향 = MPPI 경로 위 pure pursuit (팀 결정: planner MPPI + controller PP) ----------
+    # ---------- [12/02, 12/06] 구조 = planner SVG-MPPI + controller pure pursuit (팀 결정) ----------
+    # SVG-MPPI 는 경로(최적 예측 궤적)만 만들고, /drive 조향은 항상 PP 가 낸다. 주행 중 컨트롤러 전환(MUX)은 없다.
     pp:
-      enable: false                # true: MPPI 최적 경로를 PP 로 따라가 조향 / false: MPPI 의 첫 조향 입력을 그대로 사용
+      enable: true                 # 시작할 때만 정함(주행 중 변경 불가). true: PP 조향 / false: MPPI 첫 조향 입력(비교 실험용)
       lookahead_offset: 0.3        # [m]  lookahead L = offset + time * 속도 (짧으면 진동, 길면 코너 안쪽을 자름)
       lookahead_time: 0.3          # [s]
       lookahead_min: 0.6           # [m]
       lookahead_max: 3.0           # [m]
       wheelbase: 0.33              # [m] 시뮬레이터 lf + lr
       max_steer_rate: 0.0          # [rad/s] 조향 변화율 제한 (0 = 없음)
-      takeover_collision_rate: 0.5 # MPPI 샘플 충돌 비율이 이 값 이상이면 MPPI 조향을 그대로 씀 (좁은 틈에서 PP 의 코너 자르기 방지, 0 = 안 씀)
-      takeover_hold: 0.5           # [s] 충돌 비율이 내려간 뒤에도 이 시간 동안 MPPI 조향 유지
 
     # ---------- [12/05] MPPI 최적 조향 시퀀스 평활 (Nav2 MPPI 와 같은 Savitzky-Golay) ----------
     smoothing:

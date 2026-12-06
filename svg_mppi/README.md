@@ -1,7 +1,7 @@
 # svg_mppi — ForzaETH race stack용 SVG-MPPI 컨트롤러 (8조)
 
-공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 컴파일해서,
-PP·TLN처럼 `/drive`로 주행 명령을 내는 ROS 2 노드로 쓰는 패키지입니다.
+공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 컴파일해서 **플래너**로 쓰고,
+그 최적 예측 궤적을 **Pure Pursuit(PP)** 컨트롤러가 따라가며 `/drive`로 조향을 내는 ROS 2 노드 패키지입니다.
 
 ```
 /scan  /car_state/odom  /global_waypoints_scaled   →  svg_mppi_node  →  /drive
@@ -26,13 +26,12 @@ source install/setup.bash
 ## 실행
 ```bash
 ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=gt   # T1
-ros2 launch svg_mppi svg_mppi_launch.xml                                            # T2 (PP/TLN 대신)
+ros2 launch svg_mppi svg_mppi_launch.xml                                            # T2 (스택 기본 PP/TLN 대신, 기본 설정 svg_mppi_light.yaml)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=0   # T3
 ```
 - 일반 MPPI와 비교: `ros2 launch svg_mppi svg_mppi_launch.xml mpc_mode:=forward_mppi`
-- **CPU가 부족할 때(계산 시간 > 25 ms)**: 가벼운 설정
-  `ros2 launch svg_mppi svg_mppi_launch.xml params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml`
-  (샘플 8000→3000, 기울기 샘플 100→50, 레이스라인 지도 20 m→12 m, 스레드 4)
+- **기본 설정은 가벼운 `svg_mppi_light.yaml`** (12/06부터, 실험·검증에 쓴 설정): 공식 대비 샘플 8000→3000, 기울기 샘플 100→50, 레이스라인 지도 20 m→12 m, 스레드 4
+- 공식 샘플 수로 돌리기: `ros2 launch svg_mppi svg_mppi_launch.xml params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi.yaml` (i5-8500에서는 계산 약 43 ms로 25 ms 초과)
 - 파라미터 1회 변경: `config/svg_mppi.yaml` 수정 후 다시 실행 (빌드 불필요, `--symlink-install`이 아니면 빌드 1회)
 
 ## 확인용 토픽
@@ -53,6 +52,10 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 - 레이스라인 지도(reference SDF)는 공식처럼 제어와 **별도 스레드**에서 갱신
 - 로봇 프레임은 `/car_state/odom`의 child_frame_id를 자동 사용 (우리 스택: `car_state/base_link`)
 - 25 ms를 넘기면 로그에 단계별 시간이 찍힘: `copy_sdf / costmap / solve / ref_sdf thread`
+- **조향은 Pure Pursuit** (`pp.*`, 12/02 팀 결정, 12/06 기본값): SVG-MPPI의 최적 예측 궤적(`/mppi/best_path`) 위에서 lookahead L = `lookahead_offset` + `lookahead_time` × 속도(0.6~3.0 m)인 점을 골라 조향. MPPI 첫 조향 입력은 내보내지 않음. 속도는 레이스라인 속도.
+  - `pp.enable` (기본 true)은 시작할 때만 정하는 설정(read-only). 주행 중 컨트롤러 전환 없음. false는 MPPI 조향과 비교하는 실험용.
+  - 12/03에 "샘플 충돌 비율이 높으면 MPPI 조향을 쓰는" 전환 기능을 시험했으나, 컨트롤러를 고르는 MUX 구조라서 12/06에 코드에서 삭제.
+  - 12/06에 "MPPI가 각 후보를 PP가 실제로 따라간 궤적으로 평가"하는 방식도 시험했으나 삭제. 진단 기록으로 보니 실제 차는 PP 추종 모델보다 MPPI 궤적 자체를 더 가깝게 따라감(0.45초 뒤 오차 평균 0.03 m 대 0.04~0.055 m). 그래서 이 모델이 코너 자르기를 과하게 예측해 고속 코너(s≈18)에서 바깥 벽 충돌을 만들었음.
 
 ### 공식 코드 수정 (12/05)
 - `common.q_steer_rate` (기본 0 = 공식 동작): 예측 조향각 변화율의 제곱 × 가중치를 비용에 더함. `common.hpp`, `mpc_base.hpp`, `mpc_base.cpp`에 `[team 8` 주석으로 표시.
@@ -89,7 +92,7 @@ ros2 param set /svg_mppi svg_mppi.lambda 5.0                        # solver 재
    비용 = 레이스라인 이탈 + 가로 기울기 + 직전 계획과의 차이(좌/우가 매 주기 뒤집히지 않게) + 장애물/벽 여유
 4. 그만큼 옆으로 옮긴 레이스라인으로 reference SDF 를 만든다 → SVG 의 guide 입자와 샘플이 그 방향 모드로 모인다
 
-장애물이 없으면 원래 레이스라인을 그대로 쓴다 (= 공식과 같은 동작). `/drive` 는 여전히 SVG-MPPI 하나만 낸다.
+장애물이 없으면 원래 레이스라인을 그대로 쓴다 (= 공식과 같은 동작). 가이드는 기준 경로만 바꾸고 `/drive` 를 내지 않는다 (조향은 SVG-MPPI 궤적 위 PP 하나).
 ```bash
 ros2 param set /svg_mppi guide.enable true
 ```
