@@ -113,7 +113,7 @@ svg_mppi:
     # 어느 쪽으로 지나갈지 순서를 DP 로 한 번에 정한 뒤, 그만큼 옆으로 옮긴 레이스라인으로 reference SDF 를 만든다.
     # 전부 주행 중 변경 가능: ros2 param set /svg_mppi guide.enable true
     guide:
-      enable: false              # 기본 꺼짐 = 공식과 같은 동작
+      enable: true               # [12/06] 기본 켬 (PP 구조 A/B: 장애물 3/5/1개 연속 랩 100/39/54 vs 끔 30/8/28). false = 공식과 같은 동작
       lookahead: 6.0             # [m] 한 번에 보는 장애물 구간
       ds: 0.25                   # [m] DP 세로 간격
       dd: 0.05                   # [m] DP 가로 간격
@@ -133,7 +133,7 @@ svg_mppi:
       blend: 1.5                 # [m] 구간 끝에서 레이스라인으로 돌아오는 길이
       speed_scale: 1.0           # 기준 경로를 옮긴 곳의 속도 배율
       max_range: 6.5             # [m] 이보다 먼 라이다 점은 무시
-      max_curvature: 0.0         # [1/m] [11/22] 차 주변 레이스라인 곡률이 이보다 크면 guide 를 쉬고 레이스라인 그대로 (0 = 항상 guide)
+      max_curvature: 0.65        # [1/m] [11/22, 12/06 기본 0.65] 차 주변 레이스라인 곡률이 이보다 크면 guide 를 쉬고 레이스라인 그대로 (0 = 항상 guide)
       curv_ahead: 2.0            # [m] 곡률을 볼 범위 (앞)
       curv_back: 0.5             # [m] 곡률을 볼 범위 (뒤)
       curv_keep_obs: 2.5         # [m] [11/26] 이 거리 안(앞)에 장애물이 보이면 곡률이 커도 guide 유지 (회피 중 헤어핀 입구에서 꺼져 장애물로 복귀하던 문제). 0 = 항상 쉼

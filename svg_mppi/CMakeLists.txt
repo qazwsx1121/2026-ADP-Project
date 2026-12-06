@@ -7,16 +7,23 @@ project(svg_mppi)
 #   조향 변화율 비용 common.q_steer_rate (2026-12-05, 기본 0 = 공식 동작과 같음)
 #   수정 위치는 "[team 8" 주석으로 표시. apply_to_pc.sh 가 이 사본을 아래 경로로 복사해서 빌드한다.
 # 공식 코드를 고치면(VS Code) 이 패키지를 다시 빌드하는 것만으로 반영된다.
-#   기본 경로: ~/shared_dir/proj-svg_mppi/src/mppi_controller
-#   다른 곳에 받았으면: colcon build ... --cmake-args -DSVG_MPPI_CORE_DIR=<경로>
+#   찾는 순서: -DSVG_MPPI_CORE_DIR=<경로>  >  ~/shared_dir/proj-svg_mppi (개발 PC, apply_to_pc.sh)
+#              >  <race_stack 의 상위 폴더>/proj-svg_mppi (install_final_demo.sh 가 설치하는 곳, 예: ~/forza_ws/proj-svg_mppi)
+#   공식 저장소(kohonda)를 그대로 받으면 8조 수정이 빠져 빌드가 안 된다. 반드시 이 저장소의 proj-svg_mppi/ 를 쓸 것.
 # ---------------------------------------------------------------------------
-set(SVG_MPPI_CORE_DIR "$ENV{HOME}/shared_dir/proj-svg_mppi/src/mppi_controller"
-    CACHE PATH "official proj-svg_mppi/src/mppi_controller directory")
+set(_svg_core_shared "$ENV{HOME}/shared_dir/proj-svg_mppi/src/mppi_controller")
+get_filename_component(_svg_core_ws "${CMAKE_CURRENT_SOURCE_DIR}/../../proj-svg_mppi/src/mppi_controller" ABSOLUTE)
+if(EXISTS "${_svg_core_shared}/src/stein_variational_guided_mppi.cpp")
+  set(_svg_core_default "${_svg_core_shared}")
+else()
+  set(_svg_core_default "${_svg_core_ws}")
+endif()
+set(SVG_MPPI_CORE_DIR "${_svg_core_default}" CACHE PATH "proj-svg_mppi/src/mppi_controller directory (team 8 copy)")
 if(NOT EXISTS "${SVG_MPPI_CORE_DIR}/src/stein_variational_guided_mppi.cpp")
   message(FATAL_ERROR
-    "\n[svg_mppi] 공식 코드를 찾을 수 없습니다: ${SVG_MPPI_CORE_DIR}\n"
-    "  cd ~/shared_dir && git clone https://github.com/kohonda/proj-svg_mppi.git\n"
-    "  또는 --cmake-args -DSVG_MPPI_CORE_DIR=<proj-svg_mppi/src/mppi_controller 경로>\n")
+    "\n[svg_mppi] 공식 코드(8조 사본)를 찾을 수 없습니다: ${SVG_MPPI_CORE_DIR}\n"
+    "  이 저장소(qazwsx1121/2026-ADP-Project)의 proj-svg_mppi/ 를 ${_svg_core_shared} 또는 ${_svg_core_ws} 에 두거나\n"
+    "  --cmake-args -DSVG_MPPI_CORE_DIR=<proj-svg_mppi/src/mppi_controller 경로> 로 지정하세요\n")
 endif()
 message(STATUS "[svg_mppi] official core: ${SVG_MPPI_CORE_DIR}")
 
