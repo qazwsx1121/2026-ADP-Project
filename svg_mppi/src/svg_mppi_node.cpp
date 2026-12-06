@@ -132,6 +132,18 @@ struct GuideCfg {
   // the guide keeps running through the tight part. Pausing there snapped the reference back onto the obstacle
   // it was passing (hairpin-entrance crashes, seed 42/5). 0 = always pause (11/22 behaviour).
   double curv_keep_obs = 2.5;  // [m]
+  // [12/06] generic vehicle-limit rule: the shifted reference must be drivable. The DP checks the curvature of the
+  // shifted path over every three consecutive stations (map-frame points) and adds a large cost above this value.
+  // Without it the guide built 1.5-5 1/m bends around hairpin obstacles (car limit tan(0.4189)/0.33 = 1.35 1/m).
+  double max_path_curvature = 0.0;  // [1/m] 0 = off (11/22..12/06 behaviour)
+  double w_curv = 1000.0;           // cost per 1/m above max_path_curvature (same scale as the wall_clear penalty)
+  // [12/06] generic squeeze slow-down: where the chosen reference passes an obstacle with less lateral room than
+  // squeeze_clear (to the obstacle point or to a static wall, whichever is closer), cap the speed there at
+  // squeeze_speed and brake towards it with squeeze_decel. Hairpin-entrance crashes threaded ~0.4 m gaps at 3.1 m/s.
+  double squeeze_clear = 0.0;   // [m] 0 = off
+  double squeeze_speed = 1.5;   // [m/s] at clearance = squeeze_clear, scaled down linearly with the clearance
+  double squeeze_min_speed = 0.8;  // [m/s] floor of that scaling
+  double squeeze_decel = 1.5;   // [m/s^2]
 };
 
 struct ObsPt {
@@ -306,7 +318,10 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
                 {"guide.max_curvature", &GuideCfg::max_curvature}, {"guide.curv_ahead", &GuideCfg::curv_ahead},
-                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs}};
+                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
+                {"guide.max_path_curvature", &GuideCfg::max_path_curvature}, {"guide.w_curv", &GuideCfg::w_curv},
+                {"guide.squeeze_clear", &GuideCfg::squeeze_clear}, {"guide.squeeze_speed", &GuideCfg::squeeze_speed},
+                {"guide.squeeze_decel", &GuideCfg::squeeze_decel}, {"guide.squeeze_min_speed", &GuideCfg::squeeze_min_speed}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -794,6 +809,12 @@ class SVGMPPINode : public rclcpp::Node {
       obs.push_back({s, d, px, py});
     }
     publish_guide_obstacles(obs);
+    if (!debug_dump_dir_.empty()) {  // [12/06 진단] guide 가 본 장애물 점과 옮기기 전 레이스라인 (덤프 전용)
+      std::lock_guard<std::mutex> lk(dbg_mtx_);
+      dbg_gobs_ = obs;
+      dbg_raceline_.clear();
+      for (int m = -10; m <= 80; ++m) dbg_raceline_.push_back(path[((ir + m) % n + n) % n]);
+    }
     if (tight) {
       bool near_obs = false;
       if (c.curv_keep_obs > 0.0)
@@ -879,41 +900,117 @@ class SVGMPPINode : public rclcpp::Node {
       return c.w_ref * d * d + soft + prev;
     };
     const int j0 = std::clamp(static_cast<int>(std::round((d_car + Dmax) / c.dd)), 0, J - 1);
-    cost[j0] = 0.0;
-    for (int k = 1; k <= K; ++k) {
-      bool any = false;
-      for (int j = 0; j < J; ++j) {
-        const double nc = node_cost(k, j);
-        if (!std::isfinite(nc)) continue;
-        double best = INF;
-        int bi = -1;
-        for (int i = std::max(0, j - jmax); i <= std::min(J - 1, j + jmax); ++i) {
-          const double pc = cost[static_cast<size_t>(k - 1) * J + i];
-          if (!std::isfinite(pc)) continue;
-          const double slope = (j - i) * c.dd / c.ds;
-          const double tc = pc + c.w_smooth * slope * slope * c.ds;
-          if (tc < best) best = tc, bi = i;
-        }
-        if (bi < 0) continue;
-        cost[static_cast<size_t>(k) * J + j] = best + nc * c.ds;
-        from[static_cast<size_t>(k) * J + j] = bi;
-        any = true;
-      }
-      if (!any) {
-        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "guide: no feasible corridor at %.2f m ahead (%zu obstacle cells)",
-                             k * c.ds, obs.size());
-        prev_guide_.clear();
-        return false;
-      }
-    }
-    int jb = 0;
-    double cb = INF;
-    for (int j = 0; j < J; ++j)
-      if (cost[static_cast<size_t>(K) * J + j] < cb) cb = cost[static_cast<size_t>(K) * J + j], jb = j;
     std::vector<double> dsol(K + 1);
-    for (int k = K, j = jb; k >= 0; --k) {
-      dsol[k] = -Dmax + j * c.dd;
-      if (k > 0) j = from[static_cast<size_t>(k) * J + j];
+    if (c.max_path_curvature > 0.0) {
+      // [12/06] state = (station k, offset j, step a = j - i + jmax from the previous station) so that the curvature of
+      // three consecutive shifted points can be priced. Same node/smooth costs as below; curvature is a soft cost.
+      const int A = 2 * jmax + 1;
+      std::vector<double> px(static_cast<size_t>(K + 1) * J), py(px.size());
+      for (int k = 0; k <= K; ++k) {
+        const Pose2D& w = path[st_idx[k]];
+        for (int j = 0; j < J; ++j) {
+          const double d = -Dmax + j * c.dd;
+          px[static_cast<size_t>(k) * J + j] = w.x - std::sin(w.psi) * d;
+          py[static_cast<size_t>(k) * J + j] = w.y + std::cos(w.psi) * d;
+        }
+      }
+      auto curv_pen = [&](int k, int jc, int jb_, int ja) {  // stations k-2 (ja), k-1 (jb_), k (jc)
+        const size_t ia = static_cast<size_t>(k - 2) * J + ja, ib = static_cast<size_t>(k - 1) * J + jb_, ic = static_cast<size_t>(k) * J + jc;
+        const double ux = px[ib] - px[ia], uy = py[ib] - py[ia], vx = px[ic] - px[ib], vy = py[ic] - py[ib];
+        const double lu = std::hypot(ux, uy), lv = std::hypot(vx, vy), lw = std::hypot(px[ic] - px[ia], py[ic] - py[ia]);
+        if (lu < 1e-3 || lv < 1e-3 || ux * vx + uy * vy <= 0.0) return c.w_curv * 10.0;  // folded / reversed path
+        const double kap = 2.0 * std::abs(ux * vy - uy * vx) / (lu * lv * std::max(lw, 1e-3));
+        return kap > c.max_path_curvature ? c.w_curv * (kap - c.max_path_curvature) : 0.0;
+      };
+      std::vector<double> cost3(static_cast<size_t>(K + 1) * J * A, INF);
+      std::vector<int> from3(cost3.size(), -1);
+      auto at = [&](int k, int j, int a) { return (static_cast<size_t>(k) * J + j) * A + a; };
+      for (int k = 1; k <= K; ++k) {
+        bool any = false;
+        for (int j = 0; j < J; ++j) {
+          const double nc = node_cost(k, j);
+          if (!std::isfinite(nc)) continue;
+          for (int a = 0; a < A; ++a) {
+            const int i = j - (a - jmax);
+            if (i < 0 || i >= J) continue;
+            const double slope = (j - i) * c.dd / c.ds;
+            const double step = (c.w_smooth * slope * slope + nc) * c.ds;
+            if (k == 1) {
+              if (i != j0) continue;
+              cost3[at(1, j, a)] = step;
+              any = true;
+              continue;
+            }
+            double best = INF;
+            int ba = -1;
+            for (int a2 = 0; a2 < A; ++a2) {
+              const double pc = cost3[at(k - 1, i, a2)];
+              if (!std::isfinite(pc)) continue;
+              const int h = i - (a2 - jmax);
+              const double tc = pc + curv_pen(k, j, i, h) * c.ds;
+              if (tc < best) best = tc, ba = a2;
+            }
+            if (ba < 0) continue;
+            cost3[at(k, j, a)] = best + step;
+            from3[at(k, j, a)] = ba;
+            any = true;
+          }
+        }
+        if (!any) {
+          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "guide: no feasible corridor at %.2f m ahead (%zu obstacle cells)",
+                               k * c.ds, obs.size());
+          prev_guide_.clear();
+          return false;
+        }
+      }
+      int jb = 0, ab = 0;
+      double cb = INF;
+      for (int j = 0; j < J; ++j)
+        for (int a = 0; a < A; ++a)
+          if (cost3[at(K, j, a)] < cb) cb = cost3[at(K, j, a)], jb = j, ab = a;
+      for (int k = K, j = jb, a = ab; k >= 0; --k) {
+        dsol[k] = -Dmax + j * c.dd;
+        if (k == 0) break;
+        const int i = j - (a - jmax);
+        a = k > 1 ? from3[at(k, j, a)] : 0;
+        j = i;
+      }
+    } else {
+      cost[j0] = 0.0;
+      for (int k = 1; k <= K; ++k) {
+        bool any = false;
+        for (int j = 0; j < J; ++j) {
+          const double nc = node_cost(k, j);
+          if (!std::isfinite(nc)) continue;
+          double best = INF;
+          int bi = -1;
+          for (int i = std::max(0, j - jmax); i <= std::min(J - 1, j + jmax); ++i) {
+            const double pc = cost[static_cast<size_t>(k - 1) * J + i];
+            if (!std::isfinite(pc)) continue;
+            const double slope = (j - i) * c.dd / c.ds;
+            const double tc = pc + c.w_smooth * slope * slope * c.ds;
+            if (tc < best) best = tc, bi = i;
+          }
+          if (bi < 0) continue;
+          cost[static_cast<size_t>(k) * J + j] = best + nc * c.ds;
+          from[static_cast<size_t>(k) * J + j] = bi;
+          any = true;
+        }
+        if (!any) {
+          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "guide: no feasible corridor at %.2f m ahead (%zu obstacle cells)",
+                               k * c.ds, obs.size());
+          prev_guide_.clear();
+          return false;
+        }
+      }
+      int jb = 0;
+      double cb = INF;
+      for (int j = 0; j < J; ++j)
+        if (cost[static_cast<size_t>(K) * J + j] < cb) cb = cost[static_cast<size_t>(K) * J + j], jb = j;
+      for (int k = K, j = jb; k >= 0; --k) {
+        dsol[k] = -Dmax + j * c.dd;
+        if (k > 0) j = from[static_cast<size_t>(k) * J + j];
+      }
     }
 
     // --- 4. shifted raceline ---
@@ -933,6 +1030,33 @@ class SVGMPPINode : public rclcpp::Node {
       (*out)[i].x = path[i].x - std::sin(path[i].psi) * off;
       (*out)[i].y = path[i].y + std::cos(path[i].psi) * off;
       if (std::abs(off) > 0.1) (*out)[i].vel = path[i].vel * c.speed_scale;
+    }
+    if (c.squeeze_clear > 0.0) {  // [12/06] squeeze slow-down (see GuideCfg)
+      std::vector<std::pair<double, double>> sq;  // (station s, speed cap there)
+      double clr_min = 1e9;
+      for (int k = 0; k <= K; ++k) {
+        if (st_obs[k].empty()) continue;
+        const Pose2D& w = path[st_idx[k]];
+        double clr = sm->at(w.x - std::sin(w.psi) * dsol[k], w.y + std::cos(w.psi) * dsol[k]);
+        for (int q : st_obs[k]) clr = std::min(clr, std::abs(dsol[k] - obs[q].d));
+        if (clr < c.squeeze_clear) {
+          sq.emplace_back(k * c.ds, std::max(c.squeeze_min_speed, c.squeeze_speed * clr / c.squeeze_clear));
+          clr_min = std::min(clr_min, clr);
+        }
+      }
+      if (!sq.empty()) {
+        for (int m = -15; m <= m_end && m < n - 15; ++m) {
+          const int i = ((ir + m) % n + n) % n;
+          const double sr = m < 0 ? m * 0.1 : s_rel(path, i, ir);
+          for (const auto& [ss, vs] : sq) {
+            if (ss + c.ds < sr) continue;  // already past that station
+            const double vlim = std::sqrt(vs * vs + 2.0 * c.squeeze_decel * std::max(0.0, ss - sr));
+            (*out)[i].vel = std::min((*out)[i].vel, vlim);
+          }
+        }
+        RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: squeeze %.2f m (< %.2f) from %.1f m ahead", clr_min,
+                             c.squeeze_clear, sq.front().first);
+      }
     }
     prev_guide_.clear();
     for (int k = 0; k <= K; ++k) prev_guide_.push_back({path[ir].s + k * c.ds, dsol[k]});
@@ -1482,6 +1606,19 @@ class SVGMPPINode : public rclcpp::Node {
         j += b;
       }
     }
+    j += "],\"gobs\":[";  // [12/06] guide obstacle points [x,y,s,d] and the unshifted raceline near the car
+    {
+      std::lock_guard<std::mutex> lk(dbg_mtx_);
+      for (size_t k = 0; k < dbg_gobs_.size(); ++k) {
+        snprintf(b, sizeof(b), "%s[%.2f,%.2f,%.2f,%.2f]", k ? "," : "", dbg_gobs_[k].x, dbg_gobs_[k].y, dbg_gobs_[k].s, dbg_gobs_[k].d);
+        j += b;
+      }
+      j += "],\"raceline\":[";
+      for (size_t k = 0; k < dbg_raceline_.size(); ++k) {
+        snprintf(b, sizeof(b), "%s[%.3f,%.3f,%.3f]", k ? "," : "", dbg_raceline_[k].x, dbg_raceline_[k].y, dbg_raceline_[k].kappa);
+        j += b;
+      }
+    }
     j += "]}";
     snprintf(b, sizeof(b), "%s/flip_%.2f.json", debug_dump_dir_.c_str(), t);
     if (FILE* f = fopen(b, "w")) {
@@ -1588,6 +1725,8 @@ class SVGMPPINode : public rclcpp::Node {
   std::atomic<int> sg_window_{5};
   std::deque<double> steer_hist_;  // control thread only
   std::vector<Pose2D> last_wps_;
+  std::vector<Pose2D> dbg_raceline_;  // [12/06] debug dump only
+  std::vector<ObsPt> dbg_gobs_;
   std::atomic<bool> drive_publish_enabled_{false}, visualize_candidates_{false}, constant_speed_mode_{false};
   int publish_costmap_every_ = 4, cycle_ = 0;
   std::atomic<int> thread_num_{12};

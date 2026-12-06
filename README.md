@@ -110,6 +110,8 @@ bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_noise params=$C/<설정>.ya
 - **충돌 지도 부풀림 rigid → circle 0.15 m**: 장애물 4개, seed 5개 각 240 s 기준 28랩·충돌 34회 → 65랩·충돌 11회.
 - 아래 두 결과는 11/22 공지 이전 방식(gt 위치, 장애물 4개, 자동 복구, 헤어핀 구간 표)으로 잰 것입니다. 공지에 맞춰 구간 표를 없애고 곡률 규칙(`guide.max_curvature`)으로 바꿨으며, pf + 평가 방식(장애물 1/3/5, 첫 충돌까지 연속 랩)으로 다시 재는 중입니다.
 - **장애물 노이즈 대비** (seed 3개, 각 240 s, guide + 헤어핀 구간 표): 장애물 위치 σ 0.10 m + 회전 무작위에서는 43랩 무충돌. 라이다 노이즈(거리 σ 3 cm, 빔 누락 2%, 허상 점 0.5%)에서는 충돌 5 → 11회로 늘어, 라이다 외톨이 점 제거 필터(`local_costmap.filter_isolated`, 기본 꺼짐)를 추가하고 학교 PC에서 확인 중.
+- **가이드 기준 경로 켬 (곡률 기준 0.65), 12/06 기본값**: PP 구조, pf, 평가 방식(첫 충돌까지 연속 랩)으로 켬/끔을 같은 seed로 번갈아 비교. 장애물 3개(seed 14) 100 대 30랩, 5개(seed 7) 39 대 8랩, 1개(seed 7) 54 대 28랩. 남은 충돌은 대부분 헤어핀 입구·꼭짓점(s≈22.7~24.9).
+- **좁은 틈 감속 (`guide.squeeze_*`), 12/06 기본값**: 가이드 경로가 장애물 옆을 좁게(여유 < 0.35 m) 지날 때 그 여유에 비례해 속도를 제한(1.5 m/s x 여유/0.35, 최소 0.8 m/s). 같은 방식 A/B, 장애물 3개 14쌍 + 5개 7쌍: 연속 랩 125 → 148, 헤어핀 충돌 14 → 5회, 최고 랩 거의 같음.
 - **조향 = MPPI 궤적 위 Pure Pursuit** (12/03, pf, 장애물 3개, seed 14개): 연속 랩은 MPPI 조향과 차이 없음(73 대 81, seed마다 나음 5 / 못함 6 / 같음 3). 최고 랩 0.16~0.26초 단축, 조향 방향 전환 100스텝당 11.6 → 1.4회.
 - 상세 근거는 [`svg_mppi/README.md`](svg_mppi/README.md)와 [`svg_mppi_exp/report/`](svg_mppi_exp/report/)를 참고하세요.
 
@@ -174,8 +176,23 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 | 추가 파이썬 라이브러리 | `svg_mppi_exp/pylib/` | Optuna 등 (pip 없이 사용하기 위해 포함) |
 | 설정 | `svg_mppi/config/svg_mppi.yaml`, `svg_mppi_light.yaml`, `launch/svg_mppi_launch.xml` | SVG-MPPI·PP 파라미터. 실행 파일 기본 설정은 `svg_mppi_light.yaml` |
 
-- 설치: `bash apply_to_pc.sh` (코드 갱신 + 빌드). 최종 제출 시에는 `install_final_demo.sh`로 위 변경을 `misys:forza_full`에 설치해야 합니다. **`install_final_demo.sh`는 아직 작성되지 않았습니다.**
-- 새로 설치한 apt/pip 패키지와 버전: **미확인(확인 후 기록 필요)**.
+- 설치: `misys:forza_full` 컨테이너에서 `bash install_final_demo.sh` (root 또는 misys). 하는 일:
+  1. apt 패키지 설치(아래 표, 이미 있으면 건너뜀)
+  2. 소스 준비: 스크립트가 저장소 안에 있으면 그 저장소, 아니면 GitHub `main`을 `~/2026-ADP-Project`로 받음(`REF=<커밋>`으로 지정 가능)
+  3. `proj-svg_mppi` → `~/forza_ws/proj-svg_mppi`, `svg_mppi` → `~/forza_ws/race_stack/svg_mppi`, `race_stack_changes/` → `~/forza_ws/race_stack/` 같은 경로. 바꾸기 전 파일은 `~/forza_ws/backup_final_demo_<시각>/`에 보관
+  4. `colcon build --packages-select svg_mppi particle_filter` 후 실행 파일·설정·launch 파일 확인
+- 개발 PC에서 저장소 내용을 갱신할 때는 `bash apply_to_pc.sh`를 씁니다(실험 도구까지 `~/shared_dir`에 복사).
+- 새로 설치한 apt 패키지(2026-11-12 `apt install`, `misys:forza_full` 대비 `docker diff`·`dpkg-query`로 확인). 실제로 새로 들어간 것은 grid_map 계열과 filters이고, 나머지는 같은 명령에 포함됐지만 이미지에 이미 있었습니다:
+
+  | 패키지 | 버전 | 용도 |
+  |---|---|---|
+  | `ros-humble-grid-map-core` | 2.0.1-1jammy.20260304.202024 | SVG-MPPI 공식 코드의 지도 자료구조 |
+  | `ros-humble-grid-map-ros`, `ros-humble-grid-map-msgs` (+ 의존성 `grid-map-cv`, `filters`) | 2.0.1 / filters 2.2.2 | grid_map ROS 연동 |
+  | `ros-humble-ackermann-msgs` | 2.0.2 (이미지에 이미 있음) | `/drive` 메시지 |
+  | `libyaml-cpp-dev`, `libeigen3-dev` | 0.7.0 / 3.4.0 (이미지에 이미 있음) | 빌드 |
+  | `python3-scipy` | 1.8.0 (이미지에 이미 있음) | 분석 스크립트 |
+
+- pip: 시스템에는 설치하지 않았습니다. 학습용 Optuna와 의존 라이브러리는 `svg_mppi_exp/pylib/`에 포함되어 있습니다(`PYTHONPATH`로 사용, 주행에는 필요 없음).
 
 ## [내부 조사가 요구되는 파일들]
 
