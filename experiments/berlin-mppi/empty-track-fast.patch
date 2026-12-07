@@ -1,0 +1,73 @@
+--- a/planner/local_planners/berlin_mppi/drive.py
++++ b/planner/local_planners/berlin_mppi/drive.py
+@@ -164,8 +164,8 @@
+         # A shift costs less than committing to a passage with little room.
+         risk = np.maximum(.42 - clear, 0.)
+         blocked = np.maximum(.22 - clear, 0.)
+-        score = (15. * np.mean(risk**2, axis=1) + 55. * np.max(blocked**2, axis=1)
+-                 + .10 * options**2 + .08 * (options - self.avoidance_offset)**2)
++        score = (22. * np.average(risk**2, axis=1, weights=np.exp(-distance / 1.5)) + 95. * np.max(blocked**2, axis=1)
++                 + .10 * options**2 + .22 * (options - self.avoidance_offset)**2)
+         choice = int(np.argmin(score))
+         self.avoidance_offset = float(options[choice])
+         return distance, clear[choice]
+@@ -183,14 +183,14 @@
+         speeds = np.empty(HORIZON)
+         start_position = position
+         # Bound each target by the speed that can brake for upcoming curvature.
+-        braking = 1.8
++        braking = 2.5
+         response_time = .22
+         preview_distance = max(1.2, speed * response_time + speed**2 / (2. * braking))
+         preview = np.linspace(0., preview_distance, 24)
+         for i in range(HORIZON):
+             stations = (position + preview) % arc[-1]
+             curvature = np.abs(np.interp(stations, arc, points[:, 3]))
+-            corner_speed_sq = 1.5 / np.maximum(curvature, 1e-3)
++            corner_speed_sq = 7.5 / np.maximum(curvature, 1e-3)
+             braking_room = np.maximum(preview - speed * response_time, 0.)
+             clearance_room = np.maximum(clearance_distance - (position - start_position)
+                                         - speed * response_time, 0.)
+@@ -201,7 +201,7 @@
+             )
+             cruise = min(self.speed, math.sqrt(np.min(corner_speed_sq + 2. * braking * braking_room)),
+                          math.sqrt(np.min(clearance_bound_sq)))
+-            speed += float(np.clip(cruise - speed, -braking * DT, 1.5 * DT))
++            speed += float(np.clip(cruise - speed, -braking * DT, 2.0 * DT))
+             position += speed * DT
+             target[i] = position % arc[-1]
+             speeds[i] = speed
+@@ -225,7 +225,13 @@
+         self.status = "sensor data missing or stale"
+         if fresh and self.track is not None and self.map is not None and np.isfinite(self.state).all():
+             self.clearance, self.origin = self.make_grid()
+-            path = self.solver.plan(self.state, self.reference(), self.clearance, self.origin)
++            reference = self.reference()
++            start = time.monotonic()
++            path = self.solver.plan(self.state, reference, self.clearance, self.origin)
++            print("PLAN", time.monotonic(), *self.state,
++                  time.monotonic()-start, self.avoidance_offset,
++                  -1 if path is None else np.linalg.norm(np.diff(np.vstack((self.state, path))[:, :2], axis=0), axis=1).sum(),
++                  self.footprint_clearance(*self.state[:3]))
+             self.status = "MPPI rejected the predicted path"
+             if path is not None:
+                 self.status = "MPPI predicted path too short"
+@@ -286,7 +292,9 @@
+             self.stop(planner.status if not self.path else "stale path or sensors")
+             return
+         x, y, yaw, speed = planner.state
+-        lookahead = 0.32 + 0.25 * speed
++        lookahead = 0.25 + 0.21 * speed
++        if planner.footprint_clearance(x, y, yaw) < .45:
++            lookahead *= .8
+         goal = next((p for p in self.path if math.hypot(p.x_m - x, p.y_m - y) >= lookahead), None)
+         short_goal = goal is None
+         if short_goal:
+@@ -321,6 +329,7 @@
+         cmd.header.stamp = self.get_clock().now().to_msg()
+         cmd.drive.steering_angle = math.atan(WHEELBASE * curvature)
+         cmd.drive.speed = min(goal.vx_mps, .45) if short_goal else goal.vx_mps
++        print("CMD", time.monotonic(), cmd.drive.speed)
+         self.publisher.publish(cmd)
+ 
+ 
