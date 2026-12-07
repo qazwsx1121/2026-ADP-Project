@@ -52,10 +52,11 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 - 레이스라인 지도(reference SDF)는 공식처럼 제어와 **별도 스레드**에서 갱신
 - 로봇 프레임은 `/car_state/odom`의 child_frame_id를 자동 사용 (우리 스택: `car_state/base_link`)
 - 25 ms를 넘기면 로그에 단계별 시간이 찍힘: `copy_sdf / costmap / solve / ref_sdf thread`
-- **조향은 Pure Pursuit** (`pp.*`, 12/02 팀 결정, 12/06 기본값): SVG-MPPI의 최적 예측 궤적(`/mppi/best_path`) 위에서 lookahead L = `lookahead_offset` + `lookahead_time` × 속도(0.6~3.0 m)인 점을 골라 조향. MPPI 첫 조향 입력은 내보내지 않음. 속도는 레이스라인 속도.
+- **조향은 Pure Pursuit** (`pp.*`, 12/02 팀 결정, 12/06 기본값): SVG-MPPI의 최적 예측 궤적(`/mppi/best_path`) 위에서 lookahead L = `lookahead_offset` + `lookahead_time` × 속도(0.6~3.0 m)인 점을 골라 조향. MPPI 첫 조향 입력은 내보내지 않음. 속도는 레이스라인 속도 x `reference_sdf.reference_speed_scale`.
   - `pp.enable` (기본 true)은 시작할 때만 정하는 설정(read-only). 주행 중 컨트롤러 전환 없음. false는 MPPI 조향과 비교하는 실험용.
   - 12/03에 "샘플 충돌 비율이 높으면 MPPI 조향을 쓰는" 전환 기능을 시험했으나, 컨트롤러를 고르는 MUX 구조라서 12/06에 코드에서 삭제.
   - 12/06에 "MPPI가 각 후보를 PP가 실제로 따라간 궤적으로 평가"하는 방식도 시험했으나 삭제. 진단 기록으로 보니 실제 차는 PP 추종 모델보다 MPPI 궤적 자체를 더 가깝게 따라감(0.45초 뒤 오차 평균 0.03 m 대 0.04~0.055 m). 그래서 이 모델이 코너 자르기를 과하게 예측해 고속 코너(s≈18)에서 바깥 벽 충돌을 만들었음.
+- **기준 속도 배율** (`reference_sdf.reference_speed_scale`, 12/07 기본 1.0 → 1.2): 레이스라인 속도(speed_scaling.yaml global_limit 0.5 적용됨)에 곱하는 배율. global_limit 0.5 는 평가 규칙이 아님(사용자 확인). 21경우(장애물 1/3/5 x seed 7, 노이즈 켬) 비교: 1.0 최고 랩 약 15.5초 / 연속 랩 158 / 10랩 완주 11, 1.2 약 12.9초 / 156 / 13, 1.3 약 12.0초 / 142 / 10. 1.2 장애물 5개의 충돌 2회는 pf 위치 오차가 커진 뒤였음(속도를 더 올리면 pf 가 흔들릴 위험).
 
 ### 공식 코드 수정 (12/05)
 - `common.q_steer_rate` (기본 0 = 공식 동작): 예측 조향각 변화율의 제곱 × 가중치를 비용에 더함. `common.hpp`, `mpc_base.hpp`, `mpc_base.cpp`에 `[team 8` 주석으로 표시.
@@ -80,7 +81,7 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 | solver 파라미터 | `svg_mppi.lambda`, `svg_mppi.steer_cov`, `svg_mppi.sample_batch_num`, `common.prediction_step_size`, `common.q_dist` … | 새 solver 를 백그라운드에서 만든 뒤 제어 주기 사이에 교체 (solver 는 항상 1개, 교체 순간 웜스타트 초기화) |
 
 ```bash
-ros2 param set /svg_mppi reference_sdf.reference_speed_scale 1.2   # 전체 속도 20% 올리기
+ros2 param set /svg_mppi reference_sdf.reference_speed_scale 1.3   # 전체 속도 배율 바꾸기 (기본 1.2)
 ros2 param set /svg_mppi svg_mppi.lambda 5.0                        # solver 재생성 로그: "new solver built ..."
 ```
 
