@@ -1,0 +1,602 @@
+[I 2026-12-07 22:38:47,230] A new study created in RDB with name: learn1_s4
+trial 0: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.25, 'guide.speed_scale': 1.0, 'guide.lookahead': 6.0, 'guide.max_curvature': 0.65, 'common.collision_weight': 1.0, 'svg_mppi.steer_cov': 0.01, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.6 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.57 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=40.4s s=25.0 (-1.89,-3.96)
+    laps=2 best=12.85 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.64 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=15.0s s=25.5 (-2.35,-4.13)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.709 total_hits=0 (obs 0, wall 0) teleports=0
+trial 0: score=107.80  o0_s200: 4 laps, best 12.60  o1_s201: 4 laps, best 12.57  o3_s203: 2 laps, best 12.85  o0_s300: 4 laps, best 12.64  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 12.71  aux 1.12
+[I 2026-12-07 22:46:02,764] Trial 0 finished with value: 107.80031736366499 and parameters: {'default.reference_sdf.reference_speed_scale': 1.25, 'obstacle.guide.speed_scale': 1.0, 'default.guide.lookahead': 6.0, 'default.guide.max_curvature': 0.65, 'default.common.collision_weight': 1.0, 'default.svg_mppi.steer_cov': 0.01, 'default.common.prediction_step_size': 15}. Best is trial 0 with value: 107.80031736366499.
+trial 1: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2372033759818313, 'guide.speed_scale': 0.9145568099117258, 'guide.lookahead': 5.50690844017911, 'guide.max_curvature': 0.8359065463975175, 'common.collision_weight': 1.068162964990007, 'svg_mppi.steer_cov': 0.02212402382095818, 'common.prediction_step_size': 18}
+    stopped: 4 laps done
+    laps=4 best=12.64 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.68 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=41.1s s=25.0 (-1.84,-3.85)
+    laps=2 best=12.819 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.71 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.99 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.14 total_hits=0 (obs 0, wall 0) teleports=0
+trial 1: score=61.51  o0_s200: 4 laps, best 12.64  o1_s201: 4 laps, best 12.68  o3_s203: 2 laps, best 12.82  o0_s300: 4 laps, best 12.71  o1_s301: 4 laps, best 12.99  o3_s303: 4 laps, best 13.14  aux 3.02
+[I 2026-12-07 22:54:09,072] Trial 1 finished with value: 61.51198034785526 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2372033759818313, 'obstacle.guide.speed_scale': 0.9145568099117258, 'default.guide.lookahead': 5.50690844017911, 'default.guide.max_curvature': 0.8359065463975175, 'default.common.collision_weight': 1.068162964990007, 'default.svg_mppi.steer_cov': 0.02212402382095818, 'default.common.prediction_step_size': 18}. Best is trial 1 with value: 61.51198034785526.
+trial 2: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.32294325019552, 'guide.speed_scale': 0.9890988281503088, 'guide.lookahead': 4.958603797064445, 'guide.max_curvature': 1.0333800304661316, 'common.collision_weight': 1.2898233875618632, 'svg_mppi.steer_cov': 0.018493306410514405, 'common.prediction_step_size': 22}
+    stopped: 4 laps done
+    laps=4 best=12.03 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=28.3s s=25.0 (-1.85,-3.92)
+    laps=1 best=12.69 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.23 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.17 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.24 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.39 total_hits=0 (obs 0, wall 0) teleports=0
+trial 2: score=73.21  o0_s200: 4 laps, best 12.03  o1_s201: 1 laps, best 12.69  o3_s203: 4 laps, best 12.23  o0_s300: 4 laps, best 12.17  o1_s301: 4 laps, best 12.24  o3_s303: 4 laps, best 12.39  aux 6.34
+[I 2026-12-07 23:01:50,244] Trial 2 finished with value: 73.21068309149919 and parameters: {'default.reference_sdf.reference_speed_scale': 1.32294325019552, 'obstacle.guide.speed_scale': 0.9890988281503088, 'default.guide.lookahead': 4.958603797064445, 'default.guide.max_curvature': 1.0333800304661316, 'default.common.collision_weight': 1.2898233875618632, 'default.svg_mppi.steer_cov': 0.018493306410514405, 'default.common.prediction_step_size': 22}. Best is trial 1 with value: 61.51198034785526.
+trial 3: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1177590145494718, 'guide.speed_scale': 0.7261387899104622, 'guide.lookahead': 4.050545993600815, 'guide.max_curvature': 1.0660958764383504, 'common.collision_weight': 2.016014507770955, 'svg_mppi.steer_cov': 0.037066548889840074, 'common.prediction_step_size': 22}
+    stopped: 4 laps done
+    laps=4 best=14.07 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.42 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=37.0s s=36.5 (2.45,-0.59)
+    laps=1 best=15.28 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: wall collision at t=7.1s s=45.0 (8.97,-7.45)
+    laps=0 best=None total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: obstacle collision at t=16.7s s=25.5 (-2.35,-4.20)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=15.22 total_hits=0 (obs 0, wall 0) teleports=0
+trial 3: score=171.60  o0_s200: 4 laps, best 14.07  o1_s201: 4 laps, best 14.42  o3_s203: 1 laps, best 15.28  o0_s300: 0 laps, best 30.00  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 15.22  aux 2.10
+[I 2026-12-07 23:08:42,110] Trial 3 finished with value: 171.59789849517009 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1177590145494718, 'obstacle.guide.speed_scale': 0.7261387899104622, 'default.guide.lookahead': 4.050545993600815, 'default.guide.max_curvature': 1.0660958764383504, 'default.common.collision_weight': 2.016014507770955, 'default.svg_mppi.steer_cov': 0.037066548889840074, 'default.common.prediction_step_size': 22}. Best is trial 1 with value: 61.51198034785526.
+trial 4: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.299789641054181, 'guide.speed_scale': 0.8384438086758795, 'guide.lookahead': 5.951322940716139, 'guide.max_curvature': 0.4946195406951466, 'common.collision_weight': 1.5737123289445132, 'svg_mppi.steer_cov': 0.0069554189100289425, 'common.prediction_step_size': 22}
+    stopped: 4 laps done
+    laps=4 best=12.54 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=39.1s s=11.4 (1.65,-16.31)
+    laps=2 best=13.11 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: wall collision at t=42.5s s=25.2 (-2.12,-3.57)
+    laps=2 best=12.691 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.48 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.71 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.31 total_hits=0 (obs 0, wall 0) teleports=0
+trial 4: score=78.96  o0_s200: 4 laps, best 12.54  o1_s201: 2 laps, best 13.11  o3_s203: 2 laps, best 12.69  o0_s300: 4 laps, best 12.48  o1_s301: 4 laps, best 12.71  o3_s303: 4 laps, best 13.31  aux 0.54
+[I 2026-12-07 23:16:31,310] Trial 4 finished with value: 78.96341905108235 and parameters: {'default.reference_sdf.reference_speed_scale': 1.299789641054181, 'obstacle.guide.speed_scale': 0.8384438086758795, 'default.guide.lookahead': 5.951322940716139, 'default.guide.max_curvature': 0.4946195406951466, 'default.common.collision_weight': 1.5737123289445132, 'default.svg_mppi.steer_cov': 0.0069554189100289425, 'default.common.prediction_step_size': 22}. Best is trial 1 with value: 61.51198034785526.
+trial 5: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.230462080437518, 'guide.speed_scale': 0.8243985819971571, 'guide.lookahead': 4.661389030261567, 'guide.max_curvature': 1.0193869515473732, 'common.collision_weight': 1.1322020990556347, 'svg_mppi.steer_cov': 0.018509894916536547, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.8 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.98 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.651 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.82 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.17 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.72 total_hits=0 (obs 0, wall 0) teleports=0
+trial 5: score=39.59  o0_s200: 4 laps, best 12.80  o1_s201: 4 laps, best 12.98  o3_s203: 4 laps, best 13.65  o0_s300: 4 laps, best 12.82  o1_s301: 4 laps, best 13.17  o3_s303: 4 laps, best 13.72  aux 0.02
+[I 2026-12-07 23:25:05,082] Trial 5 finished with value: 39.58981993817619 and parameters: {'default.reference_sdf.reference_speed_scale': 1.230462080437518, 'obstacle.guide.speed_scale': 0.8243985819971571, 'default.guide.lookahead': 4.661389030261567, 'default.guide.max_curvature': 1.0193869515473732, 'default.common.collision_weight': 1.1322020990556347, 'default.svg_mppi.steer_cov': 0.018509894916536547, 'default.common.prediction_step_size': 15}. Best is trial 5 with value: 39.58981993817619.
+trial 6: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2544088742689694, 'guide.speed_scale': 0.8836287168167264, 'guide.lookahead': 5.542334992186892, 'guide.max_curvature': 1.1549984628116992, 'common.collision_weight': 1.6964041359170097, 'svg_mppi.steer_cov': 0.011441366694389216, 'common.prediction_step_size': 18}
+    stopped: wall collision at t=4.9s s=44.2 (9.73,-6.41)
+    laps=0 best=None total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.53 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=42.0s s=25.0 (-1.89,-3.97)
+    laps=2 best=12.86 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.55 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.54 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.14 total_hits=0 (obs 0, wall 0) teleports=0
+trial 6: score=109.10  o0_s200: 0 laps, best 30.00  o1_s201: 4 laps, best 12.53  o3_s203: 2 laps, best 12.86  o0_s300: 4 laps, best 12.55  o1_s301: 4 laps, best 12.54  o3_s303: 4 laps, best 13.14  aux 2.29
+[I 2026-12-07 23:32:19,692] Trial 6 finished with value: 109.09609957614332 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2544088742689694, 'obstacle.guide.speed_scale': 0.8836287168167264, 'default.guide.lookahead': 5.542334992186892, 'default.guide.max_curvature': 1.1549984628116992, 'default.common.collision_weight': 1.6964041359170097, 'default.svg_mppi.steer_cov': 0.011441366694389216, 'default.common.prediction_step_size': 18}. Best is trial 5 with value: 39.58981993817619.
+trial 7: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2744077989818163, 'guide.speed_scale': 0.7180676414887809, 'guide.lookahead': 5.666916788614169, 'guide.max_curvature': 0.9365102956945275, 'common.collision_weight': 0.7289193131891875, 'svg_mppi.steer_cov': 0.006728159864820224, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=12.48 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.789 total_hits=0 (obs 0, wall 0) teleports=1
+    stopped: 4 laps done
+    laps=4 best=13.63 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=16.8s s=9.0 (2.15,-20.07)
+    laps=0 best=None total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.01 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.1 total_hits=0 (obs 0, wall 0) teleports=0
+trial 7: score=121.83  o0_s200: 4 laps, best 12.48  o1_s201: 1 laps, best 13.81  o3_s203: 4 laps, best 13.63  o0_s300: 0 laps, best 30.00  o1_s301: 4 laps, best 13.01  o3_s303: 4 laps, best 14.10  aux 3.31
+[I 2026-12-07 23:40:24,479] Trial 7 finished with value: 121.82763129957137 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2744077989818163, 'obstacle.guide.speed_scale': 0.7180676414887809, 'default.guide.lookahead': 5.666916788614169, 'default.guide.max_curvature': 0.9365102956945275, 'default.common.collision_weight': 0.7289193131891875, 'default.svg_mppi.steer_cov': 0.006728159864820224, 'default.common.prediction_step_size': 17}. Best is trial 5 with value: 39.58981993817619.
+trial 8: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1770937965446422, 'guide.speed_scale': 0.769548726812281, 'guide.lookahead': 4.313650268151126, 'guide.max_curvature': 1.1674241490216895, 'common.collision_weight': 1.9737749071468365, 'svg_mppi.steer_cov': 0.0363085109305386, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.58 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.6 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.36 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=17.5s s=25.5 (-2.38,-4.09)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.29 total_hits=0 (obs 0, wall 0) teleports=0
+trial 8: score=89.63  o0_s200: 4 laps, best 13.43  o1_s201: 4 laps, best 13.58  o3_s203: 4 laps, best 14.60  o0_s300: 4 laps, best 13.36  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 14.29  aux 0.00
+[I 2026-12-07 23:48:28,264] Trial 8 finished with value: 89.63171786580436 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1770937965446422, 'obstacle.guide.speed_scale': 0.769548726812281, 'default.guide.lookahead': 4.313650268151126, 'default.guide.max_curvature': 1.1674241490216895, 'default.common.collision_weight': 1.9737749071468365, 'default.svg_mppi.steer_cov': 0.0363085109305386, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 9: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2702387727291435, 'guide.speed_scale': 0.8308233081082261, 'guide.lookahead': 4.341337694433835, 'guide.max_curvature': 0.4131994887805249, 'common.collision_weight': 1.125981294039533, 'svg_mppi.steer_cov': 0.007288945176660617, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.389 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.58 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=42.8s s=25.3 (-2.20,-3.52)
+    laps=2 best=13.35 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.55 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.58 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.34 total_hits=0 (obs 0, wall 0) teleports=0
+trial 9: score=58.64  o0_s200: 4 laps, best 12.39  o1_s201: 4 laps, best 12.58  o3_s203: 2 laps, best 13.35  o0_s300: 4 laps, best 12.55  o1_s301: 4 laps, best 12.58  o3_s303: 4 laps, best 13.34  aux 0.24
+[I 2026-12-07 23:56:39,092] Trial 9 finished with value: 58.63642894549868 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2702387727291435, 'obstacle.guide.speed_scale': 0.8308233081082261, 'default.guide.lookahead': 4.341337694433835, 'default.guide.max_curvature': 0.4131994887805249, 'default.common.collision_weight': 1.125981294039533, 'default.svg_mppi.steer_cov': 0.007288945176660617, 'default.common.prediction_step_size': 15}. Best is trial 5 with value: 39.58981993817619.
+trial 10: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2801299128427304, 'guide.speed_scale': 0.8743074187927262, 'guide.lookahead': 4.541972202713927, 'guide.max_curvature': 1.1763332286193604, 'common.collision_weight': 0.650455427179881, 'svg_mppi.steer_cov': 0.019445753877542386, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=12.309 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.35 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=42.1s s=25.0 (-1.83,-3.85)
+    laps=2 best=13.11 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.319 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.54 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.49 total_hits=0 (obs 0, wall 0) teleports=0
+trial 10: score=58.08  o0_s200: 4 laps, best 12.31  o1_s201: 4 laps, best 12.35  o3_s203: 2 laps, best 13.11  o0_s300: 4 laps, best 12.32  o1_s301: 4 laps, best 12.54  o3_s303: 4 laps, best 13.49  aux 0.02
+[I 2026-12-08 00:04:42,195] Trial 10 finished with value: 58.08111033274957 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2801299128427304, 'obstacle.guide.speed_scale': 0.8743074187927262, 'default.guide.lookahead': 4.541972202713927, 'default.guide.max_curvature': 1.1763332286193604, 'default.common.collision_weight': 0.650455427179881, 'default.svg_mppi.steer_cov': 0.019445753877542386, 'default.common.prediction_step_size': 17}. Best is trial 5 with value: 39.58981993817619.
+trial 11: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2264095818972083, 'guide.speed_scale': 0.8721999651616702, 'guide.lookahead': 4.265641173651256, 'guide.max_curvature': 1.0678545433699305, 'common.collision_weight': 0.7959117389199188, 'svg_mppi.steer_cov': 0.034082632390286034, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.836 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.89 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=43.0s s=25.0 (-1.84,-3.88)
+    laps=2 best=13.61 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.88 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.121 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+trial 11: score=59.42  o0_s200: 4 laps, best 12.84  o1_s201: 4 laps, best 12.89  o3_s203: 2 laps, best 13.61  o0_s300: 4 laps, best 12.88  o1_s301: 4 laps, best 13.12  o3_s303: 4 laps, best 13.43  aux 0.04
+[I 2026-12-08 00:12:54,287] Trial 11 finished with value: 59.42091093145882 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2264095818972083, 'obstacle.guide.speed_scale': 0.8721999651616702, 'default.guide.lookahead': 4.265641173651256, 'default.guide.max_curvature': 1.0678545433699305, 'default.common.collision_weight': 0.7959117389199188, 'default.svg_mppi.steer_cov': 0.034082632390286034, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 12: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2219800910618916, 'guide.speed_scale': 0.7559765216519515, 'guide.lookahead': 4.737958867504794, 'guide.max_curvature': 1.1321763939051597, 'common.collision_weight': 1.010969635389496, 'svg_mppi.steer_cov': 0.015051185593331483, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.92 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.1 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.39 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.93 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.06 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.86 total_hits=0 (obs 0, wall 0) teleports=0
+trial 12: score=39.67  o0_s200: 4 laps, best 12.92  o1_s201: 4 laps, best 13.10  o3_s203: 4 laps, best 13.39  o0_s300: 4 laps, best 12.93  o1_s301: 4 laps, best 13.06  o3_s303: 4 laps, best 13.86  aux 0.04
+[I 2026-12-08 00:21:35,227] Trial 12 finished with value: 39.66892310254328 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2219800910618916, 'obstacle.guide.speed_scale': 0.7559765216519515, 'default.guide.lookahead': 4.737958867504794, 'default.guide.max_curvature': 1.1321763939051597, 'default.common.collision_weight': 1.010969635389496, 'default.svg_mppi.steer_cov': 0.015051185593331483, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 13: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.247507769437339, 'guide.speed_scale': 0.7974745137271901, 'guide.lookahead': 4.456271217509678, 'guide.max_curvature': 0.9382525813369037, 'common.collision_weight': 1.5708049776041766, 'svg_mppi.steer_cov': 0.016630840484517122, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.62 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.77 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.93 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=3.6s s=44.5 (9.59,-6.76)
+    laps=0 best=None total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: obstacle collision at t=15.8s s=25.5 (-2.37,-4.15)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.37 total_hits=0 (obs 0, wall 0) teleports=0
+trial 13: score=137.99  o0_s200: 4 laps, best 12.62  o1_s201: 4 laps, best 12.77  o3_s203: 4 laps, best 12.93  o0_s300: 0 laps, best 30.00  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 13.37  aux 2.15
+[I 2026-12-08 00:28:30,211] Trial 13 finished with value: 137.99249262536873 and parameters: {'default.reference_sdf.reference_speed_scale': 1.247507769437339, 'obstacle.guide.speed_scale': 0.7974745137271901, 'default.guide.lookahead': 4.456271217509678, 'default.guide.max_curvature': 0.9382525813369037, 'default.common.collision_weight': 1.5708049776041766, 'default.svg_mppi.steer_cov': 0.016630840484517122, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 14: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1165866486963172, 'guide.speed_scale': 0.7490356415635961, 'guide.lookahead': 4.012713664577708, 'guide.max_curvature': 1.1014752278942448, 'common.collision_weight': 1.3099769097658551, 'svg_mppi.steer_cov': 0.017949531935227515, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=14.05 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.31 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.55 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.15 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=17.4s s=25.5 (-2.37,-4.11)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=15.26 total_hits=0 (obs 0, wall 0) teleports=0
+trial 14: score=91.18  o0_s200: 4 laps, best 14.05  o1_s201: 4 laps, best 14.31  o3_s203: 4 laps, best 14.55  o0_s300: 4 laps, best 14.15  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 15.26  aux 0.02
+[I 2026-12-08 00:36:50,565] Trial 14 finished with value: 91.1784410276372 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1165866486963172, 'obstacle.guide.speed_scale': 0.7490356415635961, 'default.guide.lookahead': 4.012713664577708, 'default.guide.max_curvature': 1.1014752278942448, 'default.common.collision_weight': 1.3099769097658551, 'default.svg_mppi.steer_cov': 0.017949531935227515, 'default.common.prediction_step_size': 15}. Best is trial 5 with value: 39.58981993817619.
+trial 15: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1722160860825417, 'guide.speed_scale': 0.7647395805117904, 'guide.lookahead': 5.104466974356454, 'guide.max_curvature': 1.1048899953374312, 'common.collision_weight': 1.4332277554565314, 'svg_mppi.steer_cov': 0.018941540843804616, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.59 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.83 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=17.5s s=25.5 (-2.35,-4.13)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.33 total_hits=0 (obs 0, wall 0) teleports=0
+trial 15: score=89.34  o0_s200: 4 laps, best 13.43  o1_s201: 4 laps, best 13.59  o3_s203: 4 laps, best 13.83  o0_s300: 4 laps, best 13.43  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 14.33  aux 0.03
+[I 2026-12-08 00:44:58,950] Trial 15 finished with value: 89.33676106900678 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1722160860825417, 'obstacle.guide.speed_scale': 0.7647395805117904, 'default.guide.lookahead': 5.104466974356454, 'default.guide.max_curvature': 1.1048899953374312, 'default.common.collision_weight': 1.4332277554565314, 'default.svg_mppi.steer_cov': 0.018941540843804616, 'default.common.prediction_step_size': 17}. Best is trial 5 with value: 39.58981993817619.
+trial 16: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2442004884871984, 'guide.speed_scale': 0.7905023999152103, 'guide.lookahead': 4.899233713792963, 'guide.max_curvature': 1.0445210657586539, 'common.collision_weight': 0.6365185354587155, 'svg_mppi.steer_cov': 0.011169183506653727, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=12.8 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.85 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=43.2s s=25.0 (-1.91,-3.51)
+    laps=2 best=13.689 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.71 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.9 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.46 total_hits=0 (obs 0, wall 0) teleports=0
+trial 16: score=59.51  o0_s200: 4 laps, best 12.80  o1_s201: 4 laps, best 12.85  o3_s203: 2 laps, best 13.69  o0_s300: 4 laps, best 12.71  o1_s301: 4 laps, best 12.90  o3_s303: 4 laps, best 13.46  aux 0.31
+[I 2026-12-08 00:53:12,711] Trial 16 finished with value: 59.510786611253764 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2442004884871984, 'obstacle.guide.speed_scale': 0.7905023999152103, 'default.guide.lookahead': 4.899233713792963, 'default.guide.max_curvature': 1.0445210657586539, 'default.common.collision_weight': 0.6365185354587155, 'default.svg_mppi.steer_cov': 0.011169183506653727, 'default.common.prediction_step_size': 17}. Best is trial 5 with value: 39.58981993817619.
+trial 17: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.175891577625804, 'guide.speed_scale': 0.8206290351945894, 'guide.lookahead': 4.063011557646246, 'guide.max_curvature': 0.9784906216689941, 'common.collision_weight': 1.60984854951949, 'svg_mppi.steer_cov': 0.011969309038935384, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.49 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=45.4s s=25.3 (-2.23,-3.55)
+    laps=2 best=14.18 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.43 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.501 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.08 total_hits=0 (obs 0, wall 0) teleports=0
+trial 17: score=62.19  o0_s200: 4 laps, best 13.43  o1_s201: 4 laps, best 13.49  o3_s203: 2 laps, best 14.18  o0_s300: 4 laps, best 13.43  o1_s301: 4 laps, best 13.50  o3_s303: 4 laps, best 14.08  aux 1.13
+[I 2026-12-08 01:01:45,540] Trial 17 finished with value: 62.186957413241956 and parameters: {'default.reference_sdf.reference_speed_scale': 1.175891577625804, 'obstacle.guide.speed_scale': 0.8206290351945894, 'default.guide.lookahead': 4.063011557646246, 'default.guide.max_curvature': 0.9784906216689941, 'default.common.collision_weight': 1.60984854951949, 'default.svg_mppi.steer_cov': 0.011969309038935384, 'default.common.prediction_step_size': 15}. Best is trial 5 with value: 39.58981993817619.
+trial 18: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1366004135643377, 'guide.speed_scale': 0.7578417561163265, 'guide.lookahead': 5.064127560307406, 'guide.max_curvature': 1.111866568998512, 'common.collision_weight': 0.7271596303043847, 'svg_mppi.steer_cov': 0.015094639624285859, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=13.84 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.05 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=47.8s s=25.3 (-2.21,-3.55)
+    laps=2 best=14.43 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.77 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=18.3s s=25.5 (-2.38,-4.09)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.771 total_hits=0 (obs 0, wall 0) teleports=0
+trial 18: score=110.51  o0_s200: 4 laps, best 13.84  o1_s201: 4 laps, best 14.05  o3_s203: 2 laps, best 14.43  o0_s300: 4 laps, best 13.77  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 14.77  aux 0.08
+[I 2026-12-08 01:09:40,614] Trial 18 finished with value: 110.50691210556897 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1366004135643377, 'obstacle.guide.speed_scale': 0.7578417561163265, 'default.guide.lookahead': 5.064127560307406, 'default.guide.max_curvature': 1.111866568998512, 'default.common.collision_weight': 0.7271596303043847, 'default.svg_mppi.steer_cov': 0.015094639624285859, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 19: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.205388110206553, 'guide.speed_scale': 0.7661323495276533, 'guide.lookahead': 4.2307916094044105, 'guide.max_curvature': 1.1873706687022783, 'common.collision_weight': 0.9644426095120479, 'svg_mppi.steer_cov': 0.02970699678650727, 'common.prediction_step_size': 18}
+    stopped: 4 laps done
+    laps=4 best=13.009 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.23 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=45.5s s=25.2 (-2.08,-3.56)
+    laps=2 best=14.29 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.13 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.35 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.06 total_hits=0 (obs 0, wall 0) teleports=0
+trial 19: score=60.53  o0_s200: 4 laps, best 13.01  o1_s201: 4 laps, best 13.23  o3_s203: 2 laps, best 14.29  o0_s300: 4 laps, best 13.13  o1_s301: 4 laps, best 13.35  o3_s303: 4 laps, best 14.06  aux 0.00
+[I 2026-12-08 01:18:03,388] Trial 19 finished with value: 60.534499999999994 and parameters: {'default.reference_sdf.reference_speed_scale': 1.205388110206553, 'obstacle.guide.speed_scale': 0.7661323495276533, 'default.guide.lookahead': 4.2307916094044105, 'default.guide.max_curvature': 1.1873706687022783, 'default.common.collision_weight': 0.9644426095120479, 'default.svg_mppi.steer_cov': 0.02970699678650727, 'default.common.prediction_step_size': 18}. Best is trial 5 with value: 39.58981993817619.
+trial 20: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2649836662645333, 'guide.speed_scale': 0.78293372277445, 'guide.lookahead': 5.177207878116812, 'guide.max_curvature': 1.1451046260213118, 'common.collision_weight': 0.8147199896443527, 'svg_mppi.steer_cov': 0.00753810000219234, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.55 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.64 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=42.7s s=25.0 (-1.85,-3.87)
+    laps=2 best=13.64 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.47 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.0 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.41 total_hits=0 (obs 0, wall 0) teleports=0
+trial 20: score=59.00  o0_s200: 4 laps, best 12.55  o1_s201: 4 laps, best 12.64  o3_s203: 2 laps, best 13.64  o0_s300: 4 laps, best 12.47  o1_s301: 4 laps, best 13.00  o3_s303: 4 laps, best 13.41  aux 0.14
+[I 2026-12-08 01:26:14,610] Trial 20 finished with value: 58.9959138468301 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2649836662645333, 'obstacle.guide.speed_scale': 0.78293372277445, 'default.guide.lookahead': 5.177207878116812, 'default.guide.max_curvature': 1.1451046260213118, 'default.common.collision_weight': 0.8147199896443527, 'default.svg_mppi.steer_cov': 0.00753810000219234, 'default.common.prediction_step_size': 16}. Best is trial 5 with value: 39.58981993817619.
+trial 21: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1730468008855655, 'guide.speed_scale': 0.8241979434532657, 'guide.lookahead': 4.677722454345928, 'guide.max_curvature': 1.0084042112207399, 'common.collision_weight': 1.0583767555306947, 'svg_mppi.steer_cov': 0.01611225209574977, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=13.42 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.56 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=45.9s s=25.2 (-2.11,-3.55)
+    laps=2 best=14.37 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.52 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=16.3s s=25.5 (-2.36,-4.12)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.38 total_hits=0 (obs 0, wall 0) teleports=0
+trial 21: score=109.69  o0_s200: 4 laps, best 13.42  o1_s201: 4 laps, best 13.56  o3_s203: 2 laps, best 14.37  o0_s300: 4 laps, best 13.52  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 14.38  aux 0.06
+[I 2026-12-08 01:33:56,270] Trial 21 finished with value: 109.6868124584829 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1730468008855655, 'obstacle.guide.speed_scale': 0.8241979434532657, 'default.guide.lookahead': 4.677722454345928, 'default.guide.max_curvature': 1.0084042112207399, 'default.common.collision_weight': 1.0583767555306947, 'default.svg_mppi.steer_cov': 0.01611225209574977, 'default.common.prediction_step_size': 15}. Best is trial 5 with value: 39.58981993817619.
+trial 22: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2540743636782246, 'guide.speed_scale': 0.8473864105057641, 'guide.lookahead': 4.444091886721131, 'guide.max_curvature': 1.014305274747702, 'common.collision_weight': 0.7375558255207791, 'svg_mppi.steer_cov': 0.017171328617802833, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=12.57 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.65 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.13 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.56 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.68 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.29 total_hits=0 (obs 0, wall 0) teleports=0
+trial 22: score=39.50  o0_s200: 4 laps, best 12.57  o1_s201: 4 laps, best 12.65  o3_s203: 4 laps, best 13.13  o0_s300: 4 laps, best 12.56  o1_s301: 4 laps, best 12.68  o3_s303: 4 laps, best 13.29  aux 1.06
+[I 2026-12-08 01:42:21,727] Trial 22 finished with value: 39.50334365575823 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2540743636782246, 'obstacle.guide.speed_scale': 0.8473864105057641, 'default.guide.lookahead': 4.444091886721131, 'default.guide.max_curvature': 1.014305274747702, 'default.common.collision_weight': 0.7375558255207791, 'default.svg_mppi.steer_cov': 0.017171328617802833, 'default.common.prediction_step_size': 17}. Best is trial 22 with value: 39.50334365575823.
+trial 23: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2082345832242447, 'guide.speed_scale': 0.7612411542310489, 'guide.lookahead': 4.502537921217343, 'guide.max_curvature': 1.0058724708072189, 'common.collision_weight': 0.8157744828296746, 'svg_mppi.steer_cov': 0.016154953420849202, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=13.11 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=31.2s s=25.5 (-2.35,-3.58)
+    laps=1 best=14.349 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: wall collision at t=44.8s s=25.1 (-2.01,-3.53)
+    laps=2 best=13.52 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.96 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.32 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.039 total_hits=0 (obs 0, wall 0) teleports=0
+trial 23: score=90.79  o0_s200: 4 laps, best 13.11  o1_s201: 1 laps, best 14.35  o3_s203: 2 laps, best 13.52  o0_s300: 4 laps, best 12.96  o1_s301: 4 laps, best 13.32  o3_s303: 4 laps, best 14.04  aux 0.14
+[I 2026-12-08 01:50:13,867] Trial 23 finished with value: 90.79222328441479 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2082345832242447, 'obstacle.guide.speed_scale': 0.7612411542310489, 'default.guide.lookahead': 4.502537921217343, 'default.guide.max_curvature': 1.0058724708072189, 'default.common.collision_weight': 0.8157744828296746, 'default.svg_mppi.steer_cov': 0.016154953420849202, 'default.common.prediction_step_size': 17}. Best is trial 22 with value: 39.50334365575823.
+trial 24: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2390325021739252, 'guide.speed_scale': 0.7259042521356939, 'guide.lookahead': 4.907701368397253, 'guide.max_curvature': 0.9406323810180393, 'common.collision_weight': 1.3691154148446438, 'svg_mppi.steer_cov': 0.013766381782410587, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.86 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.02 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=45.5s s=25.0 (-1.91,-4.02)
+    laps=2 best=13.98 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.71 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=15.7s s=25.5 (-2.37,-4.10)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.9 total_hits=0 (obs 0, wall 0) teleports=0
+trial 24: score=108.24  o0_s200: 4 laps, best 12.86  o1_s201: 4 laps, best 13.02  o3_s203: 2 laps, best 13.98  o0_s300: 4 laps, best 12.71  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 13.90  aux 0.01
+[I 2026-12-08 01:57:50,943] Trial 24 finished with value: 108.240081300813 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2390325021739252, 'obstacle.guide.speed_scale': 0.7259042521356939, 'default.guide.lookahead': 4.907701368397253, 'default.guide.max_curvature': 0.9406323810180393, 'default.common.collision_weight': 1.3691154148446438, 'default.svg_mppi.steer_cov': 0.013766381782410587, 'default.common.prediction_step_size': 15}. Best is trial 22 with value: 39.50334365575823.
+trial 25: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.1907676686163595, 'guide.speed_scale': 0.8186877278419432, 'guide.lookahead': 4.564215807059285, 'guide.max_curvature': 1.1867888407073601, 'common.collision_weight': 0.8951653745471634, 'svg_mppi.steer_cov': 0.012069047942157601, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=13.3 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.389 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.53 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.289 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.4 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.91 total_hits=0 (obs 0, wall 0) teleports=0
+trial 25: score=40.53  o0_s200: 4 laps, best 13.30  o1_s201: 4 laps, best 13.39  o3_s203: 4 laps, best 13.53  o0_s300: 4 laps, best 13.29  o1_s301: 4 laps, best 13.40  o3_s303: 4 laps, best 13.91  aux 0.13
+[I 2026-12-08 02:06:38,520] Trial 25 finished with value: 40.53419220424405 and parameters: {'default.reference_sdf.reference_speed_scale': 1.1907676686163595, 'obstacle.guide.speed_scale': 0.8186877278419432, 'default.guide.lookahead': 4.564215807059285, 'default.guide.max_curvature': 1.1867888407073601, 'default.common.collision_weight': 0.8951653745471634, 'default.svg_mppi.steer_cov': 0.012069047942157601, 'default.common.prediction_step_size': 15}. Best is trial 22 with value: 39.50334365575823.
+trial 26: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2067036466643588, 'guide.speed_scale': 0.7102101073857172, 'guide.lookahead': 4.221236764158974, 'guide.max_curvature': 1.1384122496504387, 'common.collision_weight': 1.3433525053411224, 'svg_mppi.steer_cov': 0.019772457741519853, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=13.13 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.35 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=46.8s s=25.3 (-2.21,-3.54)
+    laps=2 best=14.6 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.2 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.47 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.35 total_hits=0 (obs 0, wall 0) teleports=0
+trial 26: score=61.07  o0_s200: 4 laps, best 13.13  o1_s201: 4 laps, best 13.35  o3_s203: 2 laps, best 14.60  o0_s300: 4 laps, best 13.20  o1_s301: 4 laps, best 13.47  o3_s303: 4 laps, best 14.35  aux 0.02
+[I 2026-12-08 02:15:08,222] Trial 26 finished with value: 61.06969279243796 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2067036466643588, 'obstacle.guide.speed_scale': 0.7102101073857172, 'default.guide.lookahead': 4.221236764158974, 'default.guide.max_curvature': 1.1384122496504387, 'default.common.collision_weight': 1.3433525053411224, 'default.svg_mppi.steer_cov': 0.019772457741519853, 'default.common.prediction_step_size': 15}. Best is trial 22 with value: 39.50334365575823.
+trial 27: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2265609126777892, 'guide.speed_scale': 0.8055204298321403, 'guide.lookahead': 4.325465301969103, 'guide.max_curvature': 1.0896515625065921, 'common.collision_weight': 1.3247697353856376, 'svg_mppi.steer_cov': 0.023485688271003145, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.859 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.01 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=44.9s s=25.4 (-2.23,-3.53)
+    laps=2 best=13.87 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.98 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=17.0s s=25.5 (-2.38,-4.07)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.77 total_hits=0 (obs 0, wall 0) teleports=0
+trial 27: score=108.31  o0_s200: 4 laps, best 12.86  o1_s201: 4 laps, best 13.01  o3_s203: 2 laps, best 13.87  o0_s300: 4 laps, best 12.98  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 13.77  aux 0.06
+[I 2026-12-08 02:22:46,391] Trial 27 finished with value: 108.30745767680476 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2265609126777892, 'obstacle.guide.speed_scale': 0.8055204298321403, 'default.guide.lookahead': 4.325465301969103, 'default.guide.max_curvature': 1.0896515625065921, 'default.common.collision_weight': 1.3247697353856376, 'default.svg_mppi.steer_cov': 0.023485688271003145, 'default.common.prediction_step_size': 15}. Best is trial 22 with value: 39.50334365575823.
+trial 28: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2471923098298763, 'guide.speed_scale': 0.8649866565928336, 'guide.lookahead': 4.75387716673807, 'guide.max_curvature': 0.8838523306295878, 'common.collision_weight': 0.8395747175647282, 'svg_mppi.steer_cov': 0.01498698265733736, 'common.prediction_step_size': 18}
+    stopped: 4 laps done
+    laps=4 best=12.65 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.63 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=42.2s s=25.0 (-1.92,-4.06)
+    laps=2 best=12.89 total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.66 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.731 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.35 total_hits=0 (obs 0, wall 0) teleports=0
+trial 28: score=59.59  o0_s200: 4 laps, best 12.65  o1_s201: 4 laps, best 12.63  o3_s203: 2 laps, best 12.89  o0_s300: 4 laps, best 12.66  o1_s301: 4 laps, best 12.73  o3_s303: 4 laps, best 13.35  aux 1.14
+[I 2026-12-08 02:31:02,358] Trial 28 finished with value: 59.5911224636049 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2471923098298763, 'obstacle.guide.speed_scale': 0.8649866565928336, 'default.guide.lookahead': 4.75387716673807, 'default.guide.max_curvature': 0.8838523306295878, 'default.common.collision_weight': 0.8395747175647282, 'default.svg_mppi.steer_cov': 0.01498698265733736, 'default.common.prediction_step_size': 18}. Best is trial 22 with value: 39.50334365575823.
+trial 29: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2748804170875752, 'guide.speed_scale': 0.773462889232323, 'guide.lookahead': 4.65419608656911, 'guide.max_curvature': 1.0365261493184765, 'common.collision_weight': 1.2253781759637505, 'svg_mppi.steer_cov': 0.01674985027004589, 'common.prediction_step_size': 17}
+    stopped: 4 laps done
+    laps=4 best=12.319 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.58 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.54 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.44 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.78 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.67 total_hits=0 (obs 0, wall 0) teleports=0
+trial 29: score=39.85  o0_s200: 4 laps, best 12.32  o1_s201: 4 laps, best 12.58  o3_s203: 4 laps, best 13.54  o0_s300: 4 laps, best 12.44  o1_s301: 4 laps, best 12.78  o3_s303: 4 laps, best 13.67  aux 1.19
+[I 2026-12-08 02:39:33,190] Trial 29 finished with value: 39.853145513279884 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2748804170875752, 'obstacle.guide.speed_scale': 0.773462889232323, 'default.guide.lookahead': 4.65419608656911, 'default.guide.max_curvature': 1.0365261493184765, 'default.common.collision_weight': 1.2253781759637505, 'default.svg_mppi.steer_cov': 0.01674985027004589, 'default.common.prediction_step_size': 17}. Best is trial 22 with value: 39.50334365575823.
+trial 30: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2053141638005427, 'guide.speed_scale': 0.7666302939118114, 'guide.lookahead': 4.304451507914081, 'guide.max_curvature': 1.0259387709763343, 'common.collision_weight': 1.1530152767399908, 'svg_mppi.steer_cov': 0.014614854435169201, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=13.049 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.22 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.199 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.09 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.41 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.06 total_hits=0 (obs 0, wall 0) teleports=0
+trial 30: score=41.54  o0_s200: 4 laps, best 13.05  o1_s201: 4 laps, best 13.22  o3_s203: 4 laps, best 14.20  o0_s300: 4 laps, best 13.09  o1_s301: 4 laps, best 13.41  o3_s303: 4 laps, best 14.06  aux 1.02
+[I 2026-12-08 02:48:21,158] Trial 30 finished with value: 41.53556964656964 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2053141638005427, 'obstacle.guide.speed_scale': 0.7666302939118114, 'default.guide.lookahead': 4.304451507914081, 'default.guide.max_curvature': 1.0259387709763343, 'default.common.collision_weight': 1.1530152767399908, 'default.svg_mppi.steer_cov': 0.014614854435169201, 'default.common.prediction_step_size': 16}. Best is trial 22 with value: 39.50334365575823.
+trial 31: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2368339994096187, 'guide.speed_scale': 0.7715088333970042, 'guide.lookahead': 5.020882897553307, 'guide.max_curvature': 1.0583481678939015, 'common.collision_weight': 1.0334536614028778, 'svg_mppi.steer_cov': 0.014187580152690333, 'common.prediction_step_size': 18}
+    stopped: 4 laps done
+    laps=4 best=12.809 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.86 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.22 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.77 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.98 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.01 total_hits=0 (obs 0, wall 0) teleports=0
+trial 31: score=39.49  o0_s200: 4 laps, best 12.81  o1_s201: 4 laps, best 12.86  o3_s203: 4 laps, best 13.22  o0_s300: 4 laps, best 12.77  o1_s301: 4 laps, best 12.98  o3_s303: 4 laps, best 14.01  aux 0.17
+[I 2026-12-08 02:57:04,408] Trial 31 finished with value: 39.4913782698199 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2368339994096187, 'obstacle.guide.speed_scale': 0.7715088333970042, 'default.guide.lookahead': 5.020882897553307, 'default.guide.max_curvature': 1.0583481678939015, 'default.common.collision_weight': 1.0334536614028778, 'default.svg_mppi.steer_cov': 0.014187580152690333, 'default.common.prediction_step_size': 18}. Best is trial 31 with value: 39.4913782698199.
+trial 32: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2252118033636623, 'guide.speed_scale': 0.7511843270416165, 'guide.lookahead': 4.715419911614887, 'guide.max_curvature': 1.0403825546559338, 'common.collision_weight': 1.1577672788002003, 'svg_mppi.steer_cov': 0.02768455015258911, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.98 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.08 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=44.5s s=25.5 (-2.33,-3.53)
+    laps=2 best=13.299 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.88 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: obstacle collision at t=16.6s s=25.6 (-2.46,-4.01)
+    laps=0 best=None total_hits=1 (obs 1, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.13 total_hits=0 (obs 0, wall 0) teleports=0
+trial 32: score=108.18  o0_s200: 4 laps, best 12.98  o1_s201: 4 laps, best 13.08  o3_s203: 2 laps, best 13.30  o0_s300: 4 laps, best 12.88  o1_s301: 0 laps, best 30.00  o3_s303: 4 laps, best 14.13  aux 0.00
+[I 2026-12-08 03:04:37,040] Trial 32 finished with value: 108.1845 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2252118033636623, 'obstacle.guide.speed_scale': 0.7511843270416165, 'default.guide.lookahead': 4.715419911614887, 'default.guide.max_curvature': 1.0403825546559338, 'default.common.collision_weight': 1.1577672788002003, 'default.svg_mppi.steer_cov': 0.02768455015258911, 'default.common.prediction_step_size': 15}. Best is trial 31 with value: 39.4913782698199.
+trial 33: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2395301599067243, 'guide.speed_scale': 0.7395919371695103, 'guide.lookahead': 5.1333962165094995, 'guide.max_curvature': 1.018039706584717, 'common.collision_weight': 0.9941195951605032, 'svg_mppi.steer_cov': 0.011651992893068215, 'common.prediction_step_size': 18}
+    stopped: 4 laps done
+    laps=4 best=12.67 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.01 total_hits=0 (obs 0, wall 0) teleports=1
+    stopped: 4 laps done
+    laps=4 best=13.2 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.67 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.97 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.33 total_hits=0 (obs 0, wall 0) teleports=0
+trial 33: score=71.19  o0_s200: 4 laps, best 12.67  o1_s201: 1 laps, best 13.97  o3_s203: 4 laps, best 13.20  o0_s300: 4 laps, best 12.67  o1_s301: 4 laps, best 12.97  o3_s303: 4 laps, best 14.33  aux 1.29
+[I 2026-12-08 03:13:21,251] Trial 33 finished with value: 71.19069095912442 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2395301599067243, 'obstacle.guide.speed_scale': 0.7395919371695103, 'default.guide.lookahead': 5.1333962165094995, 'default.guide.max_curvature': 1.018039706584717, 'default.common.collision_weight': 0.9941195951605032, 'default.svg_mppi.steer_cov': 0.011651992893068215, 'default.common.prediction_step_size': 18}. Best is trial 31 with value: 39.4913782698199.
+trial 34: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2472501803567424, 'guide.speed_scale': 0.8056558323743702, 'guide.lookahead': 4.732129964269014, 'guide.max_curvature': 1.0769581382252469, 'common.collision_weight': 1.0381865902716478, 'svg_mppi.steer_cov': 0.018169530546787365, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.64 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.8 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=43.8s s=25.2 (-2.02,-3.53)
+    laps=2 best=13.669 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.67 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.02 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.54 total_hits=0 (obs 0, wall 0) teleports=0
+trial 34: score=59.17  o0_s200: 4 laps, best 12.64  o1_s201: 4 laps, best 12.80  o3_s203: 2 laps, best 13.67  o0_s300: 4 laps, best 12.67  o1_s301: 4 laps, best 13.02  o3_s303: 4 laps, best 13.54  aux 0.00
+[I 2026-12-08 03:21:36,600] Trial 34 finished with value: 59.17061697806661 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2472501803567424, 'obstacle.guide.speed_scale': 0.8056558323743702, 'default.guide.lookahead': 4.732129964269014, 'default.guide.max_curvature': 1.0769581382252469, 'default.common.collision_weight': 1.0381865902716478, 'default.svg_mppi.steer_cov': 0.018169530546787365, 'default.common.prediction_step_size': 16}. Best is trial 31 with value: 39.4913782698199.
+trial 35: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2337864758099422, 'guide.speed_scale': 0.8389882256696132, 'guide.lookahead': 5.0026723499790835, 'guide.max_curvature': 1.0070057049961372, 'common.collision_weight': 1.0612360772031235, 'svg_mppi.steer_cov': 0.02590317283210006, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.769 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.87 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=43.7s s=25.3 (-2.22,-3.53)
+    laps=2 best=13.59 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.79 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.92 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.51 total_hits=0 (obs 0, wall 0) teleports=0
+trial 35: score=59.22  o0_s200: 4 laps, best 12.77  o1_s201: 4 laps, best 12.87  o3_s203: 2 laps, best 13.59  o0_s300: 4 laps, best 12.79  o1_s301: 4 laps, best 12.92  o3_s303: 4 laps, best 13.51  aux 0.00
+[I 2026-12-08 03:29:53,328] Trial 35 finished with value: 59.224500000000006 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2337864758099422, 'obstacle.guide.speed_scale': 0.8389882256696132, 'default.guide.lookahead': 5.0026723499790835, 'default.guide.max_curvature': 1.0070057049961372, 'default.common.collision_weight': 1.0612360772031235, 'default.svg_mppi.steer_cov': 0.02590317283210006, 'default.common.prediction_step_size': 16}. Best is trial 31 with value: 39.4913782698199.
+trial 36: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2509092916946765, 'guide.speed_scale': 0.7525059294691047, 'guide.lookahead': 5.199106405461492, 'guide.max_curvature': 1.0938957833011935, 'common.collision_weight': 1.1611681894218941, 'svg_mppi.steer_cov': 0.015574913606179899, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.65 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.94 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.06 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.76 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.01 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.89 total_hits=0 (obs 0, wall 0) teleports=0
+trial 36: score=39.19  o0_s200: 4 laps, best 12.65  o1_s201: 4 laps, best 12.94  o3_s203: 4 laps, best 13.06  o0_s300: 4 laps, best 12.76  o1_s301: 4 laps, best 13.01  o3_s303: 4 laps, best 13.89  aux 0.03
+[I 2026-12-08 03:38:31,735] Trial 36 finished with value: 39.18555128949901 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2509092916946765, 'obstacle.guide.speed_scale': 0.7525059294691047, 'default.guide.lookahead': 5.199106405461492, 'default.guide.max_curvature': 1.0938957833011935, 'default.common.collision_weight': 1.1611681894218941, 'default.svg_mppi.steer_cov': 0.015574913606179899, 'default.common.prediction_step_size': 15}. Best is trial 36 with value: 39.18555128949901.
+trial 37: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2108609407638316, 'guide.speed_scale': 0.7556728333569457, 'guide.lookahead': 4.9343839266685885, 'guide.max_curvature': 1.05185215726704, 'common.collision_weight': 1.6139361989609309, 'svg_mppi.steer_cov': 0.023523225085154784, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=13.03 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.27 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.09 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.089 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.34 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=14.13 total_hits=0 (obs 0, wall 0) teleports=0
+trial 37: score=41.47  o0_s200: 4 laps, best 13.03  o1_s201: 4 laps, best 13.27  o3_s203: 4 laps, best 14.09  o0_s300: 4 laps, best 13.09  o1_s301: 4 laps, best 13.34  o3_s303: 4 laps, best 14.13  aux 1.00
+[I 2026-12-08 03:47:13,695] Trial 37 finished with value: 41.4745 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2108609407638316, 'obstacle.guide.speed_scale': 0.7556728333569457, 'default.guide.lookahead': 4.9343839266685885, 'default.guide.max_curvature': 1.05185215726704, 'default.common.collision_weight': 1.6139361989609309, 'default.svg_mppi.steer_cov': 0.023523225085154784, 'default.common.prediction_step_size': 15}. Best is trial 36 with value: 39.18555128949901.
+trial 38: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2436036878691008, 'guide.speed_scale': 0.8345951875398016, 'guide.lookahead': 4.541282693927004, 'guide.max_curvature': 1.0751790058328448, 'common.collision_weight': 1.30519315341392, 'svg_mppi.steer_cov': 0.014395667961363682, 'common.prediction_step_size': 16}
+    stopped: 4 laps done
+    laps=4 best=12.65 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.76 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.87 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.62 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.95 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.52 total_hits=0 (obs 0, wall 0) teleports=0
+trial 38: score=38.80  o0_s200: 4 laps, best 12.65  o1_s201: 4 laps, best 12.76  o3_s203: 4 laps, best 12.87  o0_s300: 4 laps, best 12.62  o1_s301: 4 laps, best 12.95  o3_s303: 4 laps, best 13.52  aux 0.12
+[I 2026-12-08 03:55:43,128] Trial 38 finished with value: 38.802137868079576 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2436036878691008, 'obstacle.guide.speed_scale': 0.8345951875398016, 'default.guide.lookahead': 4.541282693927004, 'default.guide.max_curvature': 1.0751790058328448, 'default.common.collision_weight': 1.30519315341392, 'default.svg_mppi.steer_cov': 0.014395667961363682, 'default.common.prediction_step_size': 16}. Best is trial 38 with value: 38.802137868079576.
+trial 39: {'guide.enable': True, 'reference_sdf.reference_speed_scale': 1.2451696197397844, 'guide.speed_scale': 0.7441854723091057, 'guide.lookahead': 5.053450064420951, 'guide.max_curvature': 1.08550031335918, 'common.collision_weight': 1.1866934514146883, 'svg_mppi.steer_cov': 0.018602573975537256, 'common.prediction_step_size': 15}
+    stopped: 4 laps done
+    laps=4 best=12.77 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.911 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: wall collision at t=44.8s s=25.5 (-2.34,-3.53)
+    laps=2 best=13.939 total_hits=1 (obs 0, wall 1) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.67 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=12.94 total_hits=0 (obs 0, wall 0) teleports=0
+    stopped: 4 laps done
+    laps=4 best=13.919 total_hits=0 (obs 0, wall 0) teleports=0
+trial 39: score=59.58  o0_s200: 4 laps, best 12.77  o1_s201: 4 laps, best 12.91  o3_s203: 2 laps, best 13.94  o0_s300: 4 laps, best 12.67  o1_s301: 4 laps, best 12.94  o3_s303: 4 laps, best 13.92  aux 0.01
+[I 2026-12-08 04:04:01,764] Trial 39 finished with value: 59.581353193500554 and parameters: {'default.reference_sdf.reference_speed_scale': 1.2451696197397844, 'obstacle.guide.speed_scale': 0.7441854723091057, 'default.guide.lookahead': 5.053450064420951, 'default.guide.max_curvature': 1.08550031335918, 'default.common.collision_weight': 1.1866934514146883, 'default.svg_mppi.steer_cov': 0.018602573975537256, 'default.common.prediction_step_size': 15}. Best is trial 38 with value: 38.802137868079576.
+best trial 38 score 38.80 -> /home/misys/forza_ws/race_stack/svg_mppi_exp/tuning/learn1_s4_best.yaml (same as /home/misys/forza_ws/race_stack/svg_mppi_exp/tuning/learn1_s4_cfg/t0038.yaml)
