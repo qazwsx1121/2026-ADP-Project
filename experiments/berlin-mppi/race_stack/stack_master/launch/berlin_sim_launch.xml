@@ -1,0 +1,17 @@
+<launch>
+  <arg name="use_ekf" default="false" />
+  <arg name="ekf_odom_topic" default="/evaluation/odom" />
+  <include file="$(find-pkg-share stack_master)/launch/base_system_launch.xml">
+    <arg name="map_name" value="berlin" />
+    <arg name="sim" value="True" />
+    <arg name="pose_source" value="pf" />
+    <arg name="racecar_version" value="SIM" />
+    <arg name="use_ekf" value="$(var use_ekf)" />
+    <arg name="ekf_odom_topic" value="$(var ekf_odom_topic)" />
+  </include>
+
+  <node pkg="stack_master" exec="berlin_sensor_odom" output="screen" unless="$(var use_ekf)" />
+
+  <node pkg="stack_master" exec="berlin_start" name="berlin_start" output="screen"
+    args="$(find-pkg-prefix stack_master)/../../stack_master/maps/berlin/global_waypoints.json" />
+</launch>

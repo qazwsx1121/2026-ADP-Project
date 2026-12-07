@@ -1,0 +1,3 @@
+[submodule "experiments/berlin-mppi/race_stack/planner/local_planners/MPPI-Generic"]
+	path = experiments/berlin-mppi/race_stack/planner/local_planners/MPPI-Generic
+	url = https://github.com/ACDSLab/MPPI-Generic.git
