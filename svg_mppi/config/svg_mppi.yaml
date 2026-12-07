@@ -87,7 +87,9 @@ svg_mppi:
       ref_path_map_resolution: 0.1
       ref_path_map_width: 20.0
       ref_path_map_height: 20.0
-      reference_speed_scale: 1.0   # 배율은 speed_scaling.yaml(global_limit)에서 이미 적용됨
+      # [12/07 변경, 기본 1.2] global_limit 0.5 는 평가 규칙이 아님(사용자 확인). 21경우(장애물 1/3/5 x seed 7, 노이즈 켬) 비교:
+      # 1.0 최고 랩 약 15.5초 / 연속 랩 158 / 10랩 완주 11, 1.2 약 12.9초 / 156 / 13, 1.3 약 12.0초 / 142 / 10.
+      reference_speed_scale: 1.2   # speed_scaling.yaml(global_limit 0.5) 속도에 곱하는 배율
       max_speed: 100.0
       update_rate: 0.025           # 레이스라인 지도 갱신 주기 [s] (공식과 같이 제어와 별도 스레드)
       threads: 2                   # [11/24] 레이스라인 지도 계산 스레드 (위치 추정 노드 몫의 CPU 확보, MPPI 샘플 수와 무관)
