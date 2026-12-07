@@ -6,17 +6,17 @@ ForzaETH race stack(ROS 2 Humble)의 PP/TLN 컨트롤러를 **SVG-MPPI**(Honda e
 ```
                                         svg_mppi_node
 /scan  /car_state/odom          ┌──────────────────────────────────────────┐
-/global_waypoints_scaled   →    │ [플래너] SVG-MPPI → 최적 예측 궤적 0.75 s │
-                                │        ↓                                 │  →  /drive
-                                │ [컨트롤러] Pure Pursuit → 조향            │      (속도 = 레이스라인 속도)
+/global_waypoints_scaled   →    │ SVG-MPPI → 첫 조향 입력                   │  →  /drive
+                                │ (pp.enable: true 이면 궤적 위 PP 조향)   │      (속도 = 레이스라인 속도)
                                 └──────────────────────────────────────────┘
                                       ↑
                param_scheduler (학습된 파라미터를 주행 중 적용, 트랙 구간·좌표별 값 없음)
 ```
 
-- **플래너 1개 + 컨트롤러 1개** 구조입니다. SVG-MPPI는 장애물을 피하는 최적 예측 궤적(경로)만 만들고, `/drive`의 조향은 항상 Pure Pursuit(PP)가 그 궤적을 따라가며 냅니다. MPPI 자신의 조향 입력은 내보내지 않습니다.
-- 주행 중에 컨트롤러를 바꿔 끼우는 경로(MUX)는 없습니다. `pp.enable`은 시작할 때만 정하는 설정이며(주행 중 변경 불가), 기본값은 true입니다.
-- PP를 붙인 이유: MPPI 첫 조향 입력은 샘플링 잡음 때문에 매 주기 흔들립니다(100스텝당 방향 전환 약 11~12회). SVG-MPPI 내부 설정(공분산, 지연, λ, 조향 변화율 비용, 출력 평활화)으로는 연속 랩이나 랩타임 손해 없이 줄이지 못했습니다. PP로 궤적을 따라가면 방향 전환이 약 1.4회로 줄고 최고 랩이 0.16~0.26초 빨라졌습니다(장애물 3개, seed 14개, pf).
+- **[12/07 변경] `/drive` 조향은 SVG-MPPI의 첫 조향 입력을 그대로 씁니다** (`pp.enable: false`, 설정 파일 2개의 기본값). 12/02~12/06에는 SVG-MPPI가 궤적만 만들고 Pure Pursuit(PP)가 그 궤적을 따라가며 조향했습니다.
+- 주행 중에 컨트롤러를 바꿔 끼우는 경로(MUX)는 없습니다. `pp.enable`은 시작할 때만 정하는 설정입니다(주행 중 변경 불가). PP 방식으로 돌리려면 설정 파일에서 `pp.enable: true`로 바꿉니다.
+- 다시 MPPI 조향으로 바꾼 이유(12/07, 평가 방식 + pf 위치 추정): 충돌 직전 기록을 보면 PP 방식은 장애물을 1~2초 전에 감지하고도 거의 꺾지 않고(최대 조향 0.06~0.19 rad, 4 m/s 이상) 부딪히는 경우가 대부분이었습니다. 미리 보고도 부딪히는 주행 6개 × 2회(멈추기 전까지)에서 3바퀴 완주는 PP 4/8, MPPI 조향 6/8이었습니다. PP가 매번 부딪힌 장애물(장애물 1개 seed 42)은 MPPI 조향이 두 번 모두 피했습니다. 비용은 랩타임 약 0.2~0.3초입니다. 아래 "주요 결과 요약" 참고.
+- MPPI 첫 조향 입력은 샘플링 잡음 때문에 매 주기 흔들립니다(100스텝당 방향 전환 약 11~12회, PP는 약 1.4회). 이 떨림은 남아 있습니다.
 - 학습 결과는 `/drive`를 직접 내지 않고, MPPI의 파라미터만 바꿉니다.
 - 공식 SVG-MPPI 알고리즘 코드는 그대로 컴파일하고, 수정은 옵션 1건뿐입니다(조향 변화율 비용 `common.q_steer_rate`, 기본값 0 = 공식 동작). 우리가 만든 것은 ROS 2 연결 노드와 실험·학습 도구입니다.
 
@@ -63,7 +63,7 @@ bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
 
 ```bash
 ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf        # T1 시뮬 (RViz 포함, 위치추정은 파티클 필터)
-ros2 launch svg_mppi svg_mppi_launch.xml                                                 # T2 SVG-MPPI + PP
+ros2 launch svg_mppi svg_mppi_launch.xml                                                 # T2 SVG-MPPI (MPPI 조향)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=0   # T3
 ```
 
@@ -111,6 +111,7 @@ bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_noise params=$C/<설정>.ya
 - 아래 두 결과는 11/22 공지 이전 방식(gt 위치, 장애물 4개, 자동 복구, 헤어핀 구간 표)으로 잰 것입니다. 공지에 맞춰 구간 표를 없애고 곡률 규칙(`guide.max_curvature`)으로 바꿨으며, pf + 평가 방식(장애물 1/3/5, 첫 충돌까지 연속 랩)으로 다시 재는 중입니다.
 - **장애물 노이즈 대비** (seed 3개, 각 240 s, guide + 헤어핀 구간 표): 장애물 위치 σ 0.10 m + 회전 무작위에서는 43랩 무충돌. 라이다 노이즈(거리 σ 3 cm, 빔 누락 2%, 허상 점 0.5%)에서는 충돌 5 → 11회로 늘어, 라이다 외톨이 점 제거 필터(`local_costmap.filter_isolated`, 기본 꺼짐)를 추가하고 학교 PC에서 확인 중.
 - **조향 = MPPI 궤적 위 Pure Pursuit** (12/03, pf, 장애물 3개, seed 14개): 연속 랩은 MPPI 조향과 차이 없음(73 대 81, seed마다 나음 5 / 못함 6 / 같음 3). 최고 랩 0.16~0.26초 단축, 조향 방향 전환 100스텝당 11.6 → 1.4회.
+- **조향 = MPPI 직접 (12/07, 현재 기본값)**: 평가 방식(첫 충돌에서 종료)으로 pf 수정을 적용해 기준선(PP, 장애물 1/3/5 × seed 5)을 재니, 평균 연속 랩 3.2 / 2.0 / 1.0이었고 충돌 14건이 모두 장애물 충돌이었습니다. 그중 11건은 1~2초 전에 감지하고도 거의 꺾지 않고 부딪혔습니다. 그런 주행 6개로 비교했습니다(3바퀴 또는 충돌에서 종료, 반복 2회 예정이었으나 중간에 멈춤, 구성당 7~8회). 3바퀴 완주는 PP 4/8, **MPPI 조향 6/8**, PP lookahead 단축(offset·time 0.15, min 0.4) 0/8(출발 6~11초에 벽·장애물 충돌), 속도 0.85배 5/7(랩 18.3초라 10바퀴가 3분 초과)이었습니다. 랩타임은 PP 15.4~15.6초, MPPI 조향 15.6~15.8초입니다. 주행마다 결과가 크게 흔들려(같은 조건에서 10바퀴 ↔ 0바퀴) 이 차이는 아직 추세 수준입니다.
 - 상세 근거는 [`svg_mppi/README.md`](svg_mppi/README.md)와 [`svg_mppi_exp/report/`](svg_mppi_exp/report/)를 참고하세요.
 
 ## 일정
@@ -148,7 +149,7 @@ cd ~/forza_ws/race_stack
 # [터미널 1] 시뮬레이터 + 위치추정(파티클 필터) + RViz  (RViz는 이 launch가 함께 띄움)
 ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
 
-# [터미널 2] Race Stack (플래너 SVG-MPPI + 컨트롤러 Pure Pursuit, 기본 설정 svg_mppi_light.yaml)
+# [터미널 2] Race Stack (SVG-MPPI, MPPI 조향, 기본 설정 svg_mppi_light.yaml)
 ros2 launch svg_mppi svg_mppi_launch.xml
 
 # [터미널 3] Race Manager (num_obstacles는 1, 3, 5 중 선택)
@@ -166,7 +167,7 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 
 | 구분 | 위치 | 내용 / 목적 |
 |---|---|---|
-| 추가 ROS 패키지 | `~/forza_ws/race_stack/svg_mppi` (원본: `svg_mppi/`) | 플래너 SVG-MPPI + 컨트롤러 Pure Pursuit 노드. `/scan`, `/car_state/odom`, `/global_waypoints_scaled` → `/drive`. 주행 중 컨트롤러 전환(MUX) 없음 |
+| 추가 ROS 패키지 | `~/forza_ws/race_stack/svg_mppi` (원본: `svg_mppi/`) | SVG-MPPI 노드 (조향 = MPPI 첫 조향 입력, `pp.enable: true`면 궤적 위 Pure Pursuit). `/scan`, `/car_state/odom`, `/global_waypoints_scaled` → `/drive`. 주행 중 컨트롤러 전환(MUX) 없음 |
 | 추가 외부 코드 | `proj-svg_mppi/` | 공식 SVG-MPPI(kohonda/proj-svg_mppi, MIT, f4fb7b7)를 컴파일 |
 | 수정 파일 (공식 코드) | `proj-svg_mppi/src/mppi_controller/include/mppi_controller/common.hpp`, `mpc_base.hpp`, `src/mpc_base.cpp` | 조향 변화율 비용 `common.q_steer_rate` 추가: 예측 조향각 변화율의 제곱에 가중치를 곱해 비용에 더함. 조향 떨림을 줄이려는 실험용 옵션이며, 기본값 0이면 공식 동작과 같음. 본 검증에서 0.01은 랩타임 손실로 채택하지 않아 설정값은 0. 수정 위치는 `[team 8` 주석으로 표시 |
 | 수정 파일 | `particle_filter/particle_filter/particle_filter.py` | 오도메트리 이동량을 속도 x 간격으로 계산, 시스템 시계 점프 대응 (pf 위치 순간이동 방지) |

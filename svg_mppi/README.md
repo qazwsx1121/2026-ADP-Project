@@ -1,7 +1,7 @@
 # svg_mppi — ForzaETH race stack용 SVG-MPPI 컨트롤러 (8조)
 
-공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 컴파일해서 **플래너**로 쓰고,
-그 최적 예측 궤적을 **Pure Pursuit(PP)** 컨트롤러가 따라가며 `/drive`로 조향을 내는 ROS 2 노드 패키지입니다.
+공식 SVG-MPPI 코드(kohonda/proj-svg_mppi, ICRA 2024)를 컴파일해서, 그 첫 조향 입력을 `/drive`로 내는 ROS 2 노드 패키지입니다.
+(12/07부터 기본값. 12/02~12/06에는 최적 예측 궤적을 **Pure Pursuit(PP)**가 따라가며 조향했고, `pp.enable: true`로 되돌릴 수 있습니다.)
 
 ```
 /scan  /car_state/odom  /global_waypoints_scaled   →  svg_mppi_node  →  /drive
@@ -52,8 +52,11 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 - 레이스라인 지도(reference SDF)는 공식처럼 제어와 **별도 스레드**에서 갱신
 - 로봇 프레임은 `/car_state/odom`의 child_frame_id를 자동 사용 (우리 스택: `car_state/base_link`)
 - 25 ms를 넘기면 로그에 단계별 시간이 찍힘: `copy_sdf / costmap / solve / ref_sdf thread`
-- **조향은 Pure Pursuit** (`pp.*`, 12/02 팀 결정, 12/06 기본값): SVG-MPPI의 최적 예측 궤적(`/mppi/best_path`) 위에서 lookahead L = `lookahead_offset` + `lookahead_time` × 속도(0.6~3.0 m)인 점을 골라 조향. MPPI 첫 조향 입력은 내보내지 않음. 속도는 레이스라인 속도.
-  - `pp.enable` (기본 true)은 시작할 때만 정하는 설정(read-only). 주행 중 컨트롤러 전환 없음. false는 MPPI 조향과 비교하는 실험용.
+- **조향은 MPPI 첫 조향 입력** (12/07 기본값, `pp.enable: false`). 속도는 레이스라인 속도.
+  - 이유: PP 방식은 장애물을 1~2초 전에 감지하고도 거의 꺾지 않고 부딪히는 경우가 많았음. 미리 보고도 부딪히는 주행 6개 비교에서 3바퀴 완주 PP 4/8, MPPI 조향 6/8 (랩 약 0.2~0.3초 손해). 자세한 수치는 저장소 README "주요 결과 요약".
+- **Pure Pursuit 옵션** (`pp.*`, 12/02 팀 결정, 12/06~12/07 기본값이었음): SVG-MPPI의 최적 예측 궤적(`/mppi/best_path`) 위에서 lookahead L = `lookahead_offset` + `lookahead_time` × 속도(0.6~3.0 m)인 점을 골라 조향.
+  - `pp.enable`은 시작할 때만 정하는 설정(read-only). 주행 중 컨트롤러 전환 없음. 노드 코드의 기본값은 true라서, 설정 파일 없이 띄우면 PP로 동작함(launch 파일은 항상 설정 파일을 넘김).
+  - lookahead를 줄이는 것(offset·time 0.15, min 0.4)은 12/07에 시험했으나 출발 6~11초에 벽·장애물 충돌(0/8).
   - 12/03에 "샘플 충돌 비율이 높으면 MPPI 조향을 쓰는" 전환 기능을 시험했으나, 컨트롤러를 고르는 MUX 구조라서 12/06에 코드에서 삭제.
   - 12/06에 "MPPI가 각 후보를 PP가 실제로 따라간 궤적으로 평가"하는 방식도 시험했으나 삭제. 진단 기록으로 보니 실제 차는 PP 추종 모델보다 MPPI 궤적 자체를 더 가깝게 따라감(0.45초 뒤 오차 평균 0.03 m 대 0.04~0.055 m). 그래서 이 모델이 코너 자르기를 과하게 예측해 고속 코너(s≈18)에서 바깥 벽 충돌을 만들었음.
 
@@ -92,7 +95,7 @@ ros2 param set /svg_mppi svg_mppi.lambda 5.0                        # solver 재
    비용 = 레이스라인 이탈 + 가로 기울기 + 직전 계획과의 차이(좌/우가 매 주기 뒤집히지 않게) + 장애물/벽 여유
 4. 그만큼 옆으로 옮긴 레이스라인으로 reference SDF 를 만든다 → SVG 의 guide 입자와 샘플이 그 방향 모드로 모인다
 
-장애물이 없으면 원래 레이스라인을 그대로 쓴다 (= 공식과 같은 동작). 가이드는 기준 경로만 바꾸고 `/drive` 를 내지 않는다 (조향은 SVG-MPPI 궤적 위 PP 하나).
+장애물이 없으면 원래 레이스라인을 그대로 쓴다 (= 공식과 같은 동작). 가이드는 기준 경로만 바꾸고 `/drive` 를 내지 않는다.
 ```bash
 ros2 param set /svg_mppi guide.enable true
 ```
