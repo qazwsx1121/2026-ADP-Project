@@ -154,20 +154,34 @@ extern "C" int berlin_mppi_plan(void* handle, const float* state, const float* r
       }
       return true;
     };
-    if (!is_clear(path))
+    const bool clear = is_clear(path);
+    if (!clear && initial[3] > 0.2f)
     {
-      if (initial[3] > 0.2f)
+      return 0;
+    }
+    const auto progress = [&initial](const auto& trajectory) {
+      return (trajectory.template topRows<2>().col(horizon - 1) -
+              initial.template head<2>()).norm();
+    };
+    if (initial[3] <= 0.2f && (!clear || progress(path) < 0.16f))
+    {
+      // A stationary rollout can be collision-free and still leave the car stuck.
+      // Seed the same MPPI sampler with gentle forward maneuvers on both sides.
+      for (float steering : {0.0f, -0.30f, 0.30f})
       {
-        return 0;
+        RaceMppi::control_trajectory seed = RaceMppi::control_trajectory::Zero();
+        seed.row(0).setConstant(steering);
+        seed.row(1).head(horizon / 2).setConstant(0.65f);
+        solver.controller.updateImportanceSampler(seed);
+        solver.controller.computeControl(initial, 1);
+        path = solver.controller.getTargetStateSeq();
+        if (is_clear(path) && progress(path) >= 0.16f)
+        {
+          std::copy_n(path.data(), horizon * 4, output);
+          return 1;
+        }
       }
-      // A rejected rolling plan can seed the same infeasible maneuver indefinitely.
-      solver.controller.updateImportanceSampler(RaceMppi::control_trajectory::Zero());
-      solver.controller.computeControl(initial, 1);
-      path = solver.controller.getTargetStateSeq();
-      if (!is_clear(path))
-      {
-        return 0;
-      }
+      return 0;
     }
     std::copy_n(path.data(), horizon * 4, output);
     return 1;
