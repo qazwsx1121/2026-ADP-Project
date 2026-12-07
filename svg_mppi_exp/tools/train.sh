@@ -11,11 +11,12 @@
 #   space=<yaml>       탐색 공간 (기본: configs/tune_space.yaml)
 #   pose=pf            pf(기본) | gt  (최종 평가는 pf, 교수님 답변 11/20: gt 는 정성 평가 감점)
 #   noise="onoise=0.10 orot=1 snoise=0.03 sdrop=0.02 sghost=0.005"   노이즈를 켜고 학습 (run_exp.sh 옵션 그대로)
+#   hit=10             충돌 1회 벌점 [s] (평가는 첫 충돌에서 끝나므로 크게 잡을수록 안전 우선)
 # 중간에 Ctrl-C 해도 결과는 tuning/<study>.db 에 남고, 같은 이름으로 다시 실행하면 이어서 학습한다.
 # 결과: ~/shared_dir/svg_mppi_exp/tuning/<study>_best_schedule.yaml, <study>_trials.csv
 
 STUDY=${1:?usage: train.sh <study> [trials=60 laps=4 seed=100 params=... space=...]}; shift
-trials=60; laps=4; seed=100; params=""; space=""; noise=""; pose=pf
+trials=60; laps=4; seed=100; params=""; space=""; noise=""; pose=pf; hit=10
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
 EXP=~/shared_dir/svg_mppi_exp
 [ -z "$space" ] && space=$EXP/configs/tune_space.yaml
@@ -52,5 +53,5 @@ echo "sim running: $OUT"
 
 # 3) 학습 (optuna 는 svg_mppi_exp/pylib 에 설치되어 있음)
 PYTHONPATH=$EXP/pylib:$PYTHONPATH python3 $EXP/tools/tune.py --space $space --log-dir $OUT \
-  --study $STUDY --trials $trials --laps $laps 2>&1 | tee $EXP/tuning/${STUDY}_tune.log
+  --study $STUDY --trials $trials --laps $laps --hit-penalty $hit 2>&1 | tee $EXP/tuning/${STUDY}_tune.log
 echo "done. best table: $EXP/tuning/${STUDY}_best_schedule.yaml"

@@ -123,7 +123,19 @@ def main():
     def objective(trial):
         table = build_table(space, trial)
         sched.load_table(table)  # also forces re-apply
+        j0 = read_json(newest_json(a.log_dir) or "") or {}
+        tele0 = len(j0.get("teleports", []))
         laps, j = wait_laps(a.laps)
+        tele1 = len((j or {}).get("teleports", []))
+        if not laps and tele1 > tele0:
+            # [12/07] 랩이 안 나온 이유가 충돌 -> 복구 반복(같은 곳에서 계속 부딪힘)이면 시뮬 문제가 아니라 그 파라미터가 나쁜 것.
+            # 건너뛰면 TPE 가 그 영역을 계속 고르므로(12/07 밤 학습에서 속도 배율 1.14 근처) 가장 나쁜 점수를 준다.
+            fails[0] = 0
+            score = 30.0 * a.laps + a.teleport_penalty * (tele1 - tele0)
+            print(f"trial {trial.number}: crash loop (no lap, {tele1 - tele0} recoveries) -> score={score:.1f} params={trial.params}", flush=True)
+            with open(os.path.join(a.out, f"{a.study}_trials.csv"), "a") as f:
+                f.write(f"{time.strftime('%H:%M:%S')},{trial.number},{score:.3f},,0,{tele1 - tele0},\"\",\"{trial.params}\"\n")
+            return score
         if not laps:
             # 랩 기록이 안 들어옴 (시뮬 멈춤, 다른 폴더를 보고 있음 등): 점수를 주지 않고 건너뛴다 (DB를 오염시키지 않게)
             fails[0] += 1

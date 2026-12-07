@@ -1,0 +1,20 @@
+# [12/07] 좁은 틈 감속 채택 후 학습 공간. 트랙 전체에 같은 값(default)만 학습한다 (구간·좌표별 값 없음, 주행 중 값 바꿔 끼우기 없음).
+fixed:
+  default: {guide.enable: true}
+space:
+  default.guide.squeeze_clear: [0.25, 0.50]
+  default.guide.squeeze_speed: [1.0, 2.5]
+  default.guide.squeeze_min_speed: [0.5, 1.5]
+  default.guide.squeeze_decel: [0.8, 3.0]
+  default.guide.obs_clear_d: [0.35, 0.60]
+  default.reference_sdf.reference_speed_scale: [0.85, 1.15]
+  default.svg_mppi.lambda: [0.5, 2.0, log]
+# 첫 trial = 현재 기본 설정 (3c669d9)
+baseline:
+  default.guide.squeeze_clear: 0.35
+  default.guide.squeeze_speed: 1.5
+  default.guide.squeeze_min_speed: 0.8
+  default.guide.squeeze_decel: 1.5
+  default.guide.obs_clear_d: 0.45
+  default.reference_sdf.reference_speed_scale: 1.0
+  default.svg_mppi.lambda: 1.0
