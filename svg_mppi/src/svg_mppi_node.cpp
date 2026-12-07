@@ -58,6 +58,8 @@
 
 #include <grid_map_core/grid_map_core.hpp>
 
+#include "pose_stamp_clock.hpp"
+
 #include "mppi_controller/common.hpp"
 #include "mppi_controller/forward_mppi.hpp"
 #include "mppi_controller/mpc_template.hpp"
@@ -339,18 +341,22 @@ class SVGMPPINode : public rclcpp::Node {
         });
     sub_odom_ = create_subscription<nav_msgs::msg::Odometry>(odom_topic_, 10, [this](nav_msgs::msg::Odometry::SharedPtr m) {
       std::lock_guard<std::mutex> lk(mtx_);
+      const auto stamp = rclcpp::Time(m->header.stamp, get_clock()->get_clock_type());
+      const auto wall_ns = now().nanoseconds();
+      const double received_s = steady_sec();
+      const auto latency = pose_stamp_clock_.receive(stamp.nanoseconds(), wall_ns, received_s);
+      // The republisher may attach a fresh EKF twist to the same PF pose.
+      robot_.vel = m->twist.twist.linear.x;
+      robot_yaw_rate_ = m->twist.twist.angular.z;
+      if (!latency) return;
+
       const auto& q = m->pose.pose.orientation;
       robot_.x = m->pose.pose.position.x;
       robot_.y = m->pose.pose.position.y;
       robot_.yaw = wrap(yaw_from_quat(q.x, q.y, q.z, q.w));
-      robot_.vel = m->twist.twist.linear.x;
-      robot_yaw_rate_ = m->twist.twist.angular.z;
-      robot_stamp_ = rclcpp::Time(m->header.stamp, get_clock()->get_clock_type());
-      // [11/24] latency at arrival (stamp -> now) and arrival time on the steady clock. The system clock can jump
-      // (WSL2: +2.94 s every ~32 s, the car does not move meanwhile), so the pose age is measured on the steady clock.
-      const double lat = (now() - robot_stamp_).seconds();
-      robot_recv_latency_ = (lat > 0.0 && lat < 1.0) ? lat : 0.0;  // >= 1 s: the clock jumped in between
-      robot_recv_steady_ = steady_sec();
+      robot_stamp_ = stamp;
+      robot_recv_latency_ = *latency;
+      robot_recv_steady_ = received_s;
       // [guide] pose history so that scan points are projected with the pose at the scan time
       pose_hist_.push_back({rclcpp::Time(m->header.stamp).seconds(), robot_.x, robot_.y, robot_.yaw});
       while (pose_hist_.size() > 200) pose_hist_.pop_front();
@@ -1597,6 +1603,7 @@ class SVGMPPINode : public rclcpp::Node {
   std::atomic<double> pose_latency_max_{0.4};
   double robot_yaw_rate_ = 0.0, last_pose_latency_ = 0.0;
   double robot_recv_steady_ = 0.0, robot_recv_latency_ = 0.0;
+  PoseStampClock pose_stamp_clock_;
   rclcpp::Time robot_stamp_{0, 0, RCL_ROS_TIME};
   std::atomic<double> reference_speed_{1.5};
 
