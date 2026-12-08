@@ -330,6 +330,8 @@ class SVGMPPINode : public rclcpp::Node {
     pose_latency_max_ = declare_parameter<double>("pose_latency_max", 0.4);
     // [추가] 최근접 waypoint 검색 방식. false = 공식 코드(전체 경로에서 최근접), true = 직전 위치 주변만 검색
     ref_local_search_ = declare_parameter<bool>("reference_sdf.local_search", false);
+    // [12/09 C14] see on_waypoints (startup only)
+    wp_drop_dup_ = declare_parameter<bool>("reference_sdf.drop_duplicate_points", false);
     ref_search_back_ = declare_parameter<int>("reference_sdf.local_search_back_num", 10);
     ref_search_fwd_ = declare_parameter<int>("reference_sdf.local_search_forward_num", 40);
     ref_jump_warn_num_ = declare_parameter<int>("reference_sdf.jump_warn_num", 30);
@@ -579,10 +581,25 @@ class SVGMPPINode : public rclcpp::Node {
       q.kappa = w.kappa_radpm;
       wps.push_back(q);
     }
+    // [12/09 C14] a closed raceline may repeat its first point at the end (here s = 48.15 and s = 0.00 lie on the same
+    // spot). The zero-length segment gave that point psi = atan2(0, 0) = 0 whatever the track direction. The guide uses
+    // psi for the car's lateral offset, the obstacle projection, its DP nodes and its output points, so a guided path
+    // crossing the start line got one point moved along the track instead of sideways (a kink in the reference), and
+    // the car's offset / heading-based start slope were wrong while that point was the nearest one.
+    // With drop_duplicate_points: drop trailing points on top of the first one and take psi from the next point
+    // that is not on top of the current one.
+    if (wp_drop_dup_) {
+      size_t dropped = 0;
+      while (wps.size() > 3 && std::hypot(wps.back().x - wps.front().x, wps.back().y - wps.front().y) < 1e-3) wps.pop_back(), ++dropped;
+      if (dropped > 0 && !is_waypoints_ok_) RCLCPP_INFO(get_logger(), "waypoints: dropped %zu closing point(s) on top of the first one", dropped);
+    }
     const size_t n = wps.size();
     for (size_t i = 0; i < n; ++i) {
       const auto& a = wps[i];
-      const auto& b = wps[(i + 1) % n];
+      size_t j = (i + 1) % n;
+      if (wp_drop_dup_)
+        for (size_t g = 0; g + 1 < n && std::hypot(wps[j].x - a.x, wps[j].y - a.y) < 1e-3; ++g) j = (j + 1) % n;
+      const auto& b = wps[j];
       wps[i].psi = std::atan2(b.y - a.y, b.x - a.x);
     }
     const double len = wps.back().s + std::hypot(wps.front().x - wps.back().x, wps.front().y - wps.back().y);
@@ -1843,6 +1860,7 @@ class SVGMPPINode : public rclcpp::Node {
   double ref_waypoint_interval_ = 0.1, ref_map_resolution_ = 0.1, ref_map_width_ = 20.0, ref_map_height_ = 20.0;
   std::atomic<double> ref_speed_scale_{1.0}, ref_max_speed_{100.0};
   std::atomic<bool> ref_local_search_{false};
+  bool wp_drop_dup_ = false;  // [12/09 C14]
   int ref_search_back_ = 10, ref_search_fwd_ = 40, ref_jump_warn_num_ = 30, last_nearest_ = -1, sdf_cycle_ = 0;
   bool cm_crop_robot_ = true;
   double bl2front_ = 0.47, bl2rear_ = 0.14, bl2right_ = 0.15, bl2left_ = 0.15, cm_max_val_ = 100.0;
