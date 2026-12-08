@@ -134,6 +134,14 @@ struct GuideCfg {
   // the guide keeps running through the tight part. Pausing there snapped the reference back onto the obstacle
   // it was passing (hairpin-entrance crashes, seed 42/5). 0 = always pause (11/22 behaviour).
   double curv_keep_obs = 2.5;  // [m]
+  // [12/08 C5] slow down before a tight curve that has an obstacle in or after it (generic: raceline curvature + scan).
+  // At 1.24x raceline speed the car reached a hairpin-exit obstacle ~0.8 m/s faster than the 1.0x default and could not
+  // turn in time. If a scan obstacle is within tight_obs_dist ahead and the raceline from the car to 1 m past it has
+  // |kappa| > tight_obs_kappa, the reference speed ahead is multiplied by tight_obs_scale (held tight_obs_hold s).
+  double tight_obs_kappa = 0.0;  // [1/m] 0 = off
+  double tight_obs_dist = 5.0;   // [m]
+  double tight_obs_scale = 0.8;
+  double tight_obs_hold = 1.0;   // [s]
 };
 
 struct ObsPt {
@@ -319,7 +327,9 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
                 {"guide.max_curvature", &GuideCfg::max_curvature}, {"guide.curv_ahead", &GuideCfg::curv_ahead},
-                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs}};
+                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
+                {"guide.tight_obs_kappa", &GuideCfg::tight_obs_kappa}, {"guide.tight_obs_dist", &GuideCfg::tight_obs_dist},
+                {"guide.tight_obs_scale", &GuideCfg::tight_obs_scale}, {"guide.tight_obs_hold", &GuideCfg::tight_obs_hold}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -824,6 +834,21 @@ class SVGMPPINode : public rclcpp::Node {
       obs.push_back({s, d, px, py});
     }
     publish_guide_obstacles(obs);
+    if (c.tight_obs_kappa > 0.0) {  // [12/08 C5] obstacle in/after a tight curve ahead -> slow down (applied in sdf_loop)
+      for (const auto& o : obs) {
+        if (o.s < 0.0 || o.s > c.tight_obs_dist) continue;
+        const int na = static_cast<int>(std::round((o.s + 1.0) / 0.1));
+        double km = 0.0;
+        for (int m = 0; m <= na; ++m) km = std::max(km, std::abs(path[(ir + m) % n].kappa));
+        if (km > c.tight_obs_kappa) {
+          if (tnow - tight_obs_until_ > 0.0)
+            RCLCPP_INFO(get_logger(), "slow zone: obstacle %.1f m ahead, raceline curvature %.2f > %.2f 1/m -> speed x%.2f", o.s, km,
+                        c.tight_obs_kappa, c.tight_obs_scale);
+          tight_obs_until_ = tnow + c.tight_obs_hold;
+          break;
+        }
+      }
+    }
     if (tight) {
       bool near_obs = false;
       if (c.curv_keep_obs > 0.0)
@@ -1204,7 +1229,13 @@ class SVGMPPINode : public rclcpp::Node {
       obs_mem_.clear();
       prev_guide_.clear();
     }
-    const auto wps = calc_waypoints(guide_on ? guided : path, robot);
+    // [12/08 C5] slow zone: scale the reference speed ahead while an obstacle sits in/after a tight curve
+    std::vector<Pose2D> slowed;
+    if (gc.enable && gc.tight_obs_kappa > 0.0 && steady_sec() < tight_obs_until_) {
+      slowed = guide_on ? guided : path;
+      for (auto& w : slowed) w.vel *= gc.tight_obs_scale;
+    }
+    const auto wps = calc_waypoints(!slowed.empty() ? slowed : (guide_on ? guided : path), robot);
     if (!debug_dump_dir_.empty()) {
       std::lock_guard<std::mutex> lk(dbg_mtx_);
       last_wps_ = wps;
@@ -1717,6 +1748,7 @@ class SVGMPPINode : public rclcpp::Node {
   std::vector<std::pair<double, double>> prev_guide_;       // (abs s, offset), sdf thread only
   double prev_guide_track_len_ = 0.0, track_len_ = 0.0, track_len_snapshot_ = 0.0;
   int guide_idx_ = -1;
+  double tight_obs_until_ = -1.0;  // [12/08 C5] steady time until which the slow zone is active, sdf thread only
 
   std::mutex mtx_;
   Pose2D robot_, scan_pose_;
