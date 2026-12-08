@@ -1,0 +1,1 @@
+2026-12-08 19:23:24 /home/misys/forza_ws/race_stack/svg_mppi_exp/rl/train_sac.py --name E3 --act-dim 3 --actors 2 --hours 8 --warmup 5000 --torch-threads 1 --seed 30000 --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --out /home/misys/forza_ws/race_stack/svg_mppi_exp/rl_runs/E3
