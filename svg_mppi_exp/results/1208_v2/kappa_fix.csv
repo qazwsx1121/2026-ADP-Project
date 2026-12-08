@@ -1,0 +1,7 @@
+stage,run,params,obs,seed,end,streak,laps,best,clean_mean,hits,obs_hits,wall_hits,calc_mean,calc_p95,calc_max,overrun_pct,steer_flips_per100,steer_absmax,pf_jumps,speed_max,loc_mean_gt,loc_max_gt,d_absmax_gt
+kap,20261208_151018_L1kap_Bk_o1_s2001,cfg=Bk guide.max_ref_kappa=1.2,1,2001,crash,5,5,12.709,13.180,1,0,1,9.537,11.180,12.740,0.000,44.380,0.419,0,6.574,0.178,0.529,1.705
+kap,20261208_151209_L1kap_Bk_o3_s2001,cfg=Bk guide.max_ref_kappa=1.2,3,2001,crash,4,4,13.131,13.695,1,0,1,9.624,11.320,60.320,0.035,42.081,0.419,0,6.574,0.182,0.555,1.750
+kap,20261208_151344_L1kap_Bk_o1_s2002,cfg=Bk guide.max_ref_kappa=1.2,1,2002,laps,10,10,12.780,13.229,0,0,0,9.662,11.340,22.260,0.000,45.401,0.380,0,6.574,0.196,0.519,1.001
+kap,20261208_151629_L1kap_Bk_o3_s2002,cfg=Bk guide.max_ref_kappa=1.2,3,2002,crash,9,9,12.980,14.053,1,0,1,9.608,11.340,47.860,0.035,44.340,0.419,0,6.574,0.182,0.524,1.727
+kap,20261208_152208_L1kap_Bk08_o1_s2001,cfg=Bk08 guide.max_ref_kappa=0.8 w_kappa=1e4,1,2001,laps,10,10,12.970,13.384,0,0,0,9.617,11.270,35.400,0.035,45.283,0.390,0,6.574,0.186,0.531,1.217
+kap,20261208_152458_L1kap_Bk08_o3_s2001,cfg=Bk08 guide.max_ref_kappa=0.8 w_kappa=1e4,3,2001,laps,10,10,13.370,14.053,0,0,0,9.796,11.320,29.760,0.050,43.712,0.391,0,6.574,0.195,0.514,1.508

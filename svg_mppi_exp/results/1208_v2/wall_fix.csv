@@ -1,0 +1,5 @@
+stage,run,params,obs,seed,end,streak,laps,best,clean_mean,hits,obs_hits,wall_hits,calc_mean,calc_p95,calc_max,overrun_pct,steer_flips_per100,steer_absmax,pf_jumps,speed_max,loc_mean_gt,loc_max_gt,d_absmax_gt
+wall,20261208_143837_L1wall_Bw_o1_s2002,cfg=Bw guide.w_wall_hard=1e4,1,2002,crash,1,1,13.717,13.717,1,0,1,9.590,11.200,16.770,0.000,39.016,0.419,0,6.574,0.140,0.501,1.749
+wall,20261208_143931_L1wall_Bw_o3_s2002,cfg=Bw guide.w_wall_hard=1e4,3,2002,laps,10,10,12.960,13.944,0,0,0,9.681,11.330,25.040,0.017,44.454,0.387,0,6.574,0.181,0.518,1.211
+wall,20261208_144225_L1wall_Bw_o1_s2001,cfg=Bw guide.w_wall_hard=1e4,1,2001,laps,10,10,12.961,13.380,0,0,0,9.777,11.430,16.780,0.000,44.324,0.377,0,6.574,0.194,0.548,1.212
+wall,20261208_144511_L1wall_Bw_o3_s2001,cfg=Bw guide.w_wall_hard=1e4,3,2001,crash,4,4,13.190,13.558,1,0,1,9.493,11.380,44.340,0.070,41.875,0.419,0,6.555,0.168,0.530,1.710

@@ -1,0 +1,19 @@
+[1/18] run=20261208_152806_L1valk_Bk_o1_s2001 end=laps streak=10 best=12.78 hits=0 steer_flips_per100=42.430137955429785 pf_jumps=0 calc_p95=11.13
+[2/18] run=20261208_153053_L1valk_Bk_o3_s2001 end=time streak=3 best=13.45 hits=0 steer_flips_per100=42.43037974683544 pf_jumps=1 calc_p95=10.96
+[3/18] run=20261208_153346_L1valk_Bk_o5_s2001 end=laps streak=10 best=13.88 hits=0 steer_flips_per100=42.60785264178381 pf_jumps=0 calc_p95=10.95
+[4/18] run=20261208_153646_L1valk_Bk_o1_s2002 end=laps streak=10 best=12.83 hits=0 steer_flips_per100=43.81443298969072 pf_jumps=0 calc_p95=11.04
+[5/18] run=20261208_153933_L1valk_Bk_o3_s2002 end=laps streak=10 best=13.13 hits=0 steer_flips_per100=33.83395207559906 pf_jumps=0 calc_p95=10.98
+[6/18] run=20261208_154229_L1valk_Bk_o5_s2002 end=crash streak=5 best=14.13 hits=1 steer_flips_per100=43.96162528216704 pf_jumps=0 calc_p95=11.13
+[7/18] run=20261208_154423_L1valk_Bk_o1_s2003 end=laps streak=10 best=12.83 hits=0 steer_flips_per100=45.88845191276368 pf_jumps=0 calc_p95=10.98
+[8/18] run=20261208_154709_L1valk_Bk_o3_s2003 end=laps streak=10 best=13.08 hits=0 steer_flips_per100=40.572590208368624 pf_jumps=0 calc_p95=11.03
+[9/18] run=20261208_155005_L1valk_Bk_o5_s2003 end=crash streak=3 best=13.18 hits=1 steer_flips_per100=45.69961489088575 pf_jumps=0 calc_p95=11.07
+[10/18] run=20261208_155129_L1valk_Bk_o1_s501 end=time streak=8 best=12.78 hits=0 steer_flips_per100=45.44169611307421 pf_jumps=0 calc_p95=11.02
+[11/18] run=20261208_155416_L1valk_Bk_o3_s501 end=laps streak=10 best=13.06 hits=0 steer_flips_per100=44.89524442966412 pf_jumps=0 calc_p95=11.09
+[12/18] run=20261208_155711_L1valk_Bk_o5_s501 end=laps streak=10 best=14.01 hits=0 steer_flips_per100=44.21923139289768 pf_jumps=0 calc_p95=11.02
+[13/18] run=20261208_160009_L1valk_Bk_o1_s502 end=laps streak=10 best=12.86 hits=0 steer_flips_per100=46.09445142754534 pf_jumps=0 calc_p95=11.07
+[14/18] run=20261208_160253_L1valk_Bk_o3_s502 end=laps streak=10 best=13.28 hits=0 steer_flips_per100=43.35395418826283 pf_jumps=0 calc_p95=11.03
+[15/18] run=20261208_160548_L1valk_Bk_o5_s502 end=crash streak=6 best=14.09 hits=1 steer_flips_per100=44.602551521099116 pf_jumps=0 calc_p95=11.05
+[16/18] run=20261208_160754_L1valk_Bk_o1_s503 end=time streak=5 best=12.91 hits=0 steer_flips_per100=45.684919369129894 pf_jumps=0 calc_p95=11.04
+[17/18] run=20261208_161040_L1valk_Bk_o3_s503 end=crash streak=8 best=13.0 hits=1 steer_flips_per100=43.366186504927974 pf_jumps=0 calc_p95=11.09
+[18/18] run=20261208_161317_L1valk_Bk_o5_s503 end=crash streak=4 best=14.12 hits=1 steer_flips_per100=45.16021361815754 pf_jumps=0 calc_p95=11.02
+=== done

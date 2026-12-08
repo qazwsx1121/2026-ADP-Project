@@ -121,6 +121,15 @@ struct GuideCfg {
   double w_prev = 2.0;         // stick to previous plan (hysteresis: no side flip-flop)
   double w_obs = 20.0;         // soft margin weight
   double w_side = 30.0;        // passing an obstacle on the other side than the previous plan
+  // [1208_v2] weight per metre of wall-clearance violation (obstacle-clearance violation is 1e4 per metre).
+  // 1e3 (= behaviour before) lets a too-narrow obstacle/wall gap put the reference against the wall;
+  // 1e4 splits the violation, i.e. the reference runs through the middle of the gap.
+  double w_wall_hard = 1e3;
+  // [1208_v2] generic drivability rule (no track coordinates): a raceline point shifted by d has curvature
+  // |kappa| / (1 - kappa d). Offsets that make it tighter than this are penalised (w_kappa per 1/m over the limit),
+  // e.g. an offset kept to the outside of a hairpin that becomes the inside of the next opposite bend. 0 = off.
+  double max_ref_kappa = 0.0;  // [1/m] (sim car: wheelbase 0.330 m, max steer 0.419 rad -> kinematic limit 1.35)
+  double w_kappa = 2e3;
   double max_slope = 0.8;      // [m/m] max lateral change per meter
   double static_margin = 0.15; // [m] scan point is an obstacle if this far from any static wall
   double memory = 1.0;         // [s] keep obstacle cells this long after last seen
@@ -305,7 +314,8 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.obs_depth", &GuideCfg::obs_depth},       {"guide.soft_margin", &GuideCfg::soft_margin},
                 {"guide.w_ref", &GuideCfg::w_ref},               {"guide.w_smooth", &GuideCfg::w_smooth},
                 {"guide.w_prev", &GuideCfg::w_prev},             {"guide.w_obs", &GuideCfg::w_obs},
-                {"guide.w_side", &GuideCfg::w_side},
+                {"guide.w_side", &GuideCfg::w_side},             {"guide.w_wall_hard", &GuideCfg::w_wall_hard},
+                {"guide.max_ref_kappa", &GuideCfg::max_ref_kappa}, {"guide.w_kappa", &GuideCfg::w_kappa},
                 {"guide.max_slope", &GuideCfg::max_slope},       {"guide.static_margin", &GuideCfg::static_margin},
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
@@ -944,7 +954,7 @@ class SVGMPPINode : public rclcpp::Node {
       double soft = 0.0;
       const double wd = sm->at(x, y);
       if (wd < 0.05) return INF;                                  // inside a wall
-      if (wd < c.wall_clear) soft += 1e3 * (c.wall_clear - wd);  // too close to a wall
+      if (wd < c.wall_clear) soft += c.w_wall_hard * (c.wall_clear - wd);  // too close to a wall
       for (int q : st_obs[k]) {
         const auto& o = obs[q];
         const double ad = std::abs(d - o.d);
@@ -956,6 +966,81 @@ class SVGMPPINode : public rclcpp::Node {
       return c.w_ref * d * d + soft + prev;
     };
     const int j0 = std::clamp(static_cast<int>(std::round((d_car + Dmax) / c.dd)), 0, J - 1);
+    std::vector<double> dsol(K + 1);
+    if (c.max_ref_kappa > 0.0) {
+      // [1208_v2] curvature-aware DP: state (station k, offset j, slope m). The turn at station k-1 is measured on the
+      // actually shifted points k-2, k-1, k (Menger curvature), so both a constant offset on the inside of a bend and a
+      // sudden end of an offset ramp count. Turns tighter than max_ref_kappa cost w_kappa per 1/m (soft, like the rest).
+      const int M = 2 * jmax + 1;
+      std::vector<double> px(static_cast<size_t>(K + 1) * J), py(static_cast<size_t>(K + 1) * J), ncost(static_cast<size_t>(K + 1) * J, INF);
+      for (int k = 0; k <= K; ++k) {
+        const Pose2D& w = path[st_idx[k]];
+        for (int j = 0; j < J; ++j) {
+          const double d = -Dmax + j * c.dd;
+          px[static_cast<size_t>(k) * J + j] = w.x - std::sin(w.psi) * d;
+          py[static_cast<size_t>(k) * J + j] = w.y + std::cos(w.psi) * d;
+          if (k > 0) ncost[static_cast<size_t>(k) * J + j] = node_cost(k, j);
+        }
+      }
+      auto P = [&](int k, int j) { return static_cast<size_t>(k) * J + j; };
+      auto S = [&](int k, int j, int m) { return (static_cast<size_t>(k) * J + j) * M + m; };
+      std::vector<double> c2(static_cast<size_t>(K + 1) * J * M, INF);
+      std::vector<int> f2(static_cast<size_t>(K + 1) * J * M, -1);
+      c2[S(0, j0, jmax)] = 0.0;  // start: car offset, slope 0
+      for (int k = 1; k <= K; ++k) {
+        bool any = false;
+        for (int j = 0; j < J; ++j) {
+          const double nc = ncost[P(k, j)];
+          if (!std::isfinite(nc)) continue;
+          for (int m = 0; m < M; ++m) {
+            const int i = j - (m - jmax);
+            if (i < 0 || i >= J) continue;
+            const double slope = (j - i) * c.dd / c.ds;
+            const double bx = px[P(k, j)] - px[P(k - 1, i)], by = py[P(k, j)] - py[P(k - 1, i)];
+            const double lb = std::hypot(bx, by);
+            double best = INF;
+            int bm = -1;
+            for (int mp = 0; mp < M; ++mp) {
+              const double pc = c2[S(k - 1, i, mp)];
+              if (!std::isfinite(pc)) continue;
+              double extra = 0.0;
+              if (k >= 2) {
+                const int ip = i - (mp - jmax);
+                const double ax = px[P(k - 1, i)] - px[P(k - 2, ip)], ay = py[P(k - 1, i)] - py[P(k - 2, ip)];
+                const double cx = px[P(k, j)] - px[P(k - 2, ip)], cy = py[P(k, j)] - py[P(k - 2, ip)];
+                const double den = std::hypot(ax, ay) * lb * std::hypot(cx, cy);
+                const double kap = den > 1e-9 ? 2.0 * std::abs(ax * by - ay * bx) / den : 0.0;
+                if (kap > c.max_ref_kappa) extra = c.w_kappa * (kap - c.max_ref_kappa) * c.ds;
+              }
+              if (pc + extra < best) best = pc + extra, bm = mp;
+            }
+            if (bm < 0) continue;
+            c2[S(k, j, m)] = best + c.w_smooth * slope * slope * c.ds + nc * c.ds;
+            f2[S(k, j, m)] = bm;
+            any = true;
+          }
+        }
+        if (!any) {
+          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "guide: no feasible corridor at %.2f m ahead (%zu obstacle cells)",
+                               k * c.ds, obs.size());
+          prev_guide_.clear();
+          return false;
+        }
+      }
+      int jb = 0, mb = jmax;
+      double cb = INF;
+      for (int j = 0; j < J; ++j)
+        for (int m = 0; m < M; ++m)
+          if (c2[S(K, j, m)] < cb) cb = c2[S(K, j, m)], jb = j, mb = m;
+      for (int k = K, j = jb, m = mb; k >= 0; --k) {
+        dsol[k] = -Dmax + j * c.dd;
+        if (k > 0) {
+          const int mp = f2[S(k, j, m)];
+          j = j - (m - jmax);
+          m = mp;
+        }
+      }
+    } else {
     cost[j0] = 0.0;
     for (int k = 1; k <= K; ++k) {
       bool any = false;
@@ -987,11 +1072,11 @@ class SVGMPPINode : public rclcpp::Node {
     double cb = INF;
     for (int j = 0; j < J; ++j)
       if (cost[static_cast<size_t>(K) * J + j] < cb) cb = cost[static_cast<size_t>(K) * J + j], jb = j;
-    std::vector<double> dsol(K + 1);
     for (int k = K, j = jb; k >= 0; --k) {
       dsol[k] = -Dmax + j * c.dd;
       if (k > 0) j = from[static_cast<size_t>(k) * J + j];
     }
+    }  // first-order DP (max_ref_kappa = 0: behaviour before 1208_v2)
 
     // --- 4. shifted raceline ---
     *out = path;
@@ -1266,7 +1351,23 @@ class SVGMPPINode : public rclcpp::Node {
     bool guide_on = false;
     GuideInfo gi;
     if (gc.enable && scan) {
+      const auto tg0 = std::chrono::steady_clock::now();
       guide_on = compute_guide(path, robot, *scan, gc, &guided, &gi);
+      {  // [1208_v2] guide planning time (diagnostic log, max over 10 s)
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tg0).count();
+        guide_ms_max_ = std::max(guide_ms_max_, ms);
+        guide_ms_sum_ += ms;
+        ++guide_ms_n_;
+        const auto now_s = std::chrono::steady_clock::now();
+        if (now_s - guide_ms_t0_ > std::chrono::seconds(10)) {
+          if (guide_ms_n_ > 0)
+            RCLCPP_INFO(get_logger(), "guide: planning %.2f ms mean, %.2f ms max (last 10 s, %d calls)", guide_ms_sum_ / guide_ms_n_,
+                        guide_ms_max_, guide_ms_n_);
+          guide_ms_max_ = guide_ms_sum_ = 0.0;
+          guide_ms_n_ = 0;
+          guide_ms_t0_ = now_s;
+        }
+      }
     } else if (!obs_mem_.empty()) {
       obs_mem_.clear();
       prev_guide_.clear();
@@ -1924,6 +2025,9 @@ class SVGMPPINode : public rclcpp::Node {
   std::atomic<bool> is_sdf_ok_{false};
   std::atomic<double> sdf_ms_{0.0};
   double ref_update_rate_ = 0.025;
+  double guide_ms_max_ = 0.0, guide_ms_sum_ = 0.0;  // [1208_v2] guide planning time log
+  int guide_ms_n_ = 0;
+  std::chrono::steady_clock::time_point guide_ms_t0_ = std::chrono::steady_clock::now();
   rclcpp::CallbackGroup::SharedPtr cg_control_, cg_sdf_, cg_rebuild_;
   rclcpp::TimerBase::SharedPtr timer_sdf_, timer_rebuild_;
   std::atomic<int> ref_num_waypoints_{80};

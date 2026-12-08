@@ -61,7 +61,7 @@ echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui r
 if [ "$init_source" = map ]; then
   printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
 fi
-[ "$rl" = 1 ] && printf 'rl=1 rl_mode=%s rl_policy=%s\n' "$rl_mode" "$rl_policy" >> "$OUT/config.txt" && { [ -z "$rl_policy" ] || cp "$rl_policy" "$OUT/"; }
+[ "$rl" = 1 ] && printf 'rl=1 rl_mode=%s rl_policy=%s\n' "$rl_mode" "$rl_policy" >> "$OUT/config.txt" && { [ -z "$rl_policy" ] || { cp "$rl_policy" "$OUT/" && sha256sum "$rl_policy" >> "$OUT/config.txt"; }; }
 cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"

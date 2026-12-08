@@ -1,0 +1,1 @@
+2026-12-08 10:36:14 /home/misys/forza_ws/race_stack/svg_mppi_exp/rl/train_sac.py --name D1 --act-dim 1 --actors 2 --hours 3 --warmup 5000 --torch-threads 1 --seed 10000 --out rl_runs/D1
