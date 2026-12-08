@@ -150,10 +150,17 @@ struct GuideCfg {
   // raceline, parallel to it, and starts from the car's own heading.
   double kappa_max = 0.0;    // [1/m] 0 = off (original first-order DP)
   double w_kappa = 1000.0;   // cost per (1/m above kappa_max) per meter
+  // [12/08 C3c] obstacle clearance per DP node was |d - d_obs| inside a station window around the obstacle. In a tight
+  // curve the Frenet frame fans out on the outside, so an offset that is "0.7 m beside the obstacle" at a station
+  // before it is physically far off to the outside (dead-end pocket) and the car arrives at the gap at a bad angle.
+  // With obs_euclid > 0 the clearance is the map distance from the node to the obstacle point extended by obs_depth
+  // along the raceline (the unseen back side); the same obs_clear_d / soft_margin apply.
+  double obs_euclid = 0.0;  // 0 = off (Frenet clearance)
 };
 
 struct ObsPt {
   double s, d, x, y;
+  double tx = 1.0, ty = 0.0;  // [12/08 C3c] raceline tangent at the point (the hidden back of the obstacle lies along it)
 };
 }  // namespace
 
@@ -342,7 +349,8 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
                 {"guide.tight_obs_kappa", &GuideCfg::tight_obs_kappa}, {"guide.tight_obs_dist", &GuideCfg::tight_obs_dist},
                 {"guide.tight_obs_scale", &GuideCfg::tight_obs_scale}, {"guide.tight_obs_hold", &GuideCfg::tight_obs_hold},
-                {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa}};
+                {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
+                {"guide.obs_euclid", &GuideCfg::obs_euclid}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -845,7 +853,7 @@ class SVGMPPINode : public rclcpp::Node {
       const double d = tc * ey - ts * ex;
       if (s < -0.6 || s > L + 0.5) continue;
       if (d > path[bi].dl + 0.3 || d < -path[bi].dr - 0.3) continue;  // outside the track (e.g. behind a wall)
-      obs.push_back({s, d, px, py});
+      obs.push_back({s, d, px, py, tc, ts});
     }
     publish_guide_obstacles(obs);
     if (c.tight_obs_kappa > 0.0) {  // [12/08 C5] obstacle in/after a tight curve ahead -> slow down (applied in sdf_loop)
@@ -921,7 +929,9 @@ class SVGMPPINode : public rclcpp::Node {
     for (int k = 0; k <= Kd; ++k) {
       const double sk = k * c.ds;
       for (size_t q = 0; q < obs.size(); ++q)
-        if (sk >= obs[q].s - c.obs_clear_s && sk <= obs[q].s + c.obs_depth + c.obs_clear_s) st_obs[k].push_back(static_cast<int>(q));
+        if (c.obs_euclid > 0.0 ? std::abs(sk - obs[q].s) <= 1.5 + c.obs_depth
+                               : (sk >= obs[q].s - c.obs_clear_s && sk <= obs[q].s + c.obs_depth + c.obs_clear_s))
+          st_obs[k].push_back(static_cast<int>(q));
     }
     std::vector<double> prev_at(Kd + 1, std::numeric_limits<double>::quiet_NaN());
     if (!prev_guide_.empty())
@@ -941,7 +951,11 @@ class SVGMPPINode : public rclcpp::Node {
       if (wd < c.wall_clear) soft += 1e3 * (c.wall_clear - wd);  // too close to a wall
       for (int q : st_obs[k]) {
         const auto& o = obs[q];
-        const double ad = std::abs(d - o.d);
+        double ad = std::abs(d - o.d);
+        if (c.obs_euclid > 0.0) {  // [12/08 C3c] map distance to the segment o .. o + obs_depth * tangent
+          const double u = std::clamp((x - o.x) * o.tx + (y - o.y) * o.ty, 0.0, c.obs_depth);
+          ad = std::hypot(x - (o.x + u * o.tx), y - (o.y + u * o.ty));
+        }
         if (ad < c.obs_clear_d) soft += 1e4 * (c.obs_clear_d - ad);
         else if (ad < c.obs_clear_d + c.soft_margin) soft += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
         if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q]) soft += c.w_side;  // keep the side chosen before
