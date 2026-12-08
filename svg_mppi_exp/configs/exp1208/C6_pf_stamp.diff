@@ -1,0 +1,23 @@
+30a31
+> import os
+128a130,141
+>         # [team 8, 12/08 C6a] PF_STAMP_SCAN=1: stamp the published pose with the odometry time the particles were
+>         # moved to (the pose's own time) instead of the publish time. The pose is ~50 ms old when published; with the
+>         # publish time as stamp the controller under-compensates that delay and scans are projected with a pose that
+>         # lags along the track (walls look shifted -> phantom obstacles at speed).
+>         # PF_STAMP_SCAN=2 ([12/09 C6b]): stamp with the time the update started (the newest data it used), so the
+>         # stamp age covers the PF's own processing time (~30 ms here, longer on a slower PC). C6a (=1) used the odometry
+>         # stamp, which turned out ~30 ms older than the data (over-compensation).
+>         self.stamp_mode = os.environ.get('PF_STAMP_SCAN', '0')
+>         self.stamp_with_data_time = self.stamp_mode in ('1', '2')
+>         self.pose_stamp = None
+>         if self.stamp_with_data_time:
+>             self.get_logger().info(f'[C6] pose stamp mode {self.stamp_mode} (1 = odometry time, 2 = update start time)')
+289c302,303
+<             ps.header.stamp = self.get_clock().now().to_msg()
+---
+>             ps.header.stamp = (self.pose_stamp if (self.stamp_with_data_time and self.pose_stamp is not None)
+>                                else self.get_clock().now().to_msg())
+715a730,731
+>                 # [12/08 C6a] time the particles are moved to / [12/09 C6b] time the update started
+>                 self.pose_stamp = self.last_stamp if self.stamp_mode == '1' else self.get_clock().now().to_msg()
