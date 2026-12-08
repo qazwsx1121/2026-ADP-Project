@@ -184,6 +184,13 @@ struct GuideCfg {
   double obs_hard_d = 0.0;   // [m]
   double wall_hard_d = 0.0;  // [m]
   double w_hard = 1e5;
+  // [12/09 C23] speed on the guided path. The speed command is the reference speed at the car's own position (raceline
+  // speed x reference_speed_scale x speed_scale), so a sharp detour planned ahead (around an obstacle corner into a
+  // narrow passage, seed 63) was entered at 4.3 m/s and the only braking came from the safety cap 0.8 m before the
+  // contact. With curv_alat > 0 every shifted point gets v <= sqrt(curv_alat / kappa) (kappa of the guided path), and a
+  // backward pass lets the car brake to each such point at curv_brake. 0 = off.
+  double curv_alat = 0.0;   // [m/s^2]
+  double curv_brake = 3.0;  // [m/s^2]
 };
 
 struct ObsPt {
@@ -385,7 +392,8 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.rejoin_d", &GuideCfg::rejoin_d},         {"guide.rejoin_psi", &GuideCfg::rejoin_psi},
                 {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}, {"guide.obs_ray", &GuideCfg::obs_ray},
                 {"guide.obs_hard_d", &GuideCfg::obs_hard_d},     {"guide.wall_hard_d", &GuideCfg::wall_hard_d},
-                {"guide.w_hard", &GuideCfg::w_hard}};
+                {"guide.w_hard", &GuideCfg::w_hard},
+                {"guide.curv_alat", &GuideCfg::curv_alat},       {"guide.curv_brake", &GuideCfg::curv_brake}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -1157,6 +1165,37 @@ class SVGMPPINode : public rclcpp::Node {
       (*out)[i].x = path[i].x - std::sin(path[i].psi) * off;
       (*out)[i].y = path[i].y + std::cos(path[i].psi) * off;
       if (std::abs(off) > 0.1) (*out)[i].vel = path[i].vel * c.speed_scale;
+    }
+    if (c.curv_alat > 0.0) {  // [12/09 C23] curvature speed cap on the shifted part + braking to it
+      std::vector<int> idx;
+      for (int m = -15; m <= m_end && m < n - 15; ++m) idx.push_back(((ir + m) % n + n) % n);
+      const int M = static_cast<int>(idx.size()), h = 3;  // curvature from points +-0.3 m apart
+      std::vector<double> vcap(M, INF);
+      double vmin_cap = INF, at_s = 0.0;
+      for (int q = h; q + h < M; ++q) {
+        if (std::abs(offset_at(s_rel(path, idx[q], ir))) <= 0.05) continue;
+        const Pose2D &A = (*out)[idx[q - h]], &B = (*out)[idx[q]], &Cq = (*out)[idx[q + h]];
+        const double abx = B.x - A.x, aby = B.y - A.y, bcx = Cq.x - B.x, bcy = Cq.y - B.y;
+        const double den = std::hypot(abx, aby) * std::hypot(bcx, bcy) * std::hypot(Cq.x - A.x, Cq.y - A.y);
+        if (den < 1e-9) continue;
+        const double kap = 2.0 * std::abs(abx * bcy - aby * bcx) / den;
+        if (kap < 1e-3) continue;
+        vcap[q] = std::sqrt(c.curv_alat / kap);
+        if (vcap[q] < vmin_cap) vmin_cap = vcap[q], at_s = s_rel(path, idx[q], ir);
+      }
+      const double scale = std::max(1e-3, ref_speed_scale_.load());  // the speed field is vel x reference_speed_scale
+      double vnext = INF;
+      for (int q = M - 1; q >= 0; --q) {
+        double v = vcap[q];
+        if (std::isfinite(vnext) && q + 1 < M) {
+          const Pose2D &P = (*out)[idx[q]], &Q = (*out)[idx[q + 1]];
+          v = std::min(v, std::sqrt(vnext * vnext + 2.0 * c.curv_brake * std::hypot(Q.x - P.x, Q.y - P.y)));
+        }
+        vnext = v;
+        if (std::isfinite(v)) (*out)[idx[q]].vel = std::min((*out)[idx[q]].vel, v / scale);
+      }
+      if (std::isfinite(vmin_cap))
+        RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: curvature speed cap %.2f m/s at %.1f m ahead", vmin_cap, at_s);
     }
     prev_guide_.clear();
     for (int k = 0; k <= Kd; ++k) prev_guide_.push_back({path[ir].s + k * c.ds, dsol[k]});
