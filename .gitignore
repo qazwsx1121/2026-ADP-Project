@@ -9,3 +9,12 @@ __pycache__/
 *.zip
 # 학습 로그는 크므로 제외 (tuning 의 .db, _trials.csv, _best_schedule.yaml 만 올리면 됨)
 svg_mppi_exp/tuning/*.log
+# [1208_v2] RL 학습: 인스턴스 로그, replay buffer, SB3 내부 로그는 제외 (episodes.csv, learner.csv, actor_*.npz 만 올림)
+svg_mppi_exp/rl_runs/*/actor_*/
+svg_mppi_exp/rl_runs/*/replay.pkl
+svg_mppi_exp/rl_runs/*/sb3_log/
+svg_mppi_exp/rl_runs/*.log
+svg_mppi_exp/results/1208_v2/**/trace.csv
+svg_mppi_exp/results/1208_v2/**/*.log
+!svg_mppi_exp/results/1208_v2/bench/bench.log
+!svg_mppi_exp/results/1208_v2/*.log

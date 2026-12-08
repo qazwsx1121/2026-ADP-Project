@@ -1,0 +1,2 @@
+stage,run,params,obs,seed,end,streak,laps,best,clean_mean,hits,obs_hits,wall_hits,calc_mean,calc_p95,calc_max,overrun_pct,steer_flips_per100,steer_absmax,pf_jumps,speed_max,loc_mean_gt,loc_max_gt,d_absmax_gt
+v2id,20261208_093011_L1v2id_B_o1_s501,cfg=B rl off after 1208_v2 build,1,501,laps,10,10,12.770,13.275,0,0,0,9.567,11.270,40.900,0.053,45.210,0.358,0,6.574,0.199,0.523,1.085

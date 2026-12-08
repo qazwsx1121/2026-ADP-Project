@@ -1,0 +1,175 @@
+{
+  "started_at": "2026-12-08T09:08:52",
+  "map": "berlin",
+  "waypoints_file": "/home/misys/forza_ws/race_stack/install/stack_master/../../stack_master/maps/berlin/global_waypoints.json",
+  "seed": 7003,
+  "laps_completed": 16,
+  "best_lap": 13.26,
+  "laps": [
+    {
+      "lap": 1,
+      "time": 15.28,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 2,
+      "time": 14.379,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 3,
+      "time": 14.237,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 4,
+      "time": 15.197,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 5,
+      "time": 14.522,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 6,
+      "time": 16.573,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 7,
+      "time": 15.319,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 8,
+      "time": 13.584,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 9,
+      "time": 14.605,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 10,
+      "time": 14.532,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 11,
+      "time": 14.367,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 12,
+      "time": 14.161,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 13,
+      "time": 13.269,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 14,
+      "time": 14.589,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 15,
+      "time": 13.26,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 16,
+      "time": 15.18,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    }
+  ],
+  "total_time": 233.054,
+  "collisions": {
+    "obstacle": 0,
+    "wall": 3,
+    "total": 3
+  },
+  "collision_events": [
+    {
+      "t": 236.834,
+      "lap": 16,
+      "kind": "wall",
+      "x": 2.357,
+      "y": -15.08
+    },
+    {
+      "t": 239.024,
+      "lap": 16,
+      "kind": "wall",
+      "x": 2.209,
+      "y": -13.995
+    },
+    {
+      "t": 242.024,
+      "lap": 16,
+      "kind": "wall",
+      "x": 2.06,
+      "y": -10.533
+    }
+  ],
+  "teleports": [
+    {
+      "t": 240.884,
+      "lap": 16,
+      "x": 1.012,
+      "y": -12.524
+    }
+  ]
+}

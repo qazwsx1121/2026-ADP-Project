@@ -1,0 +1,30 @@
+startup {'t0': 0.0, 'base_ready': 2.9, 'pf_ready': 3.8, 'race_ready': 8.6, 'mppi_ready': 10.0}
+1. /mppi/rl_obs rate (holding): 9.99 Hz
+2. reset 0: {'ack': 0.10275109700160101, 'pf': 0.10026480200031074, 'total': 0.5871578530059196}  reset_count=1  v_feat=-0.023  flags=7
+2. reset 1: {'ack': 0.14974136999808252, 'pf': 0.00012620900088222697, 'total': 0.5497456869998132}  reset_count=2  v_feat=-0.019  flags=7
+2. reset 2: {'ack': 0.09977962500124704, 'pf': 0.00013006199878873304, 'total': 0.49979652099864325}  reset_count=3  v_feat=-0.014  flags=7
+3. default action [0.714, -1.0, -0.6] for 15 s: 150 steps, applied_ok 1.000, lag p95 103 ms, dseq>1 0
+   feat v             min -0.007 mean +0.486 max +0.799
+   feat yaw_rate      min -0.744 mean -0.154 max +0.999
+   feat d             min -0.348 mean +0.124 max +0.855
+   feat heading       min -0.190 mean -0.004 max +0.113
+   feat kappa_now     min +0.000 mean +0.134 max +0.528
+   feat kappa_ahead   min +0.042 mean +0.232 max +0.528
+   feat obs_dist      min +0.000 mean +0.701 max +1.000
+   feat lat_clear     min +0.164 mean +0.839 max +1.000
+   feat wall_clear    min +0.113 mean +0.500 max +1.000
+   feat guide_off     min -0.350 mean +0.062 max +0.800
+   feat coll_rate     min +0.000 mean +0.313 max +0.747
+   feat flips_1s      min +0.000 mean +0.835 max +1.200
+   feat speed_mult_n  min +0.714 mean +0.714 max +0.714
+   feat radius_n      min -1.000 mean -1.000 max -1.000
+   feat cw_n          min -0.600 mean -0.600 max -0.600
+   reward/step mean +0.339; ds mean 0.373 m (= 3.73 m/s), progress 56.0 m; calc_max 19.4 ms; overruns 0.0
+4. speed 0.70     : applied speed x0.700 radius 0.150 m collision x1.00; speed cmd (last 1 s) 3.25 m/s
+4. speed 1.05     : applied speed x1.050 radius 0.150 m collision x1.00; speed cmd (last 1 s) 4.57 m/s
+4. radius 0.25    : applied speed x1.000 radius 0.250 m collision x1.00; speed cmd (last 1 s) 2.32 m/s
+4. collision x3   : applied speed x1.000 radius 0.150 m collision x3.00; speed cmd (last 1 s) 2.55 m/s
+4. back to default: applied speed x1.000 radius 0.150 m collision x1.00; speed cmd (last 1 s) 5.36 m/s
+5. fallback: first fallback flag after 0.3 s; values at 2 s: speed x1.000 radius 0.150 cw x1.00
+6. NaN action: fallback flag True
+smoke test done

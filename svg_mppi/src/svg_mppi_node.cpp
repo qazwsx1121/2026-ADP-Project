@@ -52,6 +52,8 @@
 #include <nav_msgs/msg/path.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <std_msgs/msg/float32.hpp>
+#include <std_msgs/msg/float32_multi_array.hpp>
+#include <std_msgs/msg/int32.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
@@ -329,6 +331,36 @@ class SVGMPPINode : public rclcpp::Node {
     cm_filter_radius_ = declare_parameter<double>("local_costmap.filter_radius", 0.10);
     cost_map_ = grid_map::GridMap({kCollisionLayer});
     cost_map_.setGeometry(grid_map::Length(mx, my), mr, grid_map::Position(ox, oy));
+    cm_radius_eff_ = cm_circle_radius_;
+    cm_val_eff_ = cm_max_val_;
+
+    // ---------------- [1208_v2] RL adaptive parameter set (rl.enable: false = previous behaviour, bit for bit) ----------------
+    // A fixed policy (separate node) sends normalized actions on /mppi/rl_action. This node maps them to physical values,
+    // clamps them, rate-limits them and applies one consistent set per control cycle. No ROS parameter is set at run time.
+    // Actions older than rl.action_timeout (or NaN) -> the same predefined fallback: rate-limited return to the config values.
+    //   0 speed multiplier on reference_sdf.reference_speed_scale (used for the command and the MPPI speed prediction alike)
+    //   1 circle_radius [m] of the obstacle inflation (MPPI point-robot collision check). Lower bound >= the configured
+    //     local_costmap.circle_radius, so the policy can only add margin (never shrink the validated collision area)
+    //   2 multiplier on the costmap obstacle value (== collision_weight inside the 10x10 m local map, no solver rebuild)
+    rl_enable_ = declare_parameter<bool>("rl.enable", false);
+    rl_publish_obs_ = declare_parameter<bool>("rl.publish_obs", false) || rl_enable_;
+    rl_obs_every_ = std::max<int>(1, static_cast<int>(declare_parameter<int>("rl.obs_every", 4)));  // 4 x 25 ms = 10 Hz
+    rl_timeout_ = declare_parameter<double>("rl.action_timeout", 0.3);
+    rl_lo_ = {declare_parameter<double>("rl.speed_min", 0.70), declare_parameter<double>("rl.radius_min", cm_circle_radius_),
+              declare_parameter<double>("rl.cw_min", 0.5)};
+    rl_hi_ = {declare_parameter<double>("rl.speed_max", 1.05), declare_parameter<double>("rl.radius_max", 0.25),
+              declare_parameter<double>("rl.cw_max", 3.0)};
+    rl_rate_ = {declare_parameter<double>("rl.speed_rate", 0.5), declare_parameter<double>("rl.radius_rate", 0.2),
+                declare_parameter<double>("rl.cw_rate", 5.0)};  // max change per second
+    if (rl_lo_[1] < cm_circle_radius_) {
+      RCLCPP_WARN(get_logger(), "rl.radius_min %.3f < local_costmap.circle_radius %.3f: raised to %.3f (margin can only grow)", rl_lo_[1],
+                  cm_circle_radius_, cm_circle_radius_);
+      rl_lo_[1] = cm_circle_radius_;
+    }
+    rl_default_ = {1.0, cm_circle_radius_, 1.0};
+    for (int k = 0; k < 3; ++k) rl_hi_[k] = std::max(rl_hi_[k], rl_lo_[k]);
+    rl_cur_ = rl_default_;
+    t_start_ = steady_sec();
 
     // ---------------- ROS I/O ----------------
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
@@ -351,6 +383,8 @@ class SVGMPPINode : public rclcpp::Node {
       if (!latency) return;
 
       const auto& q = m->pose.pose.orientation;
+      if (is_odom_ok_ && std::hypot(m->pose.pose.position.x - robot_.x, m->pose.pose.position.y - robot_.y) > 0.5)
+        ++rl_pf_jumps_;  // [1208_v2] localisation jump (> 0.5 m between two poses) for the RL info channel
       robot_.x = m->pose.pose.position.x;
       robot_.y = m->pose.pose.position.y;
       robot_.yaw = wrap(yaw_from_quat(q.x, q.y, q.z, q.w));
@@ -382,6 +416,20 @@ class SVGMPPINode : public rclcpp::Node {
     pub_guide_path_ = create_publisher<nav_msgs::msg::Path>("/mppi/guide_path", 1);
     pub_guide_obs_ = create_publisher<visualization_msgs::msg::MarkerArray>("/mppi/guide_obstacles", 1);
     pub_guide_offset_ = create_publisher<std_msgs::msg::Float32>("/mppi/guide_offset", 1);
+    if (rl_publish_obs_) pub_rl_obs_ = create_publisher<std_msgs::msg::Float32MultiArray>("/mppi/rl_obs", 10);
+    if (rl_enable_) {
+      sub_rl_action_ = create_subscription<std_msgs::msg::Float32MultiArray>(
+          "/mppi/rl_action", 10, [this](std_msgs::msg::Float32MultiArray::SharedPtr m) { on_rl_action(*m); });
+    }
+    // episode reset (training): 1 = hold the car (zero speed) and reset the controller state, 0 = release
+    sub_rl_reset_ = create_subscription<std_msgs::msg::Int32>("/mppi/rl_reset", 10, [this](std_msgs::msg::Int32::SharedPtr m) {
+      if (m->data == 1) {
+        rl_hold_ = true;
+        rl_reset_req_ = true;
+      } else {
+        rl_hold_ = false;
+      }
+    });
 
     param_cb_ = add_on_set_parameters_callback([this](const std::vector<rclcpp::Parameter>& ps) { return on_params(ps); });
 
@@ -395,6 +443,9 @@ class SVGMPPINode : public rclcpp::Node {
                 1.0 / control_sampling_time_, thread_num_.load(), drive_publish_enabled_.load() ? "true" : "false",
                 guide_cfg_.enable ? "on" : "off", cm_inflation_circle_ ? "circle r=" : "rigid",
                 cm_inflation_circle_ ? std::to_string(cm_circle_radius_).substr(0, 4).c_str() : "");
+    if (rl_publish_obs_)
+      RCLCPP_INFO(get_logger(), "RL: enable=%s, obs every %d cycles; speed x[%.2f, %.2f], radius [%.3f, %.3f] m, collision x[%.2f, %.2f], timeout %.2f s",
+                  rl_enable_ ? "true" : "false", rl_obs_every_, rl_lo_[0], rl_hi_[0], rl_lo_[1], rl_hi_[1], rl_lo_[2], rl_hi_[2], rl_timeout_);
   }
 
  private:
@@ -613,7 +664,7 @@ class SVGMPPINode : public rclcpp::Node {
     grid_map::Matrix& speed_data = map->get(kSpeedLayer);
     const auto size = map->getSize();
     const int linear = static_cast<int>(size.prod());
-    const double scale = ref_speed_scale_, vmax = ref_max_speed_;
+    const double scale = ref_speed_scale_ * rl_speed_mult_, vmax = ref_max_speed_;  // [1208_v2] rl_speed_mult_ = 1.0 unless rl.enable
 #pragma omp parallel for num_threads(std::max(1, ref_threads_))
     for (int i = 0; i < linear; ++i) {
       const grid_map::Index index(grid_map::getIndexFromLinearIndex(i, size));
@@ -712,9 +763,18 @@ class SVGMPPINode : public rclcpp::Node {
     return ds;
   }
 
+  // [1208_v2] what the guide saw this cycle (RL observation; lidar + static map only)
+  struct GuideInfo {
+    int n_obs = 0;            // obstacle cells in the window
+    double obs_s = 1e9;       // [m] along the raceline to the nearest obstacle cell ahead (s > -0.3)
+    double lat_clear = 1e9;   // [m] smallest lateral gap between the planned offset and an obstacle cell in the window
+    double wall_clear = 1e9;  // [m] smallest static-map wall distance along the planned path (0 .. lookahead)
+    double off_car = 0.0;     // [m] planned offset at the car
+  };
+
   // returns true and fills *out (shifted raceline) when obstacles are in the window
   bool compute_guide(const std::vector<Pose2D>& path, const Pose2D& robot, const sensor_msgs::msg::LaserScan& scan, const GuideCfg& c,
-                     std::vector<Pose2D>* out) {
+                     std::vector<Pose2D>* out, GuideInfo* gi = nullptr) {
     const int n = static_cast<int>(path.size());
     std::shared_ptr<const StaticMap> sm;
     {
@@ -798,6 +858,17 @@ class SVGMPPINode : public rclcpp::Node {
       if (s < -0.6 || s > L + 0.5) continue;
       if (d > path[bi].dl + 0.3 || d < -path[bi].dr - 0.3) continue;  // outside the track (e.g. behind a wall)
       obs.push_back({s, d, px, py});
+    }
+    if (gi) {  // [1208_v2] defaults = plain raceline (offset 0); overwritten below when a shifted path is planned
+      gi->n_obs = static_cast<int>(obs.size());
+      for (const auto& o : obs) {
+        if (o.s > -0.3) gi->obs_s = std::min(gi->obs_s, std::max(0.0, o.s));
+        gi->lat_clear = std::min(gi->lat_clear, std::abs(o.d));
+      }
+      for (int m = 0; m * 0.2 <= L; ++m) {
+        const auto& w = path[((ir + 2 * m) % n + n) % n];
+        gi->wall_clear = std::min(gi->wall_clear, static_cast<double>(sm->at(w.x, w.y)));
+      }
     }
     publish_guide_obstacles(obs);
     if (tight) {
@@ -943,6 +1014,16 @@ class SVGMPPINode : public rclcpp::Node {
     prev_guide_.clear();
     for (int k = 0; k <= K; ++k) prev_guide_.push_back({path[ir].s + k * c.ds, dsol[k]});
     prev_guide_track_len_ = track_len_snapshot_;
+    if (gi) {  // [1208_v2] clearances of the planned (shifted) path
+      gi->off_car = dsol[0];
+      gi->lat_clear = 1e9;
+      for (const auto& o : obs) gi->lat_clear = std::min(gi->lat_clear, std::abs(offset_at(o.s) - o.d));
+      gi->wall_clear = 1e9;
+      for (int k = 0; k <= K; ++k) {
+        const Pose2D& w = path[st_idx[k]];
+        gi->wall_clear = std::min(gi->wall_clear, static_cast<double>(sm->at(w.x - std::sin(w.psi) * dsol[k], w.y + std::cos(w.psi) * dsol[k])));
+      }
+    }
 
     // --- 5. viz / log ---
     double dmax = 0.0;
@@ -1069,9 +1150,10 @@ class SVGMPPINode : public rclcpp::Node {
       if (!cost_map_.isInside(pos)) continue;
       grid_map::Index idx;
       cost_map_.getIndex(pos, idx);
-      data(idx.x(), idx.y()) = cm_max_val_;
+      data(idx.x(), idx.y()) = cm_val_eff_;
       occupied.push_back(idx);
     }
+    // [1208_v2] cm_val_eff_ / cm_radius_eff_ = local_costmap.max_val / circle_radius unless rl.enable (control thread only)
     const double res = cost_map_.getResolution();
     const grid_map::Size gsz = cost_map_.getSize();
     if (cm_filter_isolated_) {
@@ -1090,20 +1172,21 @@ class SVGMPPINode : public rclcpp::Node {
         if (nb) kept.push_back(index);
       }
       for (const auto& index : occupied) data(index.x(), index.y()) = 0;
-      for (const auto& index : kept) data(index.x(), index.y()) = cm_max_val_;
+      for (const auto& index : kept) data(index.x(), index.y()) = cm_val_eff_;
       occupied.swap(kept);
     }
     if (cm_inflation_circle_) {
       // [추가] 방향과 무관한 원형 부풀림 (기본은 아래 공식 rigid body 방식)
-      const int rr = static_cast<int>(std::ceil(cm_circle_radius_ / res));
+      const double rad = cm_radius_eff_;
+      const int rr = static_cast<int>(std::ceil(rad / res));
       std::vector<std::pair<int, int>> offs;
       for (int dx = -rr; dx <= rr; ++dx)
         for (int dy = -rr; dy <= rr; ++dy)
-          if ((dx * dx + dy * dy) * res * res <= cm_circle_radius_ * cm_circle_radius_) offs.emplace_back(dx, dy);
+          if ((dx * dx + dy * dy) * res * res <= rad * rad) offs.emplace_back(dx, dy);
       for (const auto& index : occupied)
         for (const auto& [dx, dy] : offs) {
           const int x = index.x() + dx, y = index.y() + dy;
-          if (x >= 0 && y >= 0 && x < gsz(0) && y < gsz(1)) data(x, y) = cm_max_val_;
+          if (x >= 0 && y >= 0 && x < gsz(0) && y < gsz(1)) data(x, y) = cm_val_eff_;
         }
       return;
     }
@@ -1121,7 +1204,7 @@ class SVGMPPINode : public rclcpp::Node {
       const int sx = std::max(index.x() - rear, 0);
       const int lx = std::min(index.x() + front, static_cast<int>(size(1)));
       for (int x = sx; x < lx; ++x)
-        for (int y = sy; y < ly; ++y) data(x, y) = cm_max_val_;
+        for (int y = sy; y < ly; ++y) data(x, y) = cm_val_eff_;
     }
   }
 
@@ -1167,6 +1250,13 @@ class SVGMPPINode : public rclcpp::Node {
         path_changed_ = false;
       }
     }
+    if (rl_sdf_reset_req_.exchange(false)) {  // [1208_v2] episode reset: forget obstacles, guide plan and waypoint hints
+      obs_mem_.clear();
+      prev_guide_.clear();
+      last_nearest_ = -1;
+      guide_idx_ = -1;
+      rl_idx_ = -1;
+    }
     GuideCfg gc;
     {
       std::lock_guard<std::mutex> lk(cfg_mtx_);
@@ -1174,12 +1264,14 @@ class SVGMPPINode : public rclcpp::Node {
     }
     std::vector<Pose2D> guided;
     bool guide_on = false;
+    GuideInfo gi;
     if (gc.enable && scan) {
-      guide_on = compute_guide(path, robot, *scan, gc, &guided);
+      guide_on = compute_guide(path, robot, *scan, gc, &guided, &gi);
     } else if (!obs_mem_.empty()) {
       obs_mem_.clear();
       prev_guide_.clear();
     }
+    if (rl_publish_obs_) update_rl_features(path, robot, gi, gc);
     const auto wps = calc_waypoints(guide_on ? guided : path, robot);
     if (!debug_dump_dir_.empty()) {
       std::lock_guard<std::mutex> lk(dbg_mtx_);
@@ -1208,8 +1300,205 @@ class SVGMPPINode : public rclcpp::Node {
     is_sdf_ok_ = true;
   }
 
+  // ======================================================================
+  // [1208_v2] RL adaptive parameters: features, action intake, application, episode reset
+  // ======================================================================
+  // sdf thread: raceline-relative state (pf pose vs raceline) + what the guide saw. No absolute coordinate, s or
+  // waypoint index goes into the policy features; s is published only on the info channel (progress for the reward).
+  void update_rl_features(const std::vector<Pose2D>& path, const Pose2D& robot, const GuideInfo& gi, const GuideCfg& gc) {
+    const int n = static_cast<int>(path.size());
+    if (n < 10) return;
+    const int ir = nearest_index(path, robot.x, robot.y, rl_idx_, 30);
+    rl_idx_ = ir;
+    const Pose2D& w = path[ir];
+    const double c = std::cos(w.psi), s = std::sin(w.psi);
+    const double ex = robot.x - w.x, ey = robot.y - w.y;
+    RlFeat f;
+    f.s = w.s + c * ex + s * ey;
+    f.d = c * ey - s * ex;
+    f.heading = wrap(robot.yaw - w.psi);
+    f.kappa_now = std::abs(w.kappa);
+    const double ahead = std::clamp(std::abs(robot.vel) * 1.0, 2.0, 6.0);  // ~1 s of travel, 2..6 m
+    double km = 0.0;
+    for (int m = 0; m * 0.1 <= ahead; ++m) km = std::max(km, std::abs(path[(ir + m) % n].kappa));
+    f.kappa_ahead = km;
+    f.obs_dist = std::min(gi.obs_s, gc.max_range);
+    f.lat_clear = std::min(gi.lat_clear, 1.0);
+    f.wall_clear = std::min(gi.wall_clear, 1.0);
+    f.off_car = gi.off_car;
+    f.n_obs = gi.n_obs;
+    f.track_len = track_len_snapshot_;
+    f.valid = true;
+    std::lock_guard<std::mutex> lk(rl_mtx_);
+    rl_feat_ = f;
+  }
+
+  void on_rl_action(const std_msgs::msg::Float32MultiArray& m) {
+    if (m.data.size() < 2) return;
+    std::array<double, 3> tgt = rl_default_;
+    bool ok = true;
+    for (size_t k = 0; k < 3 && k + 1 < m.data.size(); ++k) {
+      const double a = m.data[k + 1];
+      if (!std::isfinite(a)) {
+        ok = false;
+        break;
+      }
+      tgt[k] = rl_lo_[k] + (std::clamp(a, -1.0, 1.0) + 1.0) * 0.5 * (rl_hi_[k] - rl_lo_[k]);
+    }
+    std::lock_guard<std::mutex> lk(rl_mtx_);
+    rl_act_valid_ = ok;  // NaN / inf -> immediate fallback
+    if (!ok) return;
+    rl_act_ = tgt;
+    rl_act_seq_ = static_cast<long>(m.data[0]);
+    rl_act_t_ = steady_sec();
+  }
+
+  // control thread: one consistent parameter set per cycle (clamped, rate-limited; stale -> config values)
+  void rl_apply_params() {
+    std::array<double, 3> tgt = rl_default_;
+    bool fresh = false;
+    {
+      std::lock_guard<std::mutex> lk(rl_mtx_);
+      if (rl_act_valid_ && steady_sec() - rl_act_t_ <= rl_timeout_) {
+        tgt = rl_act_;
+        fresh = true;
+        rl_applied_seq_ = rl_act_seq_;
+      }
+    }
+    rl_fallback_ = !fresh;
+    for (int k = 0; k < 3; ++k) {
+      const double step = rl_rate_[k] * control_sampling_time_;
+      rl_cur_[k] = std::clamp(rl_cur_[k] + std::clamp(tgt[k] - rl_cur_[k], -step, step), std::min(rl_lo_[k], rl_default_[k]),
+                              std::max(rl_hi_[k], rl_default_[k]));
+    }
+    rl_speed_mult_ = rl_cur_[0];
+    cm_radius_eff_ = rl_cur_[1];
+    cm_val_eff_ = cm_max_val_ * rl_cur_[2];
+  }
+
+  // control thread: fresh solver (no warm start), cleared steering / filter / action state; the sdf thread clears its own
+  void rl_do_reset() {
+    mppi::Params p;
+    {
+      std::lock_guard<std::mutex> lk(params_mtx_);
+      p = params_;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    solver_ = make_solver(p, mpc_mode_);
+    {
+      std::lock_guard<std::mutex> lk(swap_mtx_);
+      next_solver_.reset();
+    }
+    steer_est_ = 0.0;
+    last_cmd_steer_ = 0.0;
+    steer_hist_.clear();
+    rl_cur_ = rl_default_;
+    rl_speed_mult_ = rl_cur_[0];
+    cm_radius_eff_ = rl_cur_[1];
+    cm_val_eff_ = cm_max_val_ * rl_cur_[2];
+    {
+      std::lock_guard<std::mutex> lk(rl_mtx_);
+      rl_act_valid_ = false;
+      rl_applied_seq_ = -1;
+      rl_feat_.valid = false;
+    }
+    {
+      std::lock_guard<std::mutex> lk(mtx_);
+      pose_hist_.clear();
+    }
+    rl_prev_s_ = std::numeric_limits<double>::quiet_NaN();
+    rl_have_prev_steer_ = false;
+    rl_last_dir_ = 0;
+    rl_flip_cycles_.clear();
+    rl_sdf_reset_req_ = true;
+    ++rl_reset_count_;
+    RCLCPP_INFO(get_logger(), "RL episode reset #%d: new solver in %.0f ms, controller state cleared, holding",
+                rl_reset_count_, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+  }
+
+  // control thread, end of every cycle: interval statistics, and every rl_obs_every_ cycles one /mppi/rl_obs message
+  //   [0] obs seq  [1] applied action seq  [2] t [s since start]  [3] flags (1 hold, 2 fallback, 4 rl.enable, 8 feature invalid)
+  //   [4] reset count
+  //   [5..19]  policy features (normalized):
+  //            v/8, yaw_rate/3, d/1, heading/pi, |kappa| now/2, max |kappa| ahead/2, obstacle distance/max_range,
+  //            lateral clearance/1, wall clearance/1, guide offset at car/1, MPPI colliding-sample ratio (interval max),
+  //            steering direction changes in the last 1 s/20, current speed / radius / collision multipliers (-1..1)
+  //   [20..31] info (reward / logging only, never a policy input):
+  //            ds [m] since last obs, s [m], calc max [ms], overruns, steering direction changes, pf jumps,
+  //            speed cmd, steer cmd, speed mult, radius [m], collision mult, obstacle cells
+  void rl_after_cycle(double vel, double yaw_rate, double steer, double speed, double calc_ms, double coll_rate, bool hold) {
+    if (rl_have_prev_steer_) {
+      const double dl = steer - rl_prev_steer_;
+      if (std::abs(dl) >= 0.002) {
+        const int dir = dl > 0 ? 1 : -1;
+        if (rl_last_dir_ && dir != rl_last_dir_) {
+          ++rl_iv_flips_;
+          rl_flip_cycles_.push_back(rl_cycle_);
+        }
+        rl_last_dir_ = dir;
+      }
+    }
+    rl_prev_steer_ = steer;
+    rl_have_prev_steer_ = true;
+    while (!rl_flip_cycles_.empty() && rl_cycle_ - rl_flip_cycles_.front() >= static_cast<long>(std::lround(1.0 / control_sampling_time_)))
+      rl_flip_cycles_.pop_front();
+    rl_iv_calc_max_ = std::max(rl_iv_calc_max_, calc_ms);
+    if (calc_ms > control_sampling_time_ * 1e3) ++rl_iv_overruns_;
+    rl_iv_coll_ = std::max(rl_iv_coll_, coll_rate);
+    ++rl_cycle_;
+    if (rl_cycle_ % rl_obs_every_ != 0) return;
+
+    RlFeat f;
+    long applied;
+    {
+      std::lock_guard<std::mutex> lk(rl_mtx_);
+      f = rl_feat_;
+      applied = rl_applied_seq_;
+    }
+    double ds = 0.0;
+    if (hold || !f.valid) {
+      rl_prev_s_ = std::numeric_limits<double>::quiet_NaN();
+    } else {
+      if (!std::isnan(rl_prev_s_)) {
+        ds = f.s - rl_prev_s_;
+        if (f.track_len > 0) {
+          while (ds > f.track_len / 2) ds -= f.track_len;
+          while (ds < -f.track_len / 2) ds += f.track_len;
+        }
+      }
+      rl_prev_s_ = f.s;
+    }
+    auto norm = [&](int k) { return rl_hi_[k] > rl_lo_[k] ? 2.0 * (rl_cur_[k] - rl_lo_[k]) / (rl_hi_[k] - rl_lo_[k]) - 1.0 : 0.0; };
+    const double max_range = [&] {
+      std::lock_guard<std::mutex> lk(cfg_mtx_);
+      return guide_cfg_.max_range;
+    }();
+    std_msgs::msg::Float32MultiArray msg;
+    msg.data = {static_cast<float>(rl_obs_seq_++), static_cast<float>(applied), static_cast<float>(steady_sec() - t_start_),
+                static_cast<float>((hold ? 1 : 0) | (rl_fallback_ ? 2 : 0) | (rl_enable_ ? 4 : 0) | (f.valid ? 0 : 8)),
+                static_cast<float>(rl_reset_count_),
+                // policy features
+                static_cast<float>(vel / 8.0), static_cast<float>(yaw_rate / 3.0), static_cast<float>(f.d), static_cast<float>(f.heading / M_PI),
+                static_cast<float>(f.kappa_now / 2.0), static_cast<float>(f.kappa_ahead / 2.0),
+                static_cast<float>(f.obs_dist / std::max(1e-3, max_range)), static_cast<float>(f.lat_clear), static_cast<float>(f.wall_clear),
+                static_cast<float>(f.off_car), static_cast<float>(rl_iv_coll_), static_cast<float>(rl_flip_cycles_.size() / 20.0),
+                static_cast<float>(norm(0)), static_cast<float>(norm(1)), static_cast<float>(norm(2)),
+                // info
+                static_cast<float>(ds), static_cast<float>(f.s), static_cast<float>(rl_iv_calc_max_), static_cast<float>(rl_iv_overruns_),
+                static_cast<float>(rl_iv_flips_), static_cast<float>(rl_pf_jumps_.exchange(0)), static_cast<float>(speed), static_cast<float>(steer),
+                static_cast<float>(rl_cur_[0]), static_cast<float>(rl_cur_[1]), static_cast<float>(rl_cur_[2]), static_cast<float>(f.n_obs)};
+    for (auto& x : msg.data)
+      if (!std::isfinite(x)) x = 0.0f;  // never publish NaN / inf
+    pub_rl_obs_->publish(msg);
+    rl_iv_calc_max_ = 0.0;
+    rl_iv_overruns_ = 0;
+    rl_iv_flips_ = 0;
+    rl_iv_coll_ = 0.0;
+  }
+
   void control_loop() {
     const auto t0 = std::chrono::steady_clock::now();
+    if (rl_reset_req_.exchange(false)) rl_do_reset();
     {  // [추가] swap in a solver rebuilt with new parameters (between two cycles)
       std::lock_guard<std::mutex> lk(swap_mtx_);
       if (next_solver_) {
@@ -1221,6 +1510,7 @@ class SVGMPPINode : public rclcpp::Node {
     }
     Pose2D robot;
     sensor_msgs::msg::LaserScan::SharedPtr scan;
+    double yaw_rate_now = 0.0;
     {
       std::lock_guard<std::mutex> lk(mtx_);
       if (!is_odom_ok_ || !is_waypoints_ok_ || !scan_ || !is_sdf_ok_) {
@@ -1230,6 +1520,7 @@ class SVGMPPINode : public rclcpp::Node {
       }
       robot = robot_;
       scan = scan_;
+      yaw_rate_now = robot_yaw_rate_;
       if (pose_latency_comp_ && robot_recv_steady_ > 0.0) {  // [11/24] predict the pose to now
         // age = latency at arrival + time since arrival (steady clock). A localisation stall (EKF missed its rate for
         // ~0.35 s: /car_state/odom stops, pf and gt alike) is extrapolated up to pose_latency_max.
@@ -1250,6 +1541,18 @@ class SVGMPPINode : public rclcpp::Node {
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 10000, "odom frame '%s' != map_frame_id '%s'", odom_frame_.c_str(),
                              map_frame_.c_str());
     }
+    if (rl_hold_) {  // [1208_v2] episode reset in progress: stand still, no solve
+      if (drive_publish_enabled_) {
+        ackermann_msgs::msg::AckermannDriveStamped stop;
+        stop.header.stamp = now();
+        stop.header.frame_id = robot_frame_;
+        pub_drive_->publish(stop);
+      }
+      last_cmd_steer_ = 0.0;
+      if (rl_publish_obs_) rl_after_cycle(robot.vel, yaw_rate_now, 0.0, 0.0, 0.0, 0.0, true);
+      return;
+    }
+    if (rl_enable_) rl_apply_params();
     const auto t_a = std::chrono::steady_clock::now();
     {
       std::lock_guard<std::mutex> lk(sdf_mtx_);
@@ -1312,6 +1615,7 @@ class SVGMPPINode : public rclcpp::Node {
     publish_f32(pub_coll_rate_, collision_rate);
     publish_f32(pub_cost_, state_cost + collision_cost);
     publish_f32(pub_speed_, robot.vel);
+    if (rl_publish_obs_) rl_after_cycle(robot.vel, yaw_rate_now, steer, speed, calc_ms, collision_rate, false);
     if (calc_ms > control_sampling_time_ * 1e3) {
       auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
       RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
@@ -1666,6 +1970,38 @@ class SVGMPPINode : public rclcpp::Node {
   double steer_est_ = 0.0, last_cmd_steer_ = 0.0;
   std::atomic<bool> have_laser_tf_{false};
   std::array<double, 3> laser_tf_{0.0, 0.0, 0.0};
+
+  // [1208_v2] RL adaptive parameters
+  struct RlFeat {
+    bool valid = false;
+    double s = 0.0, d = 0.0, heading = 0.0, kappa_now = 0.0, kappa_ahead = 0.0, obs_dist = 0.0, lat_clear = 1.0, wall_clear = 1.0,
+           off_car = 0.0, track_len = 0.0;
+    int n_obs = 0;
+  };
+  bool rl_enable_ = false, rl_publish_obs_ = false;
+  int rl_obs_every_ = 4;
+  double rl_timeout_ = 0.3, t_start_ = 0.0;
+  std::array<double, 3> rl_lo_{}, rl_hi_{}, rl_rate_{}, rl_default_{}, rl_cur_{}, rl_act_{};
+  std::mutex rl_mtx_;                        // rl_act_*, rl_applied_seq_, rl_feat_
+  bool rl_act_valid_ = false;
+  long rl_act_seq_ = -1, rl_applied_seq_ = -1;
+  double rl_act_t_ = 0.0;
+  RlFeat rl_feat_;
+  int rl_idx_ = -1;                          // sdf thread only
+  std::atomic<double> rl_speed_mult_{1.0};   // written by control thread, read by sdf thread
+  double cm_radius_eff_ = 0.15, cm_val_eff_ = 100.0;  // control thread only
+  std::atomic<bool> rl_hold_{false}, rl_reset_req_{false}, rl_sdf_reset_req_{false}, rl_fallback_{true};
+  std::atomic<int> rl_pf_jumps_{0};
+  int rl_reset_count_ = 0;
+  // control thread only
+  long rl_cycle_ = 0, rl_obs_seq_ = 0;
+  double rl_prev_s_ = std::numeric_limits<double>::quiet_NaN(), rl_prev_steer_ = 0.0, rl_iv_calc_max_ = 0.0, rl_iv_coll_ = 0.0;
+  bool rl_have_prev_steer_ = false;
+  int rl_last_dir_ = 0, rl_iv_overruns_ = 0, rl_iv_flips_ = 0;
+  std::deque<long> rl_flip_cycles_;
+  rclcpp::Publisher<std_msgs::msg::Float32MultiArray>::SharedPtr pub_rl_obs_;
+  rclcpp::Subscription<std_msgs::msg::Float32MultiArray>::SharedPtr sub_rl_action_;
+  rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr sub_rl_reset_;
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;

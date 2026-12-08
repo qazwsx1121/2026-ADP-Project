@@ -1,0 +1,383 @@
+t,event,x,y,s,info
+10.984,obstacles,nan,nan,nan,"-0.83,-7.54,s=20.6;-0.65,-5.52,s=22.6;6.41,-5.88,s=43.6"
+13.808,guide_obstacles,0.650,-1.350,34.69,"n=1 car=1.28,0.54"
+14.334,guide_obstacles,6.655,-1.049,39.69,"n=137 car=2.99,-0.59"
+14.854,guide_obstacles,6.840,-1.291,39.89,"n=160 car=4.97,-0.62"
+15.121,collision,6.062,-0.357,38.99,wall
+15.354,guide_obstacles,6.864,-1.531,40.09,"n=128 car=6.15,-0.34"
+15.878,guide_obstacles,6.497,-1.982,40.19,"n=40 car=6.15,-0.34"
+16.125,recover,6.151,-0.345,38.99,collision:wall -> s=38.0
+16.405,guide_obstacles,6.405,-2.020,40.19,"n=64 car=4.20,-1.25"
+16.917,guide_obstacles,6.717,-1.701,40.09,"n=146 car=6.15,-1.55"
+17.427,guide_obstacles,7.007,-4.260,42.19,"n=126 car=6.87,-3.24"
+17.961,guide_obstacles,6.922,-4.619,42.49,"n=127 car=5.23,-2.30"
+18.471,collision,6.102,-0.361,38.99,wall
+18.490,guide_obstacles,6.161,-1.958,39.99,"n=263 car=6.15,-0.35"
+19.017,guide_obstacles,6.713,-2.693,40.79,"n=187 car=6.15,-0.35"
+19.477,recover,6.154,-0.349,38.99,collision:wall (x2 here -> skip ahead) -> s=40.5
+19.533,guide_obstacles,6.804,-3.481,41.49,"n=107 car=5.56,-2.95"
+19.918,collision,5.667,-3.725,41.29,wall
+20.046,guide_obstacles,6.028,-4.617,42.29,"n=55 car=5.66,-3.76"
+20.565,guide_obstacles,6.026,-4.686,42.29,"n=58 car=5.66,-3.76"
+21.085,guide_obstacles,6.333,-5.800,43.49,"n=12 car=5.66,-3.76"
+21.606,guide_obstacles,6.336,-5.836,43.59,"n=7 car=5.66,-3.76"
+22.111,guide_obstacles,6.336,-5.836,43.59,"n=7 car=5.66,-3.76"
+22.486,recover,5.662,-3.760,41.29,collision:wall -> s=40.3
+22.613,guide_obstacles,8.001,-5.390,43.29,"n=85 car=5.47,-2.80"
+23.127,guide_obstacles,8.302,-5.171,43.19,"n=261 car=6.77,-3.34"
+23.631,guide_obstacles,7.694,-6.580,44.29,"n=360 car=8.30,-4.77"
+24.155,guide_obstacles,6.893,-6.785,44.49,"n=215 car=6.60,-4.36"
+24.678,guide_obstacles,7.387,-4.577,42.49,"n=302 car=7.92,-3.18"
+25.178,guide_obstacles,6.937,-5.908,43.69,"n=159 car=7.99,-4.99"
+25.698,guide_obstacles,6.932,-6.089,43.79,"n=198 car=6.52,-3.88"
+26.200,collision,7.584,-1.972,40.69,wall
+26.212,guide_obstacles,7.542,-4.149,42.19,"n=279 car=7.62,-1.94"
+26.746,guide_obstacles,8.198,-3.397,41.79,"n=213 car=7.62,-1.94"
+27.206,recover,7.619,-1.945,40.69,collision:wall (x2 here -> skip ahead) -> s=42.2
+27.264,guide_obstacles,8.816,-5.190,43.19,"n=80 car=6.25,-4.50"
+27.788,guide_obstacles,6.792,-6.858,44.59,"n=12 car=6.72,-5.74"
+28.304,guide_obstacles,4.669,-9.312,47.28,"n=178 car=5.81,-7.51"
+28.497,collision,5.013,-7.476,45.28,wall
+28.818,guide_obstacles,4.384,-9.702,47.78,"n=264 car=4.97,-7.46"
+29.340,guide_obstacles,4.209,-9.801,47.88,"n=176 car=4.97,-7.46"
+30.228,recover,4.972,-7.457,45.28,collision:wall -> s=44.3
+30.362,guide_obstacles,4.413,-10.883,0.10,"n=27 car=6.54,-6.61"
+30.886,guide_obstacles,4.394,-10.685,48.68,"n=48 car=5.57,-7.87"
+31.203,collision,4.234,-8.586,46.58,wall
+31.406,guide_obstacles,3.794,-11.201,0.50,"n=97 car=4.23,-8.59"
+31.931,guide_obstacles,3.473,-11.098,0.40,"n=62 car=4.23,-8.59"
+33.234,recover,4.234,-8.586,46.58,collision:wall (x2 here -> skip ahead) -> s=48.1
+33.306,guide_obstacles,4.379,-9.526,47.58,"n=34 car=6.11,-10.36"
+33.658,collision,6.318,-11.125,0.00,wall
+33.812,guide_obstacles,6.374,-11.562,0.50,"n=34 car=6.34,-11.16"
+34.320,guide_obstacles,6.374,-11.562,0.50,"n=34 car=6.34,-11.16"
+36.254,recover,6.337,-11.160,0.10,collision:wall -> s=48.0
+36.373,guide_obstacles,4.366,-13.345,2.30,"n=83 car=6.13,-10.27"
+36.900,guide_obstacles,4.415,-13.433,2.40,"n=94 car=5.67,-11.83"
+37.421,guide_obstacles,5.918,-15.466,4.40,"n=85 car=5.72,-14.71"
+37.503,collision,6.092,-14.979,4.00,wall
+37.924,guide_obstacles,5.655,-16.924,5.90,"n=130 car=6.09,-14.98"
+38.432,guide_obstacles,5.337,-17.083,6.20,"n=99 car=6.09,-14.98"
+39.275,recover,6.092,-14.979,4.00,collision:wall -> s=3.0
+39.368,guide_obstacles,5.721,-17.237,6.10,"n=38 car=5.84,-14.05"
+39.742,collision,6.217,-14.812,3.80,wall
+39.888,guide_obstacles,6.138,-17.902,6.40,"n=161 car=6.24,-14.84"
+40.389,guide_obstacles,6.079,-17.889,6.50,"n=166 car=6.24,-14.84"
+40.894,guide_obstacles,4.350,-17.450,7.20,"n=12 car=6.24,-14.84"
+42.279,recover,6.239,-14.841,3.80,collision:wall (x2 here -> skip ahead) -> s=5.3
+42.386,guide_obstacles,5.220,-16.520,5.60,"n=37 car=5.68,-16.34"
+42.889,guide_obstacles,4.818,-17.230,6.60,"n=25 car=4.89,-17.30"
+43.411,guide_obstacles,1.834,-15.574,12.10,"n=37 car=3.91,-18.25"
+43.919,guide_obstacles,1.170,-15.234,12.60,"n=25 car=3.37,-19.17"
+44.424,guide_obstacles,2.816,-18.181,9.20,"n=32 car=2.65,-19.80"
+44.942,guide_obstacles,2.411,-15.884,11.60,"n=104 car=1.77,-19.40"
+45.457,guide_obstacles,2.274,-15.242,12.40,"n=190 car=1.73,-18.37"
+45.990,guide_obstacles,2.052,-15.299,12.40,"n=265 car=1.74,-17.19"
+46.188,collision,1.390,-16.826,11.10,wall
+46.501,guide_obstacles,1.704,-15.061,12.70,"n=219 car=1.37,-16.81"
+47.003,guide_obstacles,1.509,-15.410,12.40,"n=138 car=1.37,-16.81"
+47.207,recover,1.368,-16.812,11.10,collision:wall -> s=10.1
+47.508,guide_obstacles,1.699,-14.958,12.80,"n=63 car=1.99,-17.23"
+48.029,guide_obstacles,1.807,-14.803,12.90,"n=87 car=1.46,-15.97"
+48.553,guide_obstacles,1.346,-13.083,14.70,"n=48 car=1.01,-14.31"
+48.666,collision,0.827,-14.039,13.80,wall
+49.067,guide_obstacles,0.731,-12.654,15.20,"n=57 car=0.83,-14.04"
+49.590,guide_obstacles,0.725,-12.215,15.69,"n=20 car=0.83,-14.04"
+50.235,recover,0.827,-14.039,13.80,collision:wall -> s=12.8
+50.320,guide_obstacles,1.693,-12.707,15.00,"n=7 car=1.24,-14.99"
+50.848,guide_obstacles,1.421,-11.821,15.89,"n=235 car=1.81,-13.84"
+51.020,collision,2.246,-13.477,14.30,wall
+51.360,guide_obstacles,1.261,-11.293,16.39,"n=252 car=2.25,-13.48"
+51.877,guide_obstacles,1.610,-11.371,16.29,"n=82 car=2.25,-13.48"
+53.252,recover,2.246,-13.477,14.30,collision:wall (x2 here -> skip ahead) -> s=15.8
+53.346,guide_obstacles,1.956,-12.906,14.80,"n=16 car=0.93,-12.00"
+53.869,guide_obstacles,0.436,-8.959,18.79,"n=44 car=1.22,-10.60"
+54.394,guide_obstacles,-1.798,-7.862,20.49,"n=221 car=-0.14,-9.36"
+54.915,guide_obstacles,-1.490,-8.246,20.09,"n=278 car=0.15,-11.09"
+55.381,collision,1.396,-9.848,17.59,wall
+55.431,guide_obstacles,-1.768,-7.874,20.49,"n=336 car=1.40,-9.85"
+55.964,guide_obstacles,-1.732,-7.899,20.39,"n=306 car=1.40,-9.85"
+56.404,recover,1.396,-9.848,17.59,collision:wall -> s=16.6
+56.466,guide_obstacles,0.221,-10.721,17.29,"n=7 car=0.75,-11.24"
+56.968,guide_obstacles,-1.411,-8.755,19.69,"n=182 car=-0.18,-10.46"
+57.221,collision,-1.193,-10.650,17.89,wall
+57.490,guide_obstacles,-1.708,-7.886,20.39,"n=299 car=-1.26,-10.71"
+57.994,guide_obstacles,-1.853,-7.994,20.39,"n=249 car=-1.26,-10.71"
+59.428,recover,-1.262,-10.706,17.89,collision:wall (x2 here -> skip ahead) -> s=19.4
+59.529,guide_obstacles,-1.700,-10.250,18.49,"n=8 car=-0.32,-8.65"
+60.034,guide_obstacles,-1.845,-6.429,21.59,"n=56 car=-1.35,-7.89"
+60.356,collision,-2.531,-8.138,20.39,wall
+60.543,guide_obstacles,-1.960,-6.534,21.49,"n=92 car=-2.56,-8.17"
+61.050,guide_obstacles,-1.973,-6.534,21.49,"n=92 car=-2.56,-8.17"
+61.556,guide_obstacles,-0.833,-7.767,20.39,"n=6 car=-2.56,-8.17"
+62.061,guide_obstacles,-0.817,-7.717,20.39,"n=3 car=-2.56,-8.17"
+62.452,recover,-2.563,-8.173,20.39,collision:wall -> s=19.4
+62.597,guide_obstacles,-0.817,-7.717,20.39,"n=3 car=-0.33,-8.61"
+63.109,guide_obstacles,-1.892,-6.629,21.39,"n=123 car=-1.35,-8.06"
+63.443,collision,-2.446,-8.186,20.29,wall
+63.611,guide_obstacles,-1.907,-6.567,21.49,"n=188 car=-2.48,-8.18"
+64.118,guide_obstacles,-1.841,-6.483,21.49,"n=153 car=-2.48,-8.18"
+64.628,guide_obstacles,-0.719,-5.542,22.59,"n=13 car=-2.48,-8.18"
+65.139,guide_obstacles,-0.725,-5.600,22.49,"n=8 car=-2.48,-8.18"
+65.476,recover,-2.480,-8.182,20.29,collision:wall (x2 here -> skip ahead) -> s=21.8
+65.663,guide_obstacles,-1.990,-6.934,21.19,"n=25 car=-0.64,-6.23"
+65.689,collision,-0.640,-6.158,21.99,obstacle
+66.190,guide_obstacles,-0.658,-5.581,22.49,"n=13 car=-0.64,-6.16"
+66.717,guide_obstacles,-0.641,-5.614,22.49,"n=11 car=-0.64,-6.16"
+67.249,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.64,-6.16"
+67.763,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.64,-6.16"
+68.294,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.64,-6.16"
+68.500,recover,-0.640,-6.158,21.99,collision:obstacle (x3 here -> skip ahead) -> s=23.5
+68.800,guide_obstacles,-1.335,-4.533,24.19,"n=75 car=-0.06,0.31"
+69.315,guide_obstacles,-0.876,-4.266,23.89,"n=163 car=0.56,1.46"
+69.330,collision,0.579,1.478,34.19,wall
+69.828,guide_obstacles,-0.405,-3.895,23.89,"n=165 car=0.58,1.48"
+70.364,guide_obstacles,-0.285,-3.728,23.89,"n=160 car=0.58,1.48"
+70.891,guide_obstacles,-0.158,-3.852,23.79,"n=156 car=0.58,1.48"
+71.415,guide_obstacles,-0.097,-4.072,23.69,"n=77 car=0.58,1.48"
+71.504,recover,0.579,1.478,34.19,collision:wall -> s=33.2
+71.931,guide_obstacles,1.196,-0.523,35.09,"n=52 car=-0.09,0.28"
+72.441,guide_obstacles,3.572,0.447,36.89,"n=235 car=1.24,0.26"
+72.958,guide_obstacles,4.522,0.250,37.69,"n=318 car=2.79,1.45"
+72.973,collision,2.817,1.477,35.99,wall
+73.464,guide_obstacles,4.382,0.360,37.59,"n=248 car=2.82,1.48"
+73.966,guide_obstacles,3.008,1.239,36.19,"n=38 car=2.82,1.48"
+74.525,recover,2.817,1.477,35.99,collision:wall (x2 here -> skip ahead) -> s=37.5
+74.603,guide_obstacles,3.553,0.093,37.09,"n=35 car=3.52,-0.79"
+75.121,guide_obstacles,4.694,-2.850,39.89,"n=9 car=4.53,-1.54"
+75.471,collision,4.766,-2.775,39.89,wall
+75.646,guide_obstacles,5.483,-3.356,40.79,"n=86 car=4.77,-2.78"
+76.146,guide_obstacles,5.425,-3.314,40.79,"n=88 car=4.77,-2.78"
+77.551,recover,4.766,-2.775,39.89,collision:wall -> s=38.9
+77.667,guide_obstacles,6.714,-4.487,42.29,"n=72 car=4.60,-1.70"
+78.176,guide_obstacles,7.762,-4.018,42.19,"n=221 car=5.76,-2.47"
+78.682,guide_obstacles,7.356,-4.775,42.69,"n=319 car=6.31,-4.52"
+78.687,collision,6.279,-4.545,42.29,wall
+79.209,guide_obstacles,6.600,-5.377,43.09,"n=114 car=6.28,-4.54"
+79.738,guide_obstacles,6.571,-5.932,43.69,"n=71 car=6.28,-4.54"
+80.261,guide_obstacles,6.359,-5.868,43.59,"n=11 car=6.28,-4.54"
+80.577,recover,6.279,-4.545,42.29,collision:wall -> s=41.3
+80.763,guide_obstacles,6.749,-7.364,45.08,"n=85 car=6.00,-3.76"
+81.285,guide_obstacles,6.900,-7.318,44.99,"n=129 car=7.34,-4.91"
+81.817,guide_obstacles,6.198,-7.821,45.58,"n=255 car=6.35,-6.47"
+81.938,collision,5.774,-6.380,44.09,wall
+82.320,guide_obstacles,5.683,-8.161,45.98,"n=221 car=5.77,-6.38"
+82.858,guide_obstacles,5.693,-7.820,45.58,"n=125 car=5.77,-6.38"
+83.373,guide_obstacles,6.210,-5.930,43.59,"n=5 car=5.77,-6.38"
+83.600,recover,5.774,-6.380,44.09,collision:wall (x2 here -> skip ahead) -> s=45.6
+83.877,guide_obstacles,5.342,-9.133,46.98,"n=76 car=6.44,-8.15"
+84.383,guide_obstacles,5.046,-10.858,0.00,"n=83 car=6.08,-10.08"
+84.720,collision,6.270,-11.802,0.70,wall
+84.903,guide_obstacles,4.689,-13.213,2.20,"n=84 car=6.27,-11.80"
+85.413,guide_obstacles,5.203,-13.483,2.50,"n=55 car=6.27,-11.80"
+86.604,recover,6.270,-11.802,0.70,collision:wall -> s=48.6
+86.688,guide_obstacles,3.947,-14.304,3.20,"n=61 car=6.04,-10.85"
+87.191,guide_obstacles,3.883,-13.510,2.50,"n=228 car=5.24,-11.89"
+87.642,collision,3.380,-11.732,15.69,wall
+87.713,guide_obstacles,4.247,-13.907,2.90,"n=388 car=3.38,-11.73"
+89.631,recover,3.380,-11.732,15.69,collision:wall -> s=14.7
+89.716,guide_obstacles,1.319,-10.398,17.19,"n=29 car=1.07,-13.10"
+90.132,collision,0.644,-12.156,15.69,wall
+90.231,guide_obstacles,1.350,-10.999,16.69,"n=68 car=0.64,-12.16"
+90.737,guide_obstacles,1.150,-10.403,17.19,"n=70 car=0.64,-12.16"
+91.273,guide_obstacles,-0.695,-7.614,20.49,"n=11 car=0.64,-12.16"
+91.804,guide_obstacles,-0.725,-7.588,20.49,"n=8 car=0.64,-12.16"
+92.313,guide_obstacles,-0.683,-7.633,20.49,"n=6 car=0.64,-12.16"
+92.651,recover,0.644,-12.156,15.69,collision:wall (x2 here -> skip ahead) -> s=17.2
+92.825,guide_obstacles,0.483,-10.068,17.79,"n=73 car=0.52,-10.55"
+93.150,collision,0.723,-9.638,18.09,wall
+93.335,guide_obstacles,-0.703,-8.372,19.79,"n=127 car=0.72,-9.64"
+93.836,guide_obstacles,-0.944,-8.187,19.99,"n=115 car=0.72,-9.64"
+94.357,guide_obstacles,-1.703,-7.453,20.79,"n=30 car=0.72,-9.64"
+94.872,guide_obstacles,-0.813,-7.663,20.49,"n=8 car=0.72,-9.64"
+95.397,guide_obstacles,-0.813,-7.663,20.49,"n=8 car=0.72,-9.64"
+95.675,recover,0.723,-9.638,18.09,collision:wall -> s=17.1
+95.918,guide_obstacles,-0.593,-8.252,19.89,"n=61 car=0.45,-10.56"
+96.420,guide_obstacles,-1.481,-7.733,20.49,"n=300 car=-1.07,-10.13"
+96.548,collision,-1.512,-10.467,18.19,wall
+96.943,guide_obstacles,-1.648,-7.688,20.59,"n=284 car=-1.51,-10.47"
+97.467,guide_obstacles,-1.984,-8.335,20.09,"n=96 car=-1.51,-10.47"
+98.678,recover,-1.512,-10.467,18.19,collision:wall (x2 here -> skip ahead) -> s=19.7
+98.754,guide_obstacles,-1.990,-10.010,18.79,"n=5 car=-0.42,-8.37"
+99.131,collision,-0.357,-7.639,20.39,wall
+99.256,guide_obstacles,-0.591,-6.986,21.09,"n=59 car=-0.36,-7.64"
+99.772,guide_obstacles,-0.620,-6.833,21.29,"n=81 car=-0.36,-7.64"
+100.294,guide_obstacles,-0.700,-6.358,21.79,"n=24 car=-0.36,-7.64"
+100.812,guide_obstacles,-0.683,-6.311,21.79,"n=18 car=-0.36,-7.64"
+101.321,guide_obstacles,-0.688,-6.300,21.79,"n=16 car=-0.36,-7.64"
+101.700,recover,-0.357,-7.639,20.39,collision:wall -> s=19.4
+101.832,guide_obstacles,-1.681,-5.869,22.09,"n=70 car=-0.33,-8.63"
+102.342,guide_obstacles,-1.671,-6.172,21.79,"n=117 car=-1.18,-7.90"
+102.859,guide_obstacles,-1.701,-6.083,21.89,"n=168 car=-2.64,-6.83"
+102.965,collision,-2.868,-6.539,21.39,wall
+103.384,guide_obstacles,-1.287,-5.692,22.39,"n=130 car=-2.87,-6.54"
+103.910,guide_obstacles,-0.906,-5.534,22.59,"n=64 car=-2.87,-6.54"
+104.441,guide_obstacles,-0.762,-5.562,22.49,"n=8 car=-2.87,-6.54"
+104.706,recover,-2.868,-6.539,21.39,collision:wall (x2 here -> skip ahead) -> s=23.5
+104.948,guide_obstacles,-1.877,-5.096,24.89,"n=99 car=-0.77,-4.43"
+105.463,guide_obstacles,-2.643,-4.025,25.79,"n=122 car=-1.22,-3.29"
+105.541,collision,-1.227,-3.125,24.59,wall
+105.976,guide_obstacles,-2.082,-3.469,25.19,"n=59 car=-1.23,-3.12"
+106.504,guide_obstacles,-1.921,-3.221,25.09,"n=7 car=-1.23,-3.12"
+107.727,recover,-1.227,-3.125,24.59,collision:wall -> s=23.6
+107.868,guide_obstacles,-4.895,-2.720,27.99,"n=20 car=-0.72,-4.53"
+108.385,guide_obstacles,-3.001,-3.140,26.29,"n=49 car=-0.92,-3.79"
+108.893,guide_obstacles,-2.825,-3.197,25.99,"n=73 car=-0.90,-2.85"
+109.207,collision,-0.504,-2.487,24.29,wall
+109.403,guide_obstacles,-2.030,-3.368,25.19,"n=51 car=-0.50,-2.49"
+109.943,guide_obstacles,-1.450,-2.950,24.69,"n=3 car=-0.50,-2.49"
+110.750,recover,-0.504,-2.487,24.29,collision:wall (x2 here -> skip ahead) -> s=25.8
+110.842,guide_obstacles,-0.219,-3.127,24.09,"n=13 car=-2.70,-3.92"
+111.348,guide_obstacles,-4.417,-2.094,28.49,"n=61 car=-3.44,-3.69"
+111.859,guide_obstacles,-3.979,-1.544,29.09,"n=218 car=-4.40,-3.84"
+112.373,guide_obstacles,-3.929,-1.322,29.29,"n=188 car=-5.08,-3.30"
+112.878,guide_obstacles,-2.218,-1.778,30.19,"n=94 car=-4.95,-2.40"
+113.409,guide_obstacles,-1.926,-1.634,30.79,"n=125 car=-4.19,-1.74"
+113.918,guide_obstacles,-1.664,-1.580,31.19,"n=70 car=-3.45,-0.91"
+114.550,collision,-2.600,0.654,31.39,wall
+114.565,guide_obstacles,-2.650,0.850,31.39,"n=1 car=-2.60,0.65"
+115.085,guide_obstacles,-2.650,0.850,31.39,"n=1 car=-2.60,0.65"
+115.554,recover,-2.600,0.654,31.39,collision:wall -> s=30.4
+115.656,guide_obstacles,-0.232,-0.041,33.49,"n=56 car=-3.09,-0.53"
+116.158,guide_obstacles,0.003,-0.512,33.79,"n=109 car=-2.26,0.07"
+116.672,guide_obstacles,0.666,0.007,34.49,"n=133 car=-0.74,0.65"
+117.071,collision,0.234,1.391,33.89,wall
+117.183,guide_obstacles,2.819,0.975,36.09,"n=272 car=0.23,1.39"
+117.686,guide_obstacles,2.864,0.963,36.19,"n=270 car=0.23,1.39"
+118.575,recover,0.234,1.391,33.89,collision:wall -> s=32.9
+118.663,guide_obstacles,2.175,0.221,35.89,"n=51 car=-0.81,0.38"
+119.164,guide_obstacles,1.594,-0.238,35.49,"n=144 car=0.31,-0.26"
+119.415,collision,0.781,-1.107,34.79,wall
+119.691,guide_obstacles,2.314,-0.039,36.09,"n=190 car=0.78,-1.11"
+120.193,guide_obstacles,2.713,-0.124,36.49,"n=92 car=0.78,-1.11"
+121.576,recover,0.781,-1.107,34.79,collision:wall (x2 here -> skip ahead) -> s=36.3
+121.668,guide_obstacles,3.005,-0.524,36.89,"n=69 car=2.49,-0.19"
+122.178,guide_obstacles,3.770,-1.435,38.09,"n=40 car=3.51,-1.00"
+122.511,collision,4.245,-2.296,39.09,wall
+122.682,guide_obstacles,4.890,-3.153,40.29,"n=35 car=4.26,-2.34"
+123.197,guide_obstacles,5.224,-3.628,40.89,"n=23 car=4.26,-2.34"
+124.603,recover,4.257,-2.340,39.19,collision:wall -> s=38.2
+124.711,guide_obstacles,6.739,-3.123,41.19,"n=73 car=4.09,-1.23"
+125.236,guide_obstacles,7.230,-3.032,41.29,"n=287 car=5.53,-1.37"
+125.501,collision,6.826,-1.012,39.69,wall
+125.737,guide_obstacles,7.399,-3.389,41.59,"n=366 car=6.83,-1.01"
+126.240,guide_obstacles,7.249,-3.036,41.29,"n=156 car=6.83,-1.01"
+126.767,guide_obstacles,6.483,-5.890,43.59,"n=15 car=6.83,-1.01"
+127.305,guide_obstacles,6.450,-5.859,43.59,"n=11 car=6.83,-1.01"
+127.625,recover,6.826,-1.012,39.69,collision:wall (x2 here -> skip ahead) -> s=41.2
+127.811,guide_obstacles,6.853,-2.758,40.89,"n=37 car=5.93,-3.69"
+128.027,collision,5.946,-4.181,41.79,wall
+128.341,guide_obstacles,7.737,-6.828,44.49,"n=45 car=5.94,-4.21"
+128.863,guide_obstacles,7.574,-6.719,44.39,"n=51 car=5.94,-4.21"
+129.378,guide_obstacles,6.379,-5.886,43.59,"n=14 car=5.94,-4.21"
+129.879,guide_obstacles,6.336,-5.836,43.59,"n=7 car=5.94,-4.21"
+130.389,guide_obstacles,6.336,-5.836,43.59,"n=7 car=5.94,-4.21"
+130.655,recover,5.941,-4.214,41.79,collision:wall -> s=40.8
+130.916,guide_obstacles,8.463,-5.296,43.29,"n=91 car=5.91,-3.44"
+131.420,guide_obstacles,8.188,-6.240,43.99,"n=335 car=7.61,-3.51"
+131.728,collision,8.131,-2.408,41.09,wall
+131.928,guide_obstacles,8.615,-5.474,43.39,"n=431 car=8.13,-2.41"
+132.451,guide_obstacles,8.800,-4.780,42.89,"n=254 car=8.13,-2.41"
+133.675,recover,8.131,-2.408,41.09,collision:wall (x2 here -> skip ahead) -> s=42.6
+133.759,guide_obstacles,8.650,-2.700,41.49,"n=2 car=6.36,-4.91"
+134.009,collision,6.410,-5.293,42.99,obstacle
+134.281,guide_obstacles,6.400,-5.750,43.49,"n=4 car=6.41,-5.29"
+134.803,guide_obstacles,6.400,-5.750,43.49,"n=4 car=6.41,-5.29"
+135.310,guide_obstacles,6.400,-5.750,43.49,"n=4 car=6.41,-5.29"
+135.821,guide_obstacles,6.400,-5.750,43.49,"n=4 car=6.41,-5.29"
+136.351,guide_obstacles,6.400,-5.750,43.49,"n=4 car=6.41,-5.29"
+136.704,recover,6.410,-5.293,42.99,collision:obstacle (x3 here -> skip ahead) -> s=44.5
+136.868,guide_obstacles,7.929,-7.294,44.99,"n=84 car=6.54,-6.83"
+137.389,guide_obstacles,6.571,-9.580,47.28,"n=155 car=6.88,-8.52"
+137.567,collision,7.136,-9.436,47.08,wall
+137.907,guide_obstacles,6.773,-10.179,47.78,"n=83 car=7.15,-9.49"
+138.414,guide_obstacles,6.871,-9.987,47.58,"n=72 car=7.15,-9.49"
+139.725,recover,7.152,-9.489,47.08,collision:wall -> s=46.1
+139.814,guide_obstacles,4.966,-11.539,0.60,"n=73 car=6.42,-8.38"
+140.325,guide_obstacles,5.750,-10.764,48.58,"n=161 car=6.85,-9.60"
+140.350,collision,6.873,-9.637,47.28,wall
+140.850,guide_obstacles,5.790,-10.909,48.68,"n=135 car=6.92,-9.71"
+141.373,guide_obstacles,7.125,-9.667,47.28,"n=24 car=6.92,-9.71"
+142.755,recover,6.922,-9.714,47.38,collision:wall (x2 here -> skip ahead) -> s=0.0
+142.844,guide_obstacles,4.577,-11.213,0.40,"n=60 car=6.00,-11.06"
+143.354,guide_obstacles,4.413,-13.205,2.20,"n=91 car=5.32,-12.37"
+143.864,guide_obstacles,5.607,-16.410,5.40,"n=134 car=5.00,-14.69"
+144.128,collision,5.972,-14.543,3.50,wall
+144.373,guide_obstacles,6.065,-16.175,5.10,"n=158 car=6.01,-14.53"
+144.886,guide_obstacles,6.153,-15.687,4.60,"n=101 car=6.01,-14.53"
+145.776,recover,6.006,-14.529,3.50,collision:wall -> s=2.5
+145.858,guide_obstacles,5.847,-16.728,5.70,"n=37 car=5.83,-13.53"
+146.367,guide_obstacles,4.690,-16.434,5.80,"n=141 car=5.12,-14.61"
+146.869,guide_obstacles,4.643,-16.401,5.70,"n=217 car=3.73,-13.87"
+147.386,guide_obstacles,4.718,-15.758,4.90,"n=228 car=5.29,-13.25"
+147.890,guide_obstacles,4.593,-16.496,5.90,"n=167 car=6.22,-15.15"
+148.398,guide_obstacles,4.840,-18.301,7.40,"n=172 car=6.44,-17.00"
+148.914,guide_obstacles,5.051,-19.961,7.70,"n=89 car=6.10,-18.28"
+149.441,guide_obstacles,2.866,-17.945,9.30,"n=58 car=5.01,-18.58"
+149.959,guide_obstacles,1.867,-17.999,10.00,"n=137 car=3.97,-19.02"
+150.472,guide_obstacles,1.411,-17.549,10.50,"n=109 car=2.99,-19.24"
+150.986,guide_obstacles,2.595,-16.002,11.40,"n=80 car=2.22,-18.63"
+151.494,guide_obstacles,2.440,-15.733,11.80,"n=126 car=2.15,-17.57"
+152.004,guide_obstacles,1.638,-14.876,12.90,"n=190 car=1.68,-16.42"
+152.509,guide_obstacles,1.468,-12.880,14.90,"n=186 car=1.29,-15.10"
+152.967,collision,2.216,-13.781,14.00,wall
+153.031,guide_obstacles,1.573,-11.261,16.39,"n=336 car=2.27,-13.72"
+153.534,guide_obstacles,1.552,-11.225,16.39,"n=305 car=2.27,-13.72"
+153.976,recover,2.270,-13.721,14.00,collision:wall -> s=13.0
+154.054,guide_obstacles,2.105,-13.036,14.70,"n=22 car=1.22,-14.79"
+154.380,collision,0.901,-14.229,13.60,wall
+154.558,guide_obstacles,1.292,-13.056,14.70,"n=71 car=0.88,-14.21"
+155.058,guide_obstacles,1.274,-13.064,14.70,"n=70 car=0.88,-14.21"
+156.977,recover,0.878,-14.206,13.60,collision:wall (x2 here -> skip ahead) -> s=15.1
+157.057,guide_obstacles,1.409,-12.250,15.49,"n=49 car=1.03,-12.70"
+157.558,guide_obstacles,1.167,-10.428,17.19,"n=196 car=1.49,-11.43"
+158.081,guide_obstacles,-0.921,-8.783,19.49,"n=316 car=0.62,-9.57"
+158.594,guide_obstacles,-1.265,-8.249,20.09,"n=389 car=-1.50,-10.22"
+159.109,guide_obstacles,-1.298,-7.304,20.89,"n=276 car=-1.40,-8.44"
+159.635,guide_obstacles,-1.166,-7.401,20.79,"n=232 car=-0.67,-9.74"
+160.027,collision,-1.852,-10.096,18.69,wall
+160.166,guide_obstacles,-0.917,-7.408,20.69,"n=124 car=-1.85,-10.10"
+160.681,guide_obstacles,-0.851,-6.940,21.19,"n=81 car=-1.85,-10.10"
+161.050,recover,-1.852,-10.096,18.69,collision:wall -> s=17.7
+161.204,guide_obstacles,-1.040,-8.244,19.99,"n=63 car=0.34,-10.13"
+161.584,collision,0.285,-9.170,18.69,wall
+161.713,guide_obstacles,-0.673,-8.168,19.99,"n=128 car=0.28,-9.17"
+162.231,guide_obstacles,-0.633,-7.987,20.09,"n=125 car=0.28,-9.17"
+162.733,guide_obstacles,-0.761,-6.772,21.29,"n=27 car=0.28,-9.17"
+163.255,guide_obstacles,-0.750,-6.821,21.29,"n=17 car=0.28,-9.17"
+163.770,guide_obstacles,-0.750,-6.821,21.29,"n=17 car=0.28,-9.17"
+164.075,recover,0.285,-9.170,18.69,collision:wall (x2 here -> skip ahead) -> s=21.4
+164.279,guide_obstacles,-0.769,-5.794,22.29,"n=16 car=-0.70,-6.52"
+164.770,collision,-1.341,-5.281,22.89,wall
+164.796,guide_obstacles,-0.842,-4.804,23.39,"n=72 car=-1.34,-5.28"
+165.304,guide_obstacles,-0.752,-4.590,23.59,"n=60 car=-1.34,-5.28"
+165.833,guide_obstacles,-0.710,-5.330,22.79,"n=5 car=-1.34,-5.28"
+166.354,guide_obstacles,-0.750,-5.400,22.69,"n=2 car=-1.34,-5.28"
+166.882,guide_obstacles,-0.750,-5.400,22.69,"n=2 car=-1.34,-5.28"
+167.105,recover,-1.341,-5.281,22.89,collision:wall -> s=21.9
+167.250,collision,-0.624,-6.165,21.99,obstacle
+167.387,guide_obstacles,-0.881,-5.131,22.99,"n=26 car=-0.62,-6.16"
+167.913,guide_obstacles,-0.881,-5.131,22.99,"n=26 car=-0.62,-6.16"
+168.431,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.62,-6.16"
+168.953,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.62,-6.16"
+169.456,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.62,-6.16"
+169.957,guide_obstacles,-0.630,-5.620,22.49,"n=10 car=-0.62,-6.16"
+170.125,recover,-0.623,-6.156,21.99,collision:obstacle (x2 here -> skip ahead) -> s=23.5
+170.482,guide_obstacles,-2.429,-3.717,25.59,"n=91 car=-0.73,-4.24"
+171.009,guide_obstacles,-3.204,-3.580,26.39,"n=80 car=-1.23,-3.48"
+171.529,guide_obstacles,-4.543,-4.387,26.99,"n=60 car=-2.03,-3.43"
+172.032,guide_obstacles,-4.543,-4.387,26.99,"n=60 car=-2.96,-3.87"
+173.128,guide_obstacles,-1.750,-1.900,30.79,"n=2 car=-4.52,-3.07"
+173.629,guide_obstacles,-1.288,-1.738,31.69,"n=8 car=-4.35,-2.16"
+174.144,guide_obstacles,-1.060,-1.660,32.09,"n=10 car=-3.94,-1.20"
+174.659,guide_obstacles,0.525,-1.225,34.49,"n=4 car=-3.03,-0.38"
+176.744,guide_obstacles,6.550,-5.350,43.09,"n=3 car=4.36,-1.10"
+178.579,collision,8.069,-8.392,45.88,wall
+179.600,recover,8.069,-8.392,45.88,collision:wall -> s=44.9
+182.086,collision,4.246,-16.607,6.30,wall
+183.103,recover,4.227,-16.647,6.30,collision:wall -> s=5.3
+184.347,collision,4.366,-20.347,8.00,wall
+186.126,recover,4.349,-20.388,8.10,collision:wall (x2 here -> skip ahead) -> s=9.6
+186.776,collision,1.363,-16.734,11.20,wall
+189.153,recover,1.363,-16.734,11.20,collision:wall -> s=10.2
+189.757,collision,1.266,-16.181,11.70,wall

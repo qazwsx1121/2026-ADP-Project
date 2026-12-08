@@ -1,0 +1,129 @@
+{
+  "started_at": "2026-12-08T09:22:09",
+  "map": "berlin",
+  "waypoints_file": "/home/misys/forza_ws/race_stack/install/stack_master/../../stack_master/maps/berlin/global_waypoints.json",
+  "seed": 7000,
+  "laps_completed": 7,
+  "best_lap": 14.226,
+  "laps": [
+    {
+      "lap": 1,
+      "time": 14.226,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 2,
+      "time": 14.228,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 3,
+      "time": 16.039,
+      "obstacle": 1,
+      "wall": 1,
+      "total": 2,
+      "partial": false
+    },
+    {
+      "lap": 4,
+      "time": 14.979,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 5,
+      "time": 15.183,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 6,
+      "time": 14.458,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 7,
+      "time": 15.747,
+      "obstacle": 0,
+      "wall": 1,
+      "total": 1,
+      "partial": false
+    }
+  ],
+  "total_time": 104.86,
+  "collisions": {
+    "obstacle": 1,
+    "wall": 4,
+    "total": 5
+  },
+  "collision_events": [
+    {
+      "t": 37.248,
+      "lap": 2,
+      "kind": "obstacle",
+      "x": -2.375,
+      "y": -3.633
+    },
+    {
+      "t": 42.706,
+      "lap": 2,
+      "kind": "wall",
+      "x": -0.267,
+      "y": -2.437
+    },
+    {
+      "t": 123.824,
+      "lap": 6,
+      "kind": "wall",
+      "x": 7.145,
+      "y": -9.588
+    },
+    {
+      "t": 126.964,
+      "lap": 7,
+      "kind": "wall",
+      "x": 4.114,
+      "y": -16.311
+    },
+    {
+      "t": 129.254,
+      "lap": 7,
+      "kind": "wall",
+      "x": 4.629,
+      "y": -20.297
+    }
+  ],
+  "teleports": [
+    {
+      "t": 38.279,
+      "lap": 2,
+      "x": -0.874,
+      "y": -4.301
+    },
+    {
+      "t": 43.733,
+      "lap": 2,
+      "x": -3.707,
+      "y": -3.595
+    },
+    {
+      "t": 127.986,
+      "lap": 7,
+      "x": 5.753,
+      "y": -16.014
+    }
+  ]
+}

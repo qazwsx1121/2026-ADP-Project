@@ -1,0 +1,118 @@
+{
+  "started_at": "2026-12-08T09:08:53",
+  "map": "berlin",
+  "waypoints_file": "/home/misys/forza_ws/race_stack/install/stack_master/../../stack_master/maps/berlin/global_waypoints.json",
+  "seed": 7000,
+  "laps_completed": 8,
+  "best_lap": 13.976,
+  "laps": [
+    {
+      "lap": 1,
+      "time": 15.527,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 2,
+      "time": 13.976,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 3,
+      "time": 16.111,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 4,
+      "time": 16.088,
+      "obstacle": 1,
+      "wall": 0,
+      "total": 1,
+      "partial": false
+    },
+    {
+      "lap": 5,
+      "time": 15.726,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 6,
+      "time": 14.516,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 7,
+      "time": 14.718,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    },
+    {
+      "lap": 8,
+      "time": 14.426,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false
+    }
+  ],
+  "total_time": 121.088,
+  "collisions": {
+    "obstacle": 2,
+    "wall": 2,
+    "total": 4
+  },
+  "collision_events": [
+    {
+      "t": 51.952,
+      "lap": 3,
+      "kind": "obstacle",
+      "x": -1.012,
+      "y": -5.007
+    },
+    {
+      "t": 126.791,
+      "lap": 8,
+      "kind": "wall",
+      "x": -0.147,
+      "y": -11.045
+    },
+    {
+      "t": 127.992,
+      "lap": 8,
+      "kind": "obstacle",
+      "x": 1.036,
+      "y": -12.825
+    },
+    {
+      "t": 131.276,
+      "lap": 8,
+      "kind": "wall",
+      "x": 0.7,
+      "y": -13.082
+    }
+  ],
+  "teleports": [
+    {
+      "t": 127.841,
+      "lap": 8,
+      "x": 1.055,
+      "y": -12.922
+    }
+  ]
+}

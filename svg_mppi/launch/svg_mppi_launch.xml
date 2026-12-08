@@ -4,9 +4,18 @@
     <arg name="mpc_mode" default="svg_mppi"/>
     <!-- [12/06] default = svg_mppi_light.yaml (the configuration all experiments validate); svg_mppi.yaml = official sample count -->
     <arg name="params" default="$(find-pkg-share svg_mppi)/config/svg_mppi_light.yaml"/>
+    <!-- [1208_v2] rl:=true starts the fixed-policy node rl_agent (the params file must have rl.enable: true).
+         rl_mode: sac (rl_policy:=<actor.npz>) | rule | const -->
+    <arg name="rl" default="false"/>
+    <arg name="rl_mode" default="sac"/>
+    <arg name="rl_policy" default=""/>
     <node pkg="svg_mppi" exec="svg_mppi_node" name="svg_mppi" output="screen">
         <param from="$(var params)"/>
         <param name="mpc_mode" value="$(var mpc_mode)"/>
         <param name="drive_publish_enabled" value="true"/>
+    </node>
+    <node pkg="svg_mppi" exec="rl_agent_node.py" name="rl_agent" output="screen" if="$(var rl)">
+        <param name="mode" value="$(var rl_mode)"/>
+        <param name="policy" value="$(var rl_policy)"/>
     </node>
 </launch>
