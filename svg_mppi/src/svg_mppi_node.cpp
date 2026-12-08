@@ -156,6 +156,11 @@ struct GuideCfg {
   // With obs_euclid > 0 the clearance is the map distance from the node to the obstacle point extended by obs_depth
   // along the raceline (the unseen back side); the same obs_clear_d / soft_margin apply.
   double obs_euclid = 0.0;  // 0 = off (Frenet clearance)
+  // [12/08 C9] the PF pose error grows with speed (0.10 m below 2 m/s, 0.26 m above 4 m/s), so walls seen at speed
+  // land beyond static_margin and become "obstacles" (9-16 % of guide-on time had no real obstacle within 5 m).
+  // static wall margin += static_margin_v * |v|. Obstacles are placed >= 0.15 m from the track bounds, so their far
+  // faces stay visible.
+  double static_margin_v = 0.0;  // [m per m/s] 0 = off
 };
 
 struct ObsPt {
@@ -350,7 +355,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.tight_obs_kappa", &GuideCfg::tight_obs_kappa}, {"guide.tight_obs_dist", &GuideCfg::tight_obs_dist},
                 {"guide.tight_obs_scale", &GuideCfg::tight_obs_scale}, {"guide.tight_obs_hold", &GuideCfg::tight_obs_hold},
                 {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
-                {"guide.obs_euclid", &GuideCfg::obs_euclid}};
+                {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -811,7 +816,8 @@ class SVGMPPINode : public rclcpp::Node {
       if (!std::isfinite(r) || r < scan.range_min || r >= scan.range_max || r > c.max_range) continue;
       const double a = wyaw + scan.angle_min + static_cast<double>(i) * scan.angle_increment;
       const double px = wx0 + r * std::cos(a), py = wy0 + r * std::sin(a);
-      if (sm->at(px, py) <= c.static_margin + 0.04 * r) continue;  // margin grows with range (pose/angle error)
+      if (sm->at(px, py) <= c.static_margin + 0.04 * r + c.static_margin_v * std::abs(robot.vel))
+        continue;  // margin grows with range (pose/angle error) and speed ([12/08 C9] pose error)
       const long ix = static_cast<long>(std::floor(px / kCell)), iy = static_cast<long>(std::floor(py / kCell));
       auto& cell = obs_mem_[key_of(ix, iy)];
       if (cell.scan_id != scan_id_) {  // count each cell once per scan
