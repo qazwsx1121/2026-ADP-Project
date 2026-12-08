@@ -1,0 +1,14 @@
+--- drive.py
++++ drive.py
+@@ -388 +388 @@
+-            corner_speed_sq = 2.5 / np.maximum(curvature, 1e-3)
++            corner_speed_sq = 4.0 / np.maximum(curvature, 1e-3)
+@@ -399 +399 @@
+-            speed += float(np.clip(cruise - speed, -braking * DT, 1.5 * DT))
++            speed += float(np.clip(cruise - speed, -braking * DT, 2.0 * DT))
+@@ -435 +435 @@
+-        for limit in (1.55, 1.45, 1.25, 1.05, .80):
++        for limit in (1.65, 1.55, 1.45, 1.25, 1.05, .80):
+@@ -441 +441 @@
+-            if accepted:
++            if accepted and (limit <= 1.55 or smallest >= .27):

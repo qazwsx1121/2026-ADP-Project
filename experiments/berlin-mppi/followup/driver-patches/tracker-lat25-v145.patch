@@ -1,0 +1,14 @@
+--- drive.py
++++ drive.py
+@@ -435 +435 @@
+-        for limit in (1.55, 1.45, 1.25, 1.05, .80):
++        for limit in (1.45, 1.25, 1.05, .80):
+@@ -472,8 +471,0 @@
+-                if self.checked_corridor_active and reachable and corridor is not None:
+-                    corridor_margin = float(corridor[1].min())
+-                    path_margin = float(self.footprint_clearance(*path[:, :3].T).min())
+-                    if corridor_margin >= .32 and path_margin >= .30 and path[:, 3].max() > 1.55:
+-                        # Resume the normal speed profile once both forward sweeps open.
+-                        # PP still applies its execution-arc and stopping-distance checks.
+-                        self.checked_corridor_active = False
+-                        print("TRACKER_RELEASE", time.monotonic(), corridor_margin, path_margin)

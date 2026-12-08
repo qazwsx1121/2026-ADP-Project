@@ -1,0 +1,5 @@
+--- drive.py
++++ drive.py
+@@ -388 +388 @@
+-            corner_speed_sq = 2.5 / np.maximum(curvature, 1e-3)
++            corner_speed_sq = 2.9 / np.maximum(curvature, 1e-3)
