@@ -213,6 +213,8 @@ class SVGMPPINode : public rclcpp::Node {
     SP(double, "common.q_terminal_dist", 1.0, common.q_terminal_dist);
     SP(double, "common.q_terminal_angle", 0.01, common.q_terminal_angle);
     SP(double, "common.q_steer_rate", 0.0, common.q_steer_rate);  // [12/05] added to the official cost (0 = official)
+    // [12/08] collision check points along the predicted heading (empty = official: one point at base_link)
+    SP(std::vector<double>, "common.collision_offsets", std::vector<double>{}, common.collision_offsets);
 
     SP(int, "forward_mppi.sample_batch_num", 10000, forward_mppi.sample_batch_num);
     SP(double, "forward_mppi.lambda", 3.0, forward_mppi.lambda);
@@ -395,6 +397,11 @@ class SVGMPPINode : public rclcpp::Node {
                 1.0 / control_sampling_time_, thread_num_.load(), drive_publish_enabled_.load() ? "true" : "false",
                 guide_cfg_.enable ? "on" : "off", cm_inflation_circle_ ? "circle r=" : "rigid",
                 cm_inflation_circle_ ? std::to_string(cm_circle_radius_).substr(0, 4).c_str() : "");
+    {  // [12/08] which points the solver checks against the obstacle map
+      std::string offs;
+      for (double o : params_.common.collision_offsets) offs += (offs.empty() ? "" : ",") + std::to_string(o).substr(0, 5);
+      RCLCPP_INFO(get_logger(), "collision check points ahead of base_link: [%s]", offs.empty() ? "0 (official)" : offs.c_str());
+    }
   }
 
  private:

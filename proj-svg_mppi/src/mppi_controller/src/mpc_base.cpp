@@ -23,7 +23,8 @@ namespace cpu {
           collision_weight_(params.collision_weight),
           q_terminal_dist_(params.q_terminal_dist),
           q_terminal_angle_(params.q_terminal_angle),
-          q_steer_rate_(params.q_steer_rate)
+          q_steer_rate_(params.q_steer_rate),
+          collision_offsets_(params.collision_offsets)
     // q_terminal_speed_(params.q_terminal_speed),
     {
         // set parameters
@@ -336,27 +337,36 @@ namespace cpu {
 
             // collision cost
             // check inside of gridmap
-            double collision_cost = 10.0;
-            if (obstacle_map.isInside(grid_map::Position(local_state(STATE_SPACE::x), local_state(STATE_SPACE::y)))) {
-                collision_cost =
-                    obstacle_map.atPosition(obstacle_layer_name_, grid_map::Position(local_state(STATE_SPACE::x), local_state(STATE_SPACE::y)));
-            }
+            const double collision_cost = collision_lookup(obstacle_map, local_state, 10.0);  // [team 8, 12/08]
 
             sum_collision_cost += collision_cost * collision_weight_;
         }
 
         // terminal cost
         const State terminal_local_state = local_state_seq.row(prediction_step_size_ - 1);
-        double collision_cost = 10.0;
-        if (obstacle_map.isInside(grid_map::Position(terminal_local_state(STATE_SPACE::x), terminal_local_state(STATE_SPACE::y)))) {
-            collision_cost = obstacle_map.atPosition(obstacle_layer_name_,
-                                                     grid_map::Position(terminal_local_state(STATE_SPACE::x), terminal_local_state(STATE_SPACE::y)));
-        }
+        const double collision_cost = collision_lookup(obstacle_map, terminal_local_state, 10.0);  // [team 8, 12/08]
 
         sum_collision_cost += collision_cost * collision_weight_;
 
         // [team 8, 2026-12-05] steering-rate cost (see the other state_cost)
         return std::make_pair(sum_collision_cost + steer_rate_cost(local_state_seq), sum_collision_cost);
+    }
+
+    // [team 8, 2026-12-08] obstacle-map value at the state origin (original), or the max over points placed
+    // collision_offsets_ metres ahead along the state yaw. Outside the map -> outside_value (as in the original).
+    double MPCBase::collision_lookup(const grid_map::GridMap& map, const State& state, const double outside_value) const {
+        const double x = state(STATE_SPACE::x), y = state(STATE_SPACE::y);
+        if (collision_offsets_.empty()) {
+            const grid_map::Position p(x, y);
+            return map.isInside(p) ? map.atPosition(obstacle_layer_name_, p) : outside_value;
+        }
+        const double c = std::cos(state(STATE_SPACE::yaw)), s = std::sin(state(STATE_SPACE::yaw));
+        double cost = 0.0;
+        for (const double o : collision_offsets_) {
+            const grid_map::Position p(x + o * c, y + o * s);
+            cost = std::max(cost, map.isInside(p) ? static_cast<double>(map.atPosition(obstacle_layer_name_, p)) : outside_value);
+        }
+        return cost;
     }
 
     // [team 8, 2026-12-05] sum of q_steer_rate * (d steer / dt)^2 over the predicted steer state (0 when q_steer_rate = 0)
@@ -402,11 +412,7 @@ namespace cpu {
 
             // collision cost
             // check inside of gridmap
-            double collision_cost = 100.0;
-            if (local_obstacle_map.isInside(grid_map::Position(local_state(STATE_SPACE::x), local_state(STATE_SPACE::y)))) {
-                collision_cost =
-                    local_obstacle_map.atPosition(obstacle_layer_name_, grid_map::Position(local_state(STATE_SPACE::x), local_state(STATE_SPACE::y)));
-            }
+            const double collision_cost = collision_lookup(local_obstacle_map, local_state, 100.0);  // [team 8, 12/08]
 
             sum_collision_cost += collision_cost * collision_weight_;
         }
@@ -433,11 +439,7 @@ namespace cpu {
         // starting from the current steer. Smooths the command without a filter after the optimizer.
         sum_ref_cost += steer_rate_cost(global_state_seq);
 
-        double collision_cost = 10.0;
-        if (local_obstacle_map.isInside(grid_map::Position(local_terminal_state(STATE_SPACE::x), local_terminal_state(STATE_SPACE::y)))) {
-            collision_cost = local_obstacle_map.atPosition(
-                obstacle_layer_name_, grid_map::Position(local_terminal_state(STATE_SPACE::x), local_terminal_state(STATE_SPACE::y)));
-        }
+        const double collision_cost = collision_lookup(local_obstacle_map, local_terminal_state, 10.0);  // [team 8, 12/08]
 
         sum_collision_cost += collision_cost * collision_weight_;
 

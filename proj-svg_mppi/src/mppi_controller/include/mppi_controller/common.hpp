@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 
 #include <string>
 
@@ -45,6 +46,10 @@ struct Params {
         double q_terminal_speed;
         // [team 8, 2026-12-05] steering-rate cost weight on the predicted steer state (0 = original behaviour)
         double q_steer_rate = 0.0;
+        // [team 8, 2026-12-08] collision check points along the predicted heading [m from the state origin].
+        // Empty = original single-point check at the state origin (base_link). The simulator judges collisions with a box
+        // around the lidar (+0.105..+0.435 m ahead of base_link), which a single point at base_link does not cover.
+        std::vector<double> collision_offsets;
     };
     Common common;
 
