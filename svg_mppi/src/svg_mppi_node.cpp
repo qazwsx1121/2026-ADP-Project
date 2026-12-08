@@ -175,6 +175,15 @@ struct GuideCfg {
   // wider than it was, and the guide sent the car into a 0.45 m gap. With obs_ray > 0 the point is extended away
   // from the car along the line of sight instead: the hidden part of a box always lies behind its seen face.
   double obs_ray = 0.0;  // 0 = off (raceline direction)
+  // [12/09 C21] hard clearance. obs_clear_d / wall_clear only add a cost (1e4 / 1e3 per m) when a node is too close, so
+  // when every alternative was also expensive (sharp crossing, side switch) the DP still sent the car into gaps the
+  // car (0.31 m wide, 0.5 m long, min radius 0.73 m) cannot pass: 0.4-0.5 m between an obstacle and a wall
+  // (C14 s7, C17 s2026, V18 s999, V20 s63). Below obs_hard_d (node <-> obstacle point) or wall_hard_d (node <-> wall)
+  // a node costs w_hard * (0.1 + violation) per m, far above any other term, so such a gap is taken only if nothing
+  // else exists. 0 = off.
+  double obs_hard_d = 0.0;   // [m]
+  double wall_hard_d = 0.0;  // [m]
+  double w_hard = 1e5;
 };
 
 struct ObsPt {
@@ -374,7 +383,9 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
                 {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v},
                 {"guide.rejoin_d", &GuideCfg::rejoin_d},         {"guide.rejoin_psi", &GuideCfg::rejoin_psi},
-                {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}, {"guide.obs_ray", &GuideCfg::obs_ray}};
+                {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}, {"guide.obs_ray", &GuideCfg::obs_ray},
+                {"guide.obs_hard_d", &GuideCfg::obs_hard_d},     {"guide.wall_hard_d", &GuideCfg::wall_hard_d},
+                {"guide.w_hard", &GuideCfg::w_hard}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -1005,6 +1016,7 @@ class SVGMPPINode : public rclcpp::Node {
       const double wd = sm->at(x, y);
       if (wd < 0.05) return INF;                                  // inside a wall
       if (wd < c.wall_clear) soft += 1e3 * (c.wall_clear - wd);  // too close to a wall
+      if (wd < c.wall_hard_d) soft += c.w_hard * (0.1 + c.wall_hard_d - wd);  // [12/09 C21]
       for (int q : st_obs[k]) {
         const auto& o = obs[q];
         double ad = std::abs(d - o.d);
@@ -1013,6 +1025,7 @@ class SVGMPPINode : public rclcpp::Node {
           ad = std::hypot(x - (o.x + u * o.tx), y - (o.y + u * o.ty));
         }
         if (ad < c.obs_clear_d) soft += 1e4 * (c.obs_clear_d - ad);
+        if (ad < c.obs_hard_d) soft += c.w_hard * (0.1 + c.obs_hard_d - ad);  // [12/09 C21]
         else if (ad < c.obs_clear_d + c.soft_margin) soft += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
         if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q]) soft += c.w_side;  // keep the side chosen before
       }
