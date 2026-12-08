@@ -161,6 +161,14 @@ struct GuideCfg {
   // static wall margin += static_margin_v * |v|. Obstacles are placed >= 0.15 m from the track bounds, so their far
   // faces stay visible.
   double static_margin_v = 0.0;  // [m per m/s] 0 = off
+  // [12/09 C16] the guide used to stop as soon as no obstacle was left in its window, wherever the car was: the
+  // reference jumped back to the raceline, MPPI swung across it at speed (seed 42: -0.6 m -> +0.6 m at 5.4 m/s, then
+  // into the wall at the next apex) or the car was left outside a hairpin it could no longer make. With rejoin_d > 0
+  // the guide keeps planning (no obstacles: walls, bounds and, with kappa_max, a drivable return from the car's
+  // offset and heading) until |d| <= rejoin_d and |heading error| <= rejoin_psi, for at most rejoin_max_s.
+  double rejoin_d = 0.0;      // [m] 0 = off
+  double rejoin_psi = 0.15;   // [rad]
+  double rejoin_max_s = 3.0;  // [s] after the last obstacle seen
 };
 
 struct ObsPt {
@@ -357,7 +365,9 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.tight_obs_kappa", &GuideCfg::tight_obs_kappa}, {"guide.tight_obs_dist", &GuideCfg::tight_obs_dist},
                 {"guide.tight_obs_scale", &GuideCfg::tight_obs_scale}, {"guide.tight_obs_hold", &GuideCfg::tight_obs_hold},
                 {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
-                {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v}};
+                {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v},
+                {"guide.rejoin_d", &GuideCfg::rejoin_d},         {"guide.rejoin_psi", &GuideCfg::rejoin_psi},
+                {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -914,10 +924,19 @@ class SVGMPPINode : public rclcpp::Node {
                            c.curv_keep_obs);
     }
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 10000, "guide: scan is %.1f ms newer than the last odom", scan_pose_dt_ * 1e3);
+    if (!obs.empty()) guide_last_obs_t_ = tnow;
     if (obs.empty()) {
-      prev_guide_.clear();
-      publish_f32(pub_guide_offset_, 0.0);
-      return false;
+      // [12/09 C16] keep guiding the return to the raceline
+      const double dpsi_car = wrap(robot.yaw - path[ir].psi);
+      const bool rejoin = c.rejoin_d > 0.0 && !prev_guide_.empty() && tnow - guide_last_obs_t_ < c.rejoin_max_s &&
+                          (std::abs(d_car) > c.rejoin_d || std::abs(dpsi_car) > c.rejoin_psi);
+      if (!rejoin) {
+        prev_guide_.clear();
+        publish_f32(pub_guide_offset_, 0.0);
+        return false;
+      }
+      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: no obstacle ahead, rejoining the raceline from d=%+.2f m, heading %+.2f rad",
+                           d_car, dpsi_car);
     }
 
     // --- 3. DP over stations k (ds) x lateral offsets j (dd) ---
@@ -1886,6 +1905,7 @@ class SVGMPPINode : public rclcpp::Node {
   std::vector<std::pair<double, double>> prev_guide_;       // (abs s, offset), sdf thread only
   double prev_guide_track_len_ = 0.0, track_len_ = 0.0, track_len_snapshot_ = 0.0;
   int guide_idx_ = -1;
+  double guide_last_obs_t_ = -1e9;  // [12/09 C16] sdf thread only
   double guide_ms_max_ = 0.0;      // [12/08 C3b] sdf thread only
   double tight_obs_until_ = -1.0;  // [12/08 C5] steady time until which the slow zone is active, sdf thread only
 
