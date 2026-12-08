@@ -120,8 +120,8 @@ def main():
             ys = [fnum(get(c, g, k)) for g in groups]
             bars = panel.bar(xs, [y if y is not None else 0 for y in ys], wbar, color=col[c], edgecolor="white", linewidth=1.0, label=c)
             if lab_vals:
-                for b, y in zip(bars, ys):
-                    if y is not None:
+                for b, y, g in zip(bars, ys, groups):
+                    if y is not None and (len(cfgs) <= 4 or g == "all"):  # many configs: label only the overall group
                         panel.text(b.get_x() + b.get_width() / 2, y + 0.15, f"{y:.1f}", ha="center", va="bottom", fontsize=7, color=INK2)
         panel.set_xticks(range(len(groups)), [f"obs {g}" for g in groups])
         panel.set_title(label, fontsize=9, color=INK, loc="left")
