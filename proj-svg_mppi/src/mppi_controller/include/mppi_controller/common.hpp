@@ -50,6 +50,11 @@ struct Params {
         // Empty = original single-point check at the state origin (base_link). The simulator judges collisions with a box
         // around the lidar (+0.105..+0.435 m ahead of base_link), which a single point at base_link does not cover.
         std::vector<double> collision_offsets;
+        // [team 8, 2026-12-09] understeer gradient K [rad/(m/s^2)] for the kinematic bicycle model: the steering is
+        // scaled by L / (L + K v^2) (steady-state single-track model with linear tyres). 0 = original kinematic model.
+        // The simulator (single-track, linear tyres) turned 0.94 / 0.91 / 0.83 / 0.78 x the kinematic curvature at
+        // 2 / 3 / 4 / 5 m/s; its parameters give K = m / L (lr / Cf - lf / Cr) = 0.0028.
+        double understeer_gradient = 0.0;
     };
     Common common;
 

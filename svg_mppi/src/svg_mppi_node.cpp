@@ -270,6 +270,7 @@ class SVGMPPINode : public rclcpp::Node {
     SP(double, "common.q_steer_rate", 0.0, common.q_steer_rate);  // [12/05] added to the official cost (0 = official)
     // [12/08] collision check points along the predicted heading (empty = official: one point at base_link)
     SP(std::vector<double>, "common.collision_offsets", std::vector<double>{}, common.collision_offsets);
+    SP(double, "common.understeer_gradient", 0.0, common.understeer_gradient);  // [12/09 C20] 0 = kinematic model
 
     SP(int, "forward_mppi.sample_batch_num", 10000, forward_mppi.sample_batch_num);
     SP(double, "forward_mppi.lambda", 3.0, forward_mppi.lambda);

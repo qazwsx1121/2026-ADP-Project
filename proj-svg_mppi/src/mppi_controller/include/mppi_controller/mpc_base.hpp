@@ -110,6 +110,12 @@ namespace cpu {
         const double q_terminal_angle_;
         const double q_steer_rate_;  // [team 8, 2026-12-05] steering-rate cost weight (0 = off)
         const std::vector<double> collision_offsets_;  // [team 8, 2026-12-08] (empty = original single point)
+        const double understeer_gradient_;  // [team 8, 2026-12-09] (0 = original kinematic model)
+        // [team 8, 2026-12-09] tan(steer) scaled for understeer at speed v
+        double tan_steer_eff(const double steer, const double vel) const {
+            const double L = lf_ + lr_;
+            return std::tan(steer) * (understeer_gradient_ > 0.0 ? L / (L + understeer_gradient_ * vel * vel) : 1.0);
+        }
         // const double q_terminal_speed_;
 
         // == Inner-variables ==

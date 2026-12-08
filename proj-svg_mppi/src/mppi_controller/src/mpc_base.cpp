@@ -24,7 +24,8 @@ namespace cpu {
           q_terminal_dist_(params.q_terminal_dist),
           q_terminal_angle_(params.q_terminal_angle),
           q_steer_rate_(params.q_steer_rate),
-          collision_offsets_(params.collision_offsets)
+          collision_offsets_(params.collision_offsets),
+          understeer_gradient_(params.understeer_gradient)
     // q_terminal_speed_(params.q_terminal_speed),
     {
         // set parameters
@@ -194,7 +195,7 @@ namespace cpu {
             const double steer = state_seq(i, STATE_SPACE::steer);
 
             // Kinematic Bicycle Model
-            const double beta = atan(lf_ / (lf_ + lr_) * tan(steer_angle));
+            const double beta = atan(lf_ / (lf_ + lr_) * tan_steer_eff(steer_angle, vel));
             const double delta_x = vel * cos(yaw + beta) * prediction_interval_;
             const double delta_y = vel * sin(yaw + beta) * prediction_interval_;
             const double delta_yaw = vel * sin(beta) / lr_ * prediction_interval_;
@@ -257,7 +258,7 @@ namespace cpu {
             const double global_vel = global_state_seq->row(i)(STATE_SPACE::vel);
             const double global_steer = global_state_seq->row(i)(STATE_SPACE::steer);
 
-            const double beta_global = atan(lf_ / (lf_ + lr_) * tan(global_steer));
+            const double beta_global = atan(lf_ / (lf_ + lr_) * tan_steer_eff(global_steer, global_vel));
 
             // Kinematic Bicycle Model with steer 1st order delay
             const double delta_global_x = global_vel * cos(global_yaw + beta_global) * prediction_interval_;
@@ -287,7 +288,7 @@ namespace cpu {
             const double local_vel = local_state_seq->row(i)(STATE_SPACE::vel);
             const double local_steer = local_state_seq->row(i)(STATE_SPACE::steer);
 
-            const double beta_local = atan(lf_ / (lf_ + lr_) * tan(local_steer));
+            const double beta_local = atan(lf_ / (lf_ + lr_) * tan_steer_eff(local_steer, local_vel));
 
             // Kinematic Bicycle Model with steer 1st order delay
             const double delta_local_x = local_vel * cos(local_yaw + beta_local) * prediction_interval_;
