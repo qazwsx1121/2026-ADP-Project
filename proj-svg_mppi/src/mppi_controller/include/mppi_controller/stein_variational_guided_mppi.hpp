@@ -55,6 +55,9 @@ namespace cpu {
 
         ControlSeq get_control_seq() const override;
 
+        // [team 8, 2026-12-09]
+        void set_prediction_interval(const double& dt) override { mpc_base_ptr_->set_prediction_interval(dt); }
+
         std::pair<StateSeq, XYCovMatrices> get_proposed_state_distribution() const override;
 
     private:

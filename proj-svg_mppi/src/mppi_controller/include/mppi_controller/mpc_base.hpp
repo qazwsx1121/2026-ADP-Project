@@ -92,7 +92,7 @@ namespace cpu {
         const bool is_localize_less_mode_;
         const int thread_num_;  //!< @brief number of thread for parallel computation
         const size_t prediction_step_size_;
-        const double prediction_interval_;  //!< @brief prediction interval [s]
+        double prediction_interval_;  //!< @brief prediction interval [s] ([team 8, 2026-12-09] settable between solves)
         const double reference_speed_;      //!< @brief robot reference speed [m/s] Only used when speed_prediction_mode_ == CONST
         const double lr_;
         const double lf_;
@@ -100,7 +100,7 @@ namespace cpu {
         const double max_accel_;  //!< @brief maximum acceleration [m/s^2]
         const double min_accel_;
         const double steer_delay_;  //!< @brief dead_time [s]
-        const size_t steer_delay_steps_;
+        size_t steer_delay_steps_;
         const double steer_delay_tau_;  //!< @brief time delay tau [s]
         const double q_dist_;
         const double q_angle_;
@@ -111,6 +111,14 @@ namespace cpu {
         const double q_steer_rate_;  // [team 8, 2026-12-05] steering-rate cost weight (0 = off)
         const std::vector<double> collision_offsets_;  // [team 8, 2026-12-08] (empty = original single point)
         const double understeer_gradient_;  // [team 8, 2026-12-09] (0 = original kinematic model)
+    public:
+        // [team 8, 2026-12-09] change the prediction interval between two solves (horizon length in time)
+        void set_prediction_interval(const double dt) {
+            prediction_interval_ = dt;
+            steer_delay_steps_ = static_cast<size_t>(std::ceil(steer_delay_ / prediction_interval_));
+        }
+
+    private:
         // [team 8, 2026-12-09] tan(steer) scaled for understeer at speed v
         double tan_steer_eff(const double steer, const double vel) const {
             const double L = lf_ + lr_;

@@ -23,6 +23,9 @@ namespace cpu {
 
         virtual ControlSeq get_control_seq() const = 0;
 
+        // [team 8, 2026-12-09] prediction interval for the next solves (default: not supported, ignored)
+        virtual void set_prediction_interval(const double& dt) { (void)dt; }
+
         virtual std::pair<std::vector<StateSeq>, std::vector<double>> get_state_seq_candidates(const int& num_samples) const = 0;
 
         virtual std::tuple<StateSeq, double, double, double> get_predictive_seq(const State& initial_state,

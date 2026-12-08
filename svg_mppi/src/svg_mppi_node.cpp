@@ -287,6 +287,13 @@ class SVGMPPINode : public rclcpp::Node {
     // [12/08] collision check points along the predicted heading (empty = official: one point at base_link)
     SP(std::vector<double>, "common.collision_offsets", std::vector<double>{}, common.collision_offsets);
     SP(double, "common.understeer_gradient", 0.0, common.understeer_gradient);  // [12/09 C20] 0 = kinematic model
+    // [12/09 C24] speed-dependent prediction interval. C4 (0.05 -> 0.075 s, horizon 0.8 -> 1.2 s) helped slow obstacle
+    // passes, but at 5.4 m/s the horizon reaches 6.5 m: every 0.075 s config had high-speed full-lock steering in the
+    // s 40-45 corner on 8-25 % of laps (0 of ~280 laps with 0.05 s) and three wall crashes there. With
+    // horizon_distance > 0 the interval is horizon_distance / (steps x v), clamped to [prediction_interval_min,
+    // prediction_interval]: the long horizon stays at low speed, the 0.8 s one returns at high speed. 0 = off.
+    horizon_dist_ = declare_parameter<double>("common.horizon_distance", 0.0);
+    pi_min_ = declare_parameter<double>("common.prediction_interval_min", 0.05);
 
     SP(int, "forward_mppi.sample_batch_num", 10000, forward_mppi.sample_batch_num);
     SP(double, "forward_mppi.lambda", 3.0, forward_mppi.lambda);
@@ -1540,6 +1547,12 @@ class SVGMPPINode : public rclcpp::Node {
     x0[mppi::STATE_SPACE::vel] = robot.vel;
     x0[mppi::STATE_SPACE::steer] = steer_est_;
 
+    if (horizon_dist_ > 0.0) {  // [12/09 C24]
+      const double dt_max = params_.common.prediction_interval, n = std::max(1, params_.common.prediction_step_size);
+      const double dt = std::clamp(horizon_dist_ / (n * std::max(0.1, std::abs(robot.vel))), std::min(pi_min_, dt_max), dt_max);
+      solver_->set_prediction_interval(dt);
+      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 5000, "horizon: %.0f x %.3f s at %.2f m/s", n, dt, robot.vel);
+    }
     const auto [u_seq, collision_rate] = solver_->solve(x0);
     const auto t_d = std::chrono::steady_clock::now();
     const auto [best_seq, state_cost, collision_cost, input_error] = solver_->get_predictive_seq(x0, u_seq);
@@ -1951,6 +1964,7 @@ class SVGMPPINode : public rclcpp::Node {
   double bl2front_ = 0.47, bl2rear_ = 0.14, bl2right_ = 0.15, bl2left_ = 0.15, cm_max_val_ = 100.0;
   bool cm_inflation_circle_ = true;
   double cm_circle_radius_ = 0.15;
+  double horizon_dist_ = 0.0, pi_min_ = 0.05;  // [12/09 C24]
   bool cm_filter_isolated_ = false;
   double cm_filter_radius_ = 0.10;
 
