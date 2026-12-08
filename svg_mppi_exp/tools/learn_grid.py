@@ -27,9 +27,11 @@ def main():
     ap.add_argument("--cfg", action="append", required=True, help="name=yaml")
     ap.add_argument("--note", action="append", default=[], help="name=changed params (CSV params 열)")
     ap.add_argument("--extra", default="", help="run_exp.sh 에 그대로 넘길 옵션")
+    ap.add_argument("--cfg-extra", action="append", default=[], help='name="rl=1 rl_mode=rule" : 그 설정에만 더할 run_exp.sh 옵션')
     a = ap.parse_args()
     cfgs = [c.split("=", 1) for c in a.cfg]
     notes = dict(n.split("=", 1) for n in a.note)
+    cextra = dict(n.split("=", 1) for n in a.cfg_extra)
     cases = [(o, s) for s in a.seeds.split() for o in a.obs.split()]
     total, n = len(cases) * len(cfgs), 0
     for o, s in cases:
@@ -38,11 +40,11 @@ def main():
             tag = f"L1{a.stage}_{name}_o{o}_s{s}"
             subprocess.run(["bash", os.path.join(EXP, "tools/run_exp.sh"), tag, "eval=1", "dur=180", f"maxlaps={a.laps}",
                             f"obs={o}", f"seed={s}", f"nseed={s}", "pose=pf", "init_source=map", f"params={yaml}"]
-                           + START + a.extra.split(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                           + START + a.extra.split() + cextra.get(name, "").split(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             run = sorted(glob.glob(os.path.join(EXP, "runs", f"*_{tag}")))[-1]
             print(f"[{n}/{total}] ", end="", flush=True)
             subprocess.run(["python3", os.path.join(EXP, "tools/learn_log.py"), a.csv, run, "--stage", a.stage,
-                            "--param", f"cfg={name} {notes.get(name, '')}".strip()])
+                            "--param", f"cfg={name} {notes.get(name, '')} {cextra.get(name, '')}".strip()])
     print("=== done", flush=True)
 
 

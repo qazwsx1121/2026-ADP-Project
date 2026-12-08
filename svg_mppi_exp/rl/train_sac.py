@@ -122,6 +122,7 @@ def actor_main(idx, args, q_out, q_w, stop):
             pass
         inst.stop_all()
         q_out.put(("dead", idx))
+        q_out.cancel_join_thread()  # never block process exit on unread queue data
 
 
 # ============================== learner ==============================
@@ -289,8 +290,20 @@ def main():
                 last_ck = time.time()
     finally:
         stop.set()
+        # keep draining q_out while the actors shut down: a child blocks at exit until its queued data is read
+        t_end = time.time() + 90
+        while time.time() < t_end and any(p.is_alive() for p in procs):
+            try:
+                kind, val = q_out.get(timeout=0.2)
+                if kind == "log":
+                    print(val, flush=True)
+            except queue.Empty:
+                pass
         for p in procs:
-            p.join(timeout=60)
+            if p.is_alive():
+                print(f"actor pid {p.pid} did not exit, terminating", flush=True)
+                p.terminate()
+                p.join(timeout=5)
         model.save(os.path.join(args.out, "sac.zip"))
         model.save_replay_buffer(os.path.join(args.out, "replay.pkl"))
         export_sb3_actor(model, os.path.join(args.out, "actor_latest.npz"))

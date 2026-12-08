@@ -139,7 +139,7 @@ start monitor python3 $EXP/tools/exp_monitor.py --ros-args -p out_dir:=$OUT -p w
   $STOP_ARG
 [ $SCAN_NOISE = 1 ] && start scannoise python3 $EXP/tools/scan_noise.py --ros-args -p sigma:=$snoise -p drop:=$sdrop -p ghost:=$sghost -p seed:=$nseed
 start_mppi() {
-  RL_ARGS=""; [ "$rl" = 1 ] && RL_ARGS="rl:=true rl_mode:=$rl_mode rl_policy:=$rl_policy"
+  RL_ARGS=""; [ "$rl" = 1 ] && RL_ARGS="rl:=true rl_mode:=$rl_mode" && [ -n "$rl_policy" ] && RL_ARGS="$RL_ARGS rl_policy:=$rl_policy"
   start mppi ros2 launch svg_mppi svg_mppi_launch.xml mpc_mode:=$mode params:=$OUT/params.yaml $RL_ARGS
   # MPPI 가 주행을 시작할 때까지 대기
   for i in $(seq 1 60); do grep -q "SVG-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done
