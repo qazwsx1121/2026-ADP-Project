@@ -108,7 +108,10 @@ def main():
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2,
                          "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False})
-    col = {c: SLOTS[i % len(SLOTS)] for i, c in enumerate(cfgs)}
+    # colour follows the configuration across figures: the comparison set keeps fixed slots, other names take the free ones in order
+    fixed = {n: SLOTS[i] for i, n in enumerate(["A", "B", "Bk", "C", "D", "E2", "E3"])}
+    free = [x for x in SLOTS if x not in {fixed[c] for c in cfgs if c in fixed}]
+    col = {c: fixed[c] if c in fixed else free.pop(0) for c in cfgs}
     get = lambda c, o, k: next((t[k] for t in table if t["cfg"] == c and t["obs"] == o), "")  # noqa: E731
     fig, ax = plt.subplots(2, 2, figsize=(10, 6.4))
     groups = obs_list + ["all"]
@@ -137,7 +140,8 @@ def main():
         bars = panel.bar(range(len(cfgs)), ys, 0.6, color=[col[c] for c in cfgs], edgecolor="white", linewidth=1.0)
         for b, y in zip(bars, ys):
             panel.text(b.get_x() + b.get_width() / 2, y, f"{y:.1f}", ha="center", va="bottom", fontsize=7, color=INK2)
-        panel.set_xticks(range(len(cfgs)), cfgs)
+        long_names = max(len(c) for c in cfgs) > 5
+        panel.set_xticks(range(len(cfgs)), cfgs, rotation=15 if long_names else 0, ha="right" if long_names else "center")
         panel.set_title(label, fontsize=9, color=INK, loc="left")
         panel.grid(axis="y", color=GRID, linewidth=0.6)
         panel.set_axisbelow(True)

@@ -14,7 +14,8 @@ while pgrep -f "train_sac.py --name E2" > /dev/null; do sleep 30; done
 log "E2 done"
 
 log "build svg_mppi (rl_agent ablation option)"
-( source /opt/ros/humble/setup.bash && source ~/forza_ws/race_stack/install/setup.bash && cd ~/forza_ws/race_stack && \
+( set +u   # ROS setup scripts read unset variables (12/08: set -u made this build silently fail)
+  source /opt/ros/humble/setup.bash && source ~/forza_ws/race_stack/install/setup.bash && cd ~/forza_ws/race_stack && \
   colcon build --packages-select svg_mppi 2>&1 | tail -2 )
 
 log "E3 training ${HOURS} h"

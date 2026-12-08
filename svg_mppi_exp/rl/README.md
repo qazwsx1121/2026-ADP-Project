@@ -61,6 +61,22 @@ ros2 launch svg_mppi svg_mppi_launch.xml params:=<rl yaml> rl:=true rl_policy:=$
 - 학습 중에 `run_exp.sh`(또는 `learn_grid.py`)를 돌리면 안 됩니다. `run_exp.sh`는 시작할 때 PC의 모든 ros2 프로세스를 끕니다.
 - 학습 실행기는 `OMP_WAIT_POLICY=PASSIVE`로 MPPI 스레드의 대기 spin을 끕니다(학습 전용, 알고리즘·스레드 수 같음). 평가 실행은 이 설정을 쓰지 않습니다.
 
+## 결과 (12/09, 시험 seed 3001~3003 x 장애물 1/3/5, 10바퀴, 평가 조건)
+
+자세한 표와 해석은 계획 문서 13·14절, 그림은 `results/1208_v2/final_cmp/compare.png`, `results/1208_v2/ablation_E3/compare.png`.
+
+| 설정 | 충돌한 run | 평균 연속 랩 | 완주 랩 평균 | 최고 랩 |
+|---|---|---|---|---|
+| B Optuna (`s4_best_t38`) | 4/9 | 7.33 | 13.84 | 12.71 |
+| C 규칙 속도 | 2/9 | 8.67 | 13.29 | 12.48 |
+| E3 SAC 3차원 | 3/9 | 8.11 | 13.13 | 12.34 |
+| E3 + 반경 고정 (ablation) | 2/9 | 8.33 | 13.12 | 12.22 |
+
+- 학습: D1 19.7만, E2 19.6만, E3 51.5만 transition (`rl_runs/*/curves.png`).
+- 충돌 면에서 RL이 규칙 기반이나 Optuna 설정보다 확실히 낫다고 할 수 없다(설정당 9 run, 1~2 run 차이). E3는 B보다 완주 랩이 0.7 s 빠르다.
+- ablation: 속도와 충돌 비용 배율은 쓸모가 있었고, 회피 반경은 고정해도 나빠지지 않았다.
+- 연속 랩은 채점기 teleport 무효를 끊김으로 보지 않은 값이다. 이 PC에서 디스크 쓰기가 몰리면 채점기가 GT를 놓쳐 차가 움직이지 않았는데도 랩을 무효로 한다(계획 문서 12·13절). 평가 중에는 같은 PC에서 무거운 디스크 작업을 하지 않는다.
+
 ## 오프라인(Docker) 평가
 
 평가 추론은 numpy만 씁니다. torch, SB3, 인터넷이 필요 없습니다. 정책 파일은 `svg_mppi/policies/`에 넣고 colcon 빌드로 `install/svg_mppi/share/svg_mppi/policies/`에 설치합니다. 컨테이너에 저장소를 적용하고(`apply_to_pc.sh`) 빌드하면 그 안에 코드·설정·정책 파일이 모두 들어갑니다. 정책 파일의 sha256은 결과 폴더에 같이 기록합니다.
