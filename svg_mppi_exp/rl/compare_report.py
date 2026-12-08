@@ -6,9 +6,13 @@
 출력: <dir>/summary.csv (설정 x 장애물 수, 그리고 obs=all 합계), <dir>/summary.md, <dir>/compare.png
 지표: 완주 run 수(10바퀴), 연속 랩(첫 충돌 전), 충돌(장애물/벽), 최고 랩, 완주 랩 평균(clean_mean), 조향 방향 전환/100 스텝,
       연산 p95, 주기 초과율, pf 튐. 미완주 run 의 짧은 시간은 랩타임에 넣지 않는다 (learn_log 의 best/clean_mean 은 완주 랩만).
+streak 는 summarize.py 정의(충돌 랩 또는 partial 랩에서 끊김). streak_nv 는 채점기 teleport 무효(partial)를 끊김으로 보지 않고
+충돌 랩에서만 끊는다: 평가 run(eval=1)은 사람이 차를 옮기지 않으므로 teleport 는 채점기 쪽 GT 수신 누락이다(계획 문서 12절).
 """
 import argparse
 import csv
+import glob
+import json
 import os
 from collections import defaultdict
 
@@ -27,12 +31,27 @@ def fnum(x):
         return None
 
 
-def load(paths):
+def scorer_extra(run_dir):
+    """(streak_nv, teleports) from the scorer's race_result json, or ("", "") if the run has none."""
+    js = sorted(glob.glob(os.path.join(run_dir, "race_result_*.json")))
+    if not js:
+        return "", ""
+    r = json.load(open(js[-1]))
+    n = 0
+    for lap in r.get("laps", []):
+        if lap["total"]:
+            break
+        n += 1
+    return min(n, 10), len(r.get("teleports", []))
+
+
+def load(paths, runs_dir):
     rows = []
     for p in paths:
         for r in csv.DictReader(open(p)):
             tok = r["params"].split()
             r["cfg"] = tok[0].split("=", 1)[1] if tok and tok[0].startswith("cfg=") else r["params"]
+            r["streak_nv"], r["teleports"] = scorer_extra(os.path.join(runs_dir, r["run"]))
             rows.append(r)
     return rows
 
@@ -40,9 +59,10 @@ def load(paths):
 def agg(rs):
     f = lambda k: [v for v in (fnum(r[k]) for r in rs) if v is not None]  # noqa: E731
     mean = lambda k: round(float(np.mean(f(k))), 3) if f(k) else ""  # noqa: E731
-    streak = f("streak")
+    streak, nv = f("streak"), f("streak_nv")
     return dict(runs=len(rs), completed=sum(r["end"] == "laps" for r in rs),
                 streak_mean=round(float(np.mean(streak)), 2) if streak else "", streak_min=int(min(streak)) if streak else "",
+                streak_nv_mean=round(float(np.mean(nv)), 2) if nv else "", teleports=int(sum(f("teleports"))),
                 streak_sum=int(sum(streak)), obs_hits=int(sum(f("obs_hits"))), wall_hits=int(sum(f("wall_hits"))),
                 best=round(min(f("best")), 3) if f("best") else "", clean_mean=mean("clean_mean"),
                 flips_per100=mean("steer_flips_per100"), calc_p95=mean("calc_p95"),
@@ -56,8 +76,10 @@ def main():
     ap.add_argument("--order", nargs="*", default=None, help="설정 이름 순서 (색도 이 순서로 고정)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--title", default="")
+    ap.add_argument("--runs", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "runs"),
+                    help="run 폴더들이 있는 곳 (race_result json)")
     a = ap.parse_args()
-    rows = load(a.csv)
+    rows = load(a.csv, a.runs)
     cfgs = a.order or sorted({r["cfg"] for r in rows})
     obs_list = sorted({int(r["obs"]) for r in rows})
     os.makedirs(a.out, exist_ok=True)
@@ -74,7 +96,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
         w.writerows(table)
-    show = ["cfg", "obs", "runs", "completed", "streak_mean", "streak_min", "obs_hits", "wall_hits", "best", "clean_mean",
+    show = ["cfg", "obs", "runs", "completed", "streak_mean", "streak_min", "streak_nv_mean", "teleports", "obs_hits", "wall_hits", "best", "clean_mean",
             "flips_per100", "calc_p95", "overrun_pct", "pf_jumps"]
     md = ["| " + " | ".join(show) + " |", "|" + "---|" * len(show)]
     md += ["| " + " | ".join(str(t[k]) for k in show) + " |" for t in table]
@@ -91,7 +113,7 @@ def main():
     fig, ax = plt.subplots(2, 2, figsize=(10, 6.4))
     groups = obs_list + ["all"]
     wbar = 0.8 / len(cfgs)
-    for panel, (k, label, lab_vals) in zip(ax.flat[:2], (("streak_mean", "mean consecutive laps before first crash (max 10)", True),
+    for panel, (k, label, lab_vals) in zip(ax.flat[:2], (("streak_nv_mean", "mean consecutive laps before first collision (max 10; scorer voids not counted)", True),
                                                        ("clean_mean", "mean lap time of completed laps [s]", False))):
         for i, c in enumerate(cfgs):
             xs = np.arange(len(groups)) + (i - (len(cfgs) - 1) / 2) * wbar
