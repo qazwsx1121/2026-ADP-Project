@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 import rclpy
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from std_msgs.msg import Float32MultiArray
 
@@ -28,6 +29,15 @@ class RlAgent(Node):
         self.const = np.asarray(self.declare_parameter("const", [0.0]).value, dtype=np.float64)
         self.speed_lo = self.declare_parameter("speed_min", 0.70).value
         self.speed_hi = self.declare_parameter("speed_max", 1.05).value
+        # ablation: action dims replaced by the value that maps to the config default (0 speed, 1 radius, 2 collision)
+        # ranges must match the rl: block of the params file (defaults = configs/rl/rl_base*.yaml)
+        lo = [self.speed_lo, self.declare_parameter("radius_min", 0.15).value, self.declare_parameter("cw_min", 0.5).value]
+        hi = [self.speed_hi, self.declare_parameter("radius_max", 0.25).value, self.declare_parameter("cw_max", 3.0).value]
+        dflt = [1.0, self.declare_parameter("radius_default", 0.15).value, 1.0]
+        # dynamic typing: the launch file turns rl_fix:=1 into an integer, rl_fix:="1,2" into a string
+        fix = str(self.declare_parameter("fix", "none", ParameterDescriptor(dynamic_typing=True)).value)
+        self.fix = {int(k): 2.0 * (dflt[int(k)] - lo[int(k)]) / (hi[int(k)] - lo[int(k)]) - 1.0
+                    for k in fix.replace(",", " ").split() if k != "none"}
         self.actor = None
         if self.mode == "sac":
             if not policy or not os.path.exists(policy):
@@ -37,7 +47,7 @@ class RlAgent(Node):
         self.create_subscription(Float32MultiArray, "/mppi/rl_obs", self.on_obs, 10)
         self.n, self.acc = 0, None
         self.get_logger().info(f"rl_agent ready: mode={self.mode} policy={policy} "
-                               f"act_dim={self.actor.act_dim if self.actor else len(self.const)}")
+                               f"act_dim={self.actor.act_dim if self.actor else len(self.const)} fixed dims {self.fix}")
 
     def on_obs(self, msg):
         try:
@@ -51,6 +61,9 @@ class RlAgent(Node):
             else:
                 a = self.const
             a = np.clip(np.nan_to_num(a, nan=0.0), -1.0, 1.0)
+            for k, v in self.fix.items():
+                if k < len(a):
+                    a[k] = v
         except Exception as e:  # noqa: BLE001  -> no action published -> controller falls back after the timeout
             self.get_logger().error(f"rl_agent: inference failed: {e}", throttle_duration_sec=2.0)
             return

@@ -31,7 +31,7 @@ dur=120; params=""; mode=svg_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; s
 onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
 vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
 init_source=gt; init_x=""; init_y=""; init_yaw=""
-rl=0; rl_mode=sac; rl_policy=""   # [1208_v2] rl=1: svg_mppi_launch.xml 이 고정 정책 노드(rl_agent)를 함께 띄움 (params 에 rl.enable: true 필요)
+rl=0; rl_mode=sac; rl_policy=""; rl_fix=""   # [1208_v2] rl=1: svg_mppi_launch.xml 이 고정 정책 노드(rl_agent)를 함께 띄움 (params 에 rl.enable: true 필요)
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
 [ "$eval" = 1 ] && recover=0   # 평가 방식: 충돌하면 그 run 은 끝 (사람이 옮기지 않음)
 
@@ -61,7 +61,7 @@ echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui r
 if [ "$init_source" = map ]; then
   printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
 fi
-[ "$rl" = 1 ] && printf 'rl=1 rl_mode=%s rl_policy=%s\n' "$rl_mode" "$rl_policy" >> "$OUT/config.txt" && { [ -z "$rl_policy" ] || { cp "$rl_policy" "$OUT/" && sha256sum "$rl_policy" >> "$OUT/config.txt"; }; }
+[ "$rl" = 1 ] && printf 'rl=1 rl_mode=%s rl_policy=%s rl_fix=%s\n' "$rl_mode" "$rl_policy" "$rl_fix" >> "$OUT/config.txt" && { [ -z "$rl_policy" ] || { cp "$rl_policy" "$OUT/" && sha256sum "$rl_policy" >> "$OUT/config.txt"; }; }
 cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"
@@ -140,6 +140,7 @@ start monitor python3 $EXP/tools/exp_monitor.py --ros-args -p out_dir:=$OUT -p w
 [ $SCAN_NOISE = 1 ] && start scannoise python3 $EXP/tools/scan_noise.py --ros-args -p sigma:=$snoise -p drop:=$sdrop -p ghost:=$sghost -p seed:=$nseed
 start_mppi() {
   RL_ARGS=""; [ "$rl" = 1 ] && RL_ARGS="rl:=true rl_mode:=$rl_mode" && [ -n "$rl_policy" ] && RL_ARGS="$RL_ARGS rl_policy:=$rl_policy"
+  [ "$rl" = 1 ] && [ -n "$rl_fix" ] && RL_ARGS="$RL_ARGS rl_fix:=$rl_fix"   # ablation: 고정할 action 차원 (예: 1,2)
   start mppi ros2 launch svg_mppi svg_mppi_launch.xml mpc_mode:=$mode params:=$OUT/params.yaml $RL_ARGS
   # MPPI 가 주행을 시작할 때까지 대기
   for i in $(seq 1 60); do grep -q "SVG-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done

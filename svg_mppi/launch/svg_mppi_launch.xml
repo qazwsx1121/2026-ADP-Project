@@ -9,6 +9,8 @@
     <arg name="rl" default="false"/>
     <arg name="rl_mode" default="sac"/>
     <arg name="rl_policy" default=""/>
+    <!-- ablation only: action dims fixed to the config default, e.g. rl_fix:="1,2" (0 speed, 1 radius, 2 collision) -->
+    <arg name="rl_fix" default="none"/>
     <node pkg="svg_mppi" exec="svg_mppi_node" name="svg_mppi" output="screen">
         <param from="$(var params)"/>
         <param name="mpc_mode" value="$(var mpc_mode)"/>
@@ -17,5 +19,6 @@
     <node pkg="svg_mppi" exec="rl_agent_node.py" name="rl_agent" output="screen" if="$(var rl)">
         <param name="mode" value="$(var rl_mode)"/>
         <param name="policy" value="$(var rl_policy)"/>
+        <param name="fix" value="$(var rl_fix)"/>
     </node>
 </launch>
