@@ -181,6 +181,15 @@ class SVGMPPINode : public rclcpp::Node {
     // u(0) + m planned inputs, spaced by prediction_interval. Removes per-cycle sampling noise, keeps planned turns.
     sg_enable_ = declare_parameter<bool>("smoothing.sg_enable", false);
     sg_window_ = static_cast<int>(declare_parameter<int>("smoothing.sg_window", 5));  // 5, 7 or 9 points
+    // [12/08 C2] safety speed governor (default off). MPPI optimises steering only; the speed is the raceline speed, so
+    // when every steering option collides it cannot slow down. Cap the speed so that the car can stop before the first
+    // point where its own optimal path (judge-box points, collision_offsets) enters the inflated obstacle map:
+    // v_cap = sqrt(2 a (d_hit - margin)), at least v_min. The cap drops at once and recovers at accel_up [m/s^2].
+    safety_enable_ = declare_parameter<bool>("safety.enable", false);
+    safety_decel_ = declare_parameter<double>("safety.brake_decel", 3.0);  // [m/s^2]
+    safety_margin_ = declare_parameter<double>("safety.margin", 0.3);      // [m]
+    safety_vmin_ = declare_parameter<double>("safety.v_min", 0.8);         // [m/s]
+    safety_accel_ = declare_parameter<double>("safety.accel_up", 2.0);     // [m/s^2]
 
     // ---------------- mppi_controller.yaml (official names) ----------------
     control_sampling_time_ = declare_parameter<double>("control_sampling_time", 0.025);
@@ -401,6 +410,9 @@ class SVGMPPINode : public rclcpp::Node {
       std::string offs;
       for (double o : params_.common.collision_offsets) offs += (offs.empty() ? "" : ",") + std::to_string(o).substr(0, 5);
       RCLCPP_INFO(get_logger(), "collision check points ahead of base_link: [%s]", offs.empty() ? "0 (official)" : offs.c_str());
+      safety_offsets_ = params_.common.collision_offsets;
+      RCLCPP_INFO(get_logger(), "safety speed governor: %s (decel %.1f, margin %.2f, v_min %.2f, accel_up %.1f)",
+                  safety_enable_ ? "on" : "off", safety_decel_.load(), safety_margin_.load(), safety_vmin_.load(), safety_accel_.load());
     }
   }
 
@@ -459,6 +471,11 @@ class SVGMPPINode : public rclcpp::Node {
       else if (n == "pp.max_steer_rate") pp_max_rate_ = q.as_double();
       else if (n == "smoothing.sg_enable") sg_enable_ = q.as_bool();
       else if (n == "smoothing.sg_window") sg_window_ = static_cast<int>(q.as_int());
+      else if (n == "safety.enable") safety_enable_ = q.as_bool();
+      else if (n == "safety.brake_decel") safety_decel_ = q.as_double();
+      else if (n == "safety.margin") safety_margin_ = q.as_double();
+      else if (n == "safety.v_min") safety_vmin_ = q.as_double();
+      else if (n == "safety.accel_up") safety_accel_ = q.as_double();
       else if (n == "steer_1st_delay") {
         std::lock_guard<std::mutex> lk(params_mtx_);
         steer_1st_delay_param_ = q.as_double();
@@ -1298,6 +1315,7 @@ class SVGMPPINode : public rclcpp::Node {
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "robot out of reference sdf map, using reference_speed");
       }
     }
+    if (safety_enable_) speed = std::min(speed, safety_speed_cap(x0, best_seq));
     last_cmd_steer_ = steer;
     steer_hist_.push_back(steer);  // newest last, one entry per control cycle
     while (steer_hist_.size() > 32) steer_hist_.pop_front();
@@ -1510,6 +1528,41 @@ class SVGMPPINode : public rclcpp::Node {
     pub->publish(m);
   }
 
+  // [12/08 C2] distance along the optimal path (map frame) to its first state whose judge-box points touch the
+  // inflated obstacle map (robot frame of x0) -> stopping-distance speed cap, released with a ramp
+  double safety_speed_cap(const mppi::cpu::State& x0, const mppi::cpu::StateSeq& seq) {
+    const double yaw0 = x0[mppi::STATE_SPACE::yaw], c0 = std::cos(yaw0), s0 = std::sin(yaw0);
+    const std::vector<double> offs = safety_offsets_.empty() ? std::vector<double>{0.0} : safety_offsets_;
+    double dist = 0.0, d_hit = std::numeric_limits<double>::infinity();
+    for (int i = 0; i < seq.rows(); ++i) {
+      if (i > 0) dist += std::hypot(seq(i, mppi::STATE_SPACE::x) - seq(i - 1, mppi::STATE_SPACE::x),
+                                    seq(i, mppi::STATE_SPACE::y) - seq(i - 1, mppi::STATE_SPACE::y));
+      const double dx = seq(i, mppi::STATE_SPACE::x) - x0[mppi::STATE_SPACE::x], dy = seq(i, mppi::STATE_SPACE::y) - x0[mppi::STATE_SPACE::y];
+      const double lx = c0 * dx + s0 * dy, ly = -s0 * dx + c0 * dy, lyaw = seq(i, mppi::STATE_SPACE::yaw) - yaw0;
+      bool hit = false;
+      for (const double o : offs) {
+        const grid_map::Position p(lx + o * std::cos(lyaw), ly + o * std::sin(lyaw));
+        if (cost_map_.isInside(p) && cost_map_.atPosition(kCollisionLayer, p) > 0.0f) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        d_hit = dist;
+        break;
+      }
+    }
+    double cap = std::numeric_limits<double>::infinity();
+    if (std::isfinite(d_hit))
+      cap = std::max<double>(safety_vmin_, std::sqrt(std::max(0.0, 2.0 * safety_decel_ * (d_hit - safety_margin_))));
+    if (cap < safety_cap_) safety_cap_ = cap;  // brake at once
+    else safety_cap_ = std::min(cap, safety_cap_ + safety_accel_ * control_sampling_time_);  // recover smoothly
+    if (std::isfinite(d_hit))
+      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "safety: optimal path touches the obstacle map %.2f m ahead -> cap %.2f m/s",
+                           d_hit, safety_cap_);
+    return safety_cap_;
+  }
+
   void publish_path(const mppi::cpu::StateSeq& seq) {
     nav_msgs::msg::Path path;
     path.header.stamp = now();
@@ -1599,6 +1652,11 @@ class SVGMPPINode : public rclcpp::Node {
   double pp_tx_ = 0.0, pp_ty_ = 0.0, pp_L_ = 0.0;
   std::atomic<bool> sg_enable_{false};
   std::atomic<int> sg_window_{5};
+  // [12/08 C2] safety speed governor
+  std::atomic<bool> safety_enable_{false};
+  std::atomic<double> safety_decel_{3.0}, safety_margin_{0.3}, safety_vmin_{0.8}, safety_accel_{2.0};
+  double safety_cap_ = 1e9;  // control thread only
+  std::vector<double> safety_offsets_;  // collision check points (copied from params at startup)
   std::deque<double> steer_hist_;  // control thread only
   std::vector<Pose2D> last_wps_;
   std::atomic<bool> drive_publish_enabled_{false}, visualize_candidates_{false}, constant_speed_mode_{false};
