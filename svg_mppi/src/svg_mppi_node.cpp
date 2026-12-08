@@ -169,6 +169,12 @@ struct GuideCfg {
   double rejoin_d = 0.0;      // [m] 0 = off
   double rejoin_psi = 0.15;   // [rad]
   double rejoin_max_s = 3.0;  // [s] after the last obstacle seen
+  // [12/09 C19] direction of the unseen back side of an obstacle (with obs_euclid). The guide extended every seen
+  // obstacle point by obs_depth along the raceline. Approached at an angle (seed 999: from the south-east, raceline
+  // heading north), the hidden west face of a 0.3 m box was then not covered, the gap to the west wall looked 0.2 m
+  // wider than it was, and the guide sent the car into a 0.45 m gap. With obs_ray > 0 the point is extended away
+  // from the car along the line of sight instead: the hidden part of a box always lies behind its seen face.
+  double obs_ray = 0.0;  // 0 = off (raceline direction)
 };
 
 struct ObsPt {
@@ -367,7 +373,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
                 {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v},
                 {"guide.rejoin_d", &GuideCfg::rejoin_d},         {"guide.rejoin_psi", &GuideCfg::rejoin_psi},
-                {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}};
+                {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}, {"guide.obs_ray", &GuideCfg::obs_ray}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -886,6 +892,13 @@ class SVGMPPINode : public rclcpp::Node {
       const double d = tc * ey - ts * ex;
       if (s < -0.6 || s > L + 0.5) continue;
       if (d > path[bi].dl + 0.3 || d < -path[bi].dr - 0.3) continue;  // outside the track (e.g. behind a wall)
+      if (c.obs_ray > 0.0) {  // [12/09 C19] extend along the line of sight from the car
+        const double rx = px - robot.x, ry = py - robot.y, rn = std::hypot(rx, ry);
+        if (rn > 1e-3) {
+          obs.push_back({s, d, px, py, rx / rn, ry / rn});
+          continue;
+        }
+      }
       obs.push_back({s, d, px, py, tc, ts});
     }
     publish_guide_obstacles(obs);
