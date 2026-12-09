@@ -1,1 +1,0 @@
-# reference_sdf_generator
