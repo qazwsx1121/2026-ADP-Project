@@ -235,7 +235,8 @@ class SVGMPPINode : public rclcpp::Node {
     debug_dump_dir_ = declare_parameter<std::string>("debug.dump_dir", "");  // [진단] 비우면 꺼짐
     debug_flip_thresh_ = declare_parameter<double>("debug.flip_threshold", 0.12);
     debug_num_candidates_ = declare_parameter<int>("debug.num_candidates", 400);
-    debug_period_ = declare_parameter<double>("debug.period", 0.0);  // [진단] > 0: 뒤집힘과 상관없이 이 간격[s]마다 저장
+    debug_period_ = declare_parameter<double>("debug.period", 0.0);
+    guide_dump_dir_ = declare_parameter<std::string>("debug.guide_dump_dir", "");  // [진단 12/09] 비우면 꺼짐  // [진단] > 0: 뒤집힘과 상관없이 이 간격[s]마다 저장
 
     // [12/02] planner = SVG-MPPI, steering = pure pursuit on the MPPI optimal trajectory (team decision).
     // MPPI's own first steering input chatters (~0.015 rad per step everywhere); PP follows the planned path with a
@@ -1191,6 +1192,48 @@ class SVGMPPINode : public rclcpp::Node {
     }
     }  // [12/08 C3b] end of the first-order DP
 
+    // [진단 12/09] what the guide saw and chose: its obstacle points and, per station, the chosen offset, the wall distance
+    // there and the node cost. Written when the side of an obstacle point flips against the previous plan, and every
+    // 0.2 s while obstacle points are within 3 m. Off unless debug.guide_dump_dir is set.
+    if (!guide_dump_dir_.empty()) {
+      bool flip = false, near = false;
+      for (size_t q = 0; q < obs.size(); ++q) {
+        const int k = std::clamp(static_cast<int>(std::round(obs[q].s / c.ds)), 0, Kd);
+        if (obs[q].s < 3.0) near = true;
+        if (prev_side[q] != 0 && (dsol[k] > obs[q].d ? 1 : -1) != prev_side[q]) flip = true;
+      }
+      const double t = steady_sec();
+      if (flip || (near && t - last_gdump_t_ >= 0.2)) {
+        last_gdump_t_ = t;
+        const double wall_t = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+        std::string js = "{";
+        char b[320];
+        snprintf(b, sizeof(b), "\"t\":%.3f,\"flip\":%d,\"car\":[%.3f,%.3f,%.3f,%.3f],\"d_car\":%.3f,\"obs\":[", wall_t, flip ? 1 : 0,
+                 robot.x, robot.y, robot.yaw, robot.vel, d_car);
+        js += b;
+        for (size_t q = 0; q < obs.size(); ++q) {
+          snprintf(b, sizeof(b), "%s[%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%d]", q ? "," : "", obs[q].s, obs[q].d, obs[q].x, obs[q].y, obs[q].tx,
+                   obs[q].ty, prev_side[q]);
+          js += b;
+        }
+        js += "],\"st\":[";
+        for (int k = 0; k <= Kd; ++k) {
+          const Pose2D& w = path[st_idx[k]];
+          const double x = w.x - std::sin(w.psi) * dsol[k], y = w.y + std::cos(w.psi) * dsol[k];
+          const int jj = std::clamp(static_cast<int>(std::round((dsol[k] + Dmax) / c.dd)), 0, J - 1);
+          snprintf(b, sizeof(b), "%s[%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.3f,%.4g]", k ? "," : "", w.x, w.y, w.psi, w.dl, w.dr, dsol[k],
+                   sm->at(x, y), node_cost(k, jj));
+          js += b;
+        }
+        js += "]}";
+        snprintf(b, sizeof(b), "%s/guide_%.3f.json", guide_dump_dir_.c_str(), wall_t);
+        if (FILE* f = fopen(b, "w")) {
+          fputs(js.c_str(), f);
+          fclose(f);
+        }
+      }
+    }
+
     // --- 4. shifted raceline ---
     *out = path;
     auto offset_at = [&](double sr) {
@@ -1950,6 +1993,8 @@ class SVGMPPINode : public rclcpp::Node {
   std::string scan_topic_, odom_topic_, waypoints_topic_, drive_topic_, map_frame_, robot_frame_, robot_frame_param_, odom_frame_;
   std::string static_map_topic_, mpc_mode_, debug_dump_dir_;
   double debug_flip_thresh_ = 0.12, last_dump_t_ = 0.0, dbg_prev_coll_ = 0.0;
+  std::string guide_dump_dir_;  // [진단 12/09]
+  double last_gdump_t_ = 0.0;
   int debug_num_candidates_ = 400;
   double debug_period_ = 0.0;
   std::mutex dbg_mtx_;

@@ -62,6 +62,11 @@ if [ "$init_source" = map ]; then
 fi
 cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
+# [진단 12/09] EXP_GUIDE_DUMP=1: guide 가 본 장애물 점·고른 경로를 OUT/guide_*.json 으로 저장 (debug.guide_dump_dir)
+if [ "${EXP_GUIDE_DUMP:-0}" = 1 ]; then
+  if [ "$debug" = 1 ]; then printf '      guide_dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"
+  else printf '    debug:\n      guide_dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"; fi
+fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"
 nz() { python3 -c "import sys; sys.exit(0 if float('$1') != 0 else 1)"; }
 SCAN_NOISE=0; OBS_NOISE=0; ODOM_NOISE=0

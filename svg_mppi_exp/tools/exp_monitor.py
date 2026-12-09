@@ -2,6 +2,8 @@
 """실험 기록 + 자동 복구 노드 (실험 도구일 뿐, 차 제어에는 관여하지 않음).
 
 - 40 Hz로 trace.csv 기록: 위치/속도/명령/MPPI 계산시간/충돌률/레이스라인 기준 s, d
+- EXP_GUIDE_SIDES=1 이면 guide 경로(/mppi/guide_path)를 받아, 앞 4 m 안의 장애물마다 guide 가 어느 쪽으로 지나가려는지
+  guide_sides 열에 남김 ("앞거리 L|R 여유", L = 장애물 왼쪽으로 지나감). 장애물 참값은 분석용 기록에만 쓰임.
 - 충돌(/sim/collision != none)이 hold_s 이상 지속되거나 stuck_s 동안 거의 안 움직이면
   레이스라인 위 back_m 뒤 지점으로 /initialpose 를 보내 복구 (race_manager README의 운영자 복구와 같은 방식).
   복구는 events.csv 에 남고, scorer 는 이것을 teleport 로 기록한다.
@@ -55,7 +57,7 @@ class ExpMonitor(Node):
         self.tw = csv.writer(self.trace)
         self.tw.writerow(["t", "x", "y", "yaw", "v", "steer_cmd", "speed_cmd", "calc_ms", "coll_rate", "cost",
                           "collision", "idx", "s", "d", "best_end_x", "best_end_y", "guide_offset",
-                          "est_x", "est_y", "est_yaw", "loc_err", "loc_yaw_err", "ekf_x", "ekf_y", "ekf_v"])
+                          "est_x", "est_y", "est_yaw", "loc_err", "loc_yaw_err", "ekf_x", "ekf_y", "ekf_v", "guide_sides"])
         self.events = open(os.path.join(self.out_dir, "events.csv"), "w", newline="")
         self.ew = csv.writer(self.events)
         self.ew.writerow(["t", "event", "x", "y", "s", "info"])
@@ -74,6 +76,10 @@ class ExpMonitor(Node):
         self.est = None  # pose the controller drives on (/car_state/odom: pf or gt by pose_source)
         self.ekf = None  # odometry the particle filter's motion model uses (/early_fusion/odom)
         self.last_gobs_t = -9.0
+        self.track_len = self.ws[-1] + math.hypot(self.wx[0] - self.wx[-1], self.wy[0] - self.wy[-1])
+        self.obs_s = []
+        self.guide_pts = []
+        self.log_sides = os.environ.get("EXP_GUIDE_SIDES", "0") == "1"
 
         self.create_subscription(Odometry, "/car_state/odom_GT", self.on_odom, 10)
         self.create_subscription(Odometry, "/car_state/odom", self.on_est, 10)
@@ -89,6 +95,9 @@ class ExpMonitor(Node):
         self.create_subscription(PoseArray, "/sim/obstacles", self.on_obs, latched)
         self.create_subscription(Float32, "/mppi/guide_offset", lambda m: setattr(self, "guide_offset", m.data), 10)
         self.create_subscription(MarkerArray, "/mppi/guide_obstacles", self.on_gobs, 10)
+        if self.log_sides:  # the node builds /mppi/guide_path only while someone subscribes
+            self.create_subscription(Path, "/mppi/guide_path", lambda m: setattr(
+                self, "guide_pts", [(p.pose.position.x, p.pose.position.y) for p in m.poses]), 10)
         self.pub_init = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
         self.create_timer(0.025, self.tick)
 
@@ -130,6 +139,7 @@ class ExpMonitor(Node):
         obs = [(p.position.x, p.position.y) for p in m.poses]
         if obs != self.obstacles:
             self.obstacles = obs
+            self.obs_s = [(x, y, self.frenet(x, y)[1]) for x, y in obs]
             self.event("obstacles", float("nan"), float("nan"), float("nan"),
                        ";".join("%.2f,%.2f,s=%.1f" % (x, y, self.frenet(x, y)[1]) for x, y in obs))
 
@@ -210,7 +220,7 @@ class ExpMonitor(Node):
                           "%.4f" % self.steer, "%.3f" % self.speed, "%.2f" % self.calc, "%.3f" % self.crate,
                           "%.1f" % self.cost, self.coll, i, "%.2f" % s, "%.3f" % d,
                           "%.3f" % self.best_end[0], "%.3f" % self.best_end[1], "%.3f" % self.guide_offset]
-                         + self.loc_cols(x, y, yaw))
+                         + self.loc_cols(x, y, yaw) + [self.sides(s) if self.log_sides else ""])
         if not self.recover or self.now() < self.cooldown_until or self.speed != self.speed:
             return  # no /drive yet (nan) -> controller not started, do nothing
         t = self.now()
@@ -245,6 +255,36 @@ class ExpMonitor(Node):
             self.last_move_pos, self.last_move_t = (x, y), t
         elif t - self.last_move_t > self.stuck_s:
             self.do_recover("stuck")
+
+    def sides(self, s_car):
+        """for each obstacle 0..4 m ahead: which side the current guide path passes it, and its centre distance"""
+        g = self.guide_pts
+        if len(g) < 2:
+            return ""
+        out = []
+        for ox, oy, so in self.obs_s:
+            ahead = (so - s_car + self.track_len / 2) % self.track_len - self.track_len / 2
+            if not -0.5 < ahead < 4.0:
+                continue
+            best = None
+            for k in range(len(g) - 1):
+                ax, ay, bx, by = g[k][0], g[k][1], g[k + 1][0], g[k + 1][1]
+                tx, ty = bx - ax, by - ay
+                L2 = tx * tx + ty * ty
+                if L2 < 1e-9:
+                    continue
+                u = ((ox - ax) * tx + (oy - ay) * ty) / L2
+                end = (k == 0 and u < 0.0) or (k == len(g) - 2 and u > 1.0)
+                u = min(1.0, max(0.0, u))
+                fx, fy = ax + u * tx, ay + u * ty
+                dist = math.hypot(ox - fx, oy - fy)
+                if best is None or dist < best[0]:
+                    best = (dist, tx * (oy - fy) - ty * (ox - fx), end)
+            if best is None:
+                continue
+            side = "?" if best[2] else ("R" if best[1] > 0 else "L")  # obstacle left of the guide -> guide passes right
+            out.append("%.1f%s%.2f" % (ahead, side, best[0]))
+        return "|".join(out)
 
     def loc_cols(self, x, y, yaw):
         """localisation error = controller pose vs ground truth (only for analysis, never fed back)"""
