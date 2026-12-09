@@ -70,6 +70,12 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 - T2 기본 설정은 `svg_mppi_light.yaml`입니다(샘플 3000, 스레드 4). 실험·검증은 모두 이 설정으로 했습니다. 공식 샘플 수(8000)로 돌리려면 T2에
   `params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi.yaml`을 붙입니다(이 PC에서는 계산이 25 ms를 넘음).
 - [12/07 학습1] `svg_mppi_light.yaml` 에 4단계 Optuna 최고 설정(`svg_mppi_exp/configs/learn1/s4_best_t38.yaml`)의 값 8개를 넣었습니다: 속도 배율 1.244, guide 켬, guide 시작 거리 4.54 m, 회피 중 속도 배율 0.83, guide 곡률 기준 1.08, 충돌 비용 1.31, 조향 공분산 0.0144, 예측 16스텝.
+- [12/09 1209_v3] `svg_mppi_light.yaml` 을 실험 C24 설정(`svg_mppi_exp/configs/exp1208/C24_horizon_v.yaml`, 파라미터 139개 모두 같음)으로 바꿨습니다.
+  학습1 대비 바뀐 내용과 모든 실험 결과는 `svg_mppi_exp/results/1208_robust/SUMMARY.md`·`README.md` 에 있습니다. C24 10바퀴 완주 결과(이 PC, PF 자세 시각 = 갱신 시작):
+  비교 seed 5개(2026, 7, 11, 42, 5) 장애물 3개 5/5·5개 5/5, 새 seed 301~325 장애물 3개 24/25, 새 seed 311~320 장애물 5개 9/10,
+  10바퀴 약 140.6 s(장애물 3개)·145.5 s(5개), 계산 p95 12.8 ms / p99 13.0 ms. 남은 충돌은 대부분 벽에 가려 늦게 보이는 헤어핀 출구(s 24 부근) 장애물.
+  위치 추정은 PF 자세 시각을 갱신 시작 시각으로 찍는 설정으로 실험했습니다(팀 PF `pose_stamp:=update_start` 또는 환경 변수 `PF_STAMP_SCAN=2`).
+  PF 기본값(publish)으로도 비교 seed 장애물 3개 5/5 완주했고 10바퀴가 약 2.6 s 느렸습니다.
 - 주행 중 파라미터 변경: `ros2 param set /svg_mppi <이름> <값>` (예: `reference_sdf.reference_speed_scale 1.2`, `svg_mppi.lambda 1.0`, `guide.enable true`)
 
 ### Berlin 데모의 지도 기준 PF 초기화

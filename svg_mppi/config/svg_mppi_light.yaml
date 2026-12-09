@@ -1,4 +1,8 @@
 # SVG-MPPI parameters
+# [12/09 1209_v3] 제출 기본 설정 = 실험 C24 (svg_mppi_exp/configs/exp1208/C24_horizon_v.yaml 과 파라미터가 모두 같음).
+#   학습1 설정에서 바뀐 값에는 [12/09 C24 기본] 표시. 변경 이유와 실험 결과: svg_mppi_exp/results/1208_robust/SUMMARY.md, README.md
+#   위치 추정: 실험은 PF 자세 시각을 갱신 시작 시각으로 찍어서 진행(팀 PF pose_stamp:=update_start 또는 PF_STAMP_SCAN=2).
+#   기본값(publish)으로도 C24 는 비교 seed 5/5 완주(N24), 10랩이 약 2.6 s 느림.
 # 값은 공식 저장소(kohonda/proj-svg_mppi) 설정 파일 그대로입니다.
 #   mppi_controller.yaml / reference_sdf_generator.yaml / local_costmap_generator_simulation.yaml
 # 공식 값과 다르게 둔 곳은 [변경] 표시.
@@ -28,8 +32,10 @@ svg_mppi:
 
     common:
       thread_num: 4                # [가벼움] 6코어 중 2개는 시뮬레이터·RViz용으로 남김
-      prediction_step_size: 16     # 16 x 0.05 s = 0.8 s 앞까지 예측. [12/07 학습1 Optuna trial 38 = configs/learn1/s4_best_t38.yaml] 기존 15
-      prediction_interval: 0.05
+      prediction_step_size: 16     # 예측 길이는 아래 horizon_distance 로 속도에 맞춰 정함. [12/07 학습1 Optuna trial 38 = configs/learn1/s4_best_t38.yaml] 기존 15
+      prediction_interval: 0.075   # [12/09 C24 기본] 기존 0.05. 최대 간격 (16 x 0.075 = 1.2 s)
+      horizon_distance: 4.0        # [12/09 C24 기본] 간격 = 4.0 / (16 x 속도), [0.05, 0.075] 로 제한: 3.3 m/s 이하 1.2 s, 5 m/s 이상 0.8 s. 고속에서 늦은 최대 조향 회피 제거
+      prediction_interval_min: 0.05   # [12/09 C24 기본]
       steer_delay: 0.025
       max_steer_angle: 0.4189         # [12/02] 시뮬레이터 조향 한계(s_max)와 맞춤. 0.45 는 실제보다 작게 돈다고 예측해 헤어핀 충돌 (14 seed A/B: 연속 랩 91 -> 118)
       min_steer_angle: -0.4189
@@ -40,10 +46,12 @@ svg_mppi:
       lf: 0.189
       collision_weight: 1.30519315341392   # [12/07 학습1 Optuna trial 38 = configs/learn1/s4_best_t38.yaml] 기존 1.0
       q_dist: 1.0
-      q_angle: 0.01
+      q_angle: 0.5                 # [12/09 C24 기본] 기존 0.01. 0.01 이면 레이스라인 근처 최대 조향 원 운동이 거의 공짜라 5 m/s 로 원을 돎
       q_terminal_dist: 1.0
       q_terminal_angle: 0.01
       q_steer_rate: 0.0            # [12/05 공식 코드에 추가] 조향 변화율 비용 (예측 조향 상태의 변화율^2). 조향 떨림 감소용, 0 = 공식 동작
+      collision_offsets: [0.19, 0.35]   # [12/09 C24 기본] 충돌 판정 점을 base_link 앞 0.19/0.35 m 로 (시뮬 채점 상자는 라이다 중심 +0.105~+0.435 m)
+      understeer_gradient: 0.0028  # [12/09 C24 기본] 예측 모델 조향을 L / (L + K v^2) 배 (시뮬 2/3/4/5 m/s 에서 0.94/0.91/0.83/0.78 배로 돎). 0 = 운동학 모델
 
     forward_mppi:
       sample_batch_num: 10000
@@ -92,6 +100,7 @@ svg_mppi:
       max_speed: 100.0
       update_rate: 0.025           # 레이스라인 지도 갱신 주기 [s] (공식과 같이 제어와 별도 스레드)
       threads: 2                   # [11/24] 레이스라인 지도 계산 스레드 (위치 추정 노드 몫의 CPU 확보, MPPI 샘플 수와 무관)
+      drop_duplicate_points: true  # [12/09 C24 기본] 랩 끝의 겹치는 waypoint 를 버리고 방향(psi)을 다음 점에서 계산 (출발선을 지나는 guide 경로가 꺾이던 문제)
 
     # ---------- local_costmap_generator_simulation.yaml ----------
     local_costmap:
@@ -108,6 +117,8 @@ svg_mppi:
       max_val: 100.0
       inflation_mode: circle       # [변경 11/19] 공식은 rigid(판단 시점 차 방향 상자). circle = 방향 무관 원형 (seed 5개: 충돌 34 -> 11회)
       circle_radius: 0.15          # [변경 11/19] 시뮬 차 반폭 0.10 + 여유 0.05. 0.20/0.25/0.30 은 헤어핀 장애물에서 막힘
+      filter_isolated: false       # 노드 기본값과 같음 (C24 설정 파일에 적힌 값)
+      filter_radius: 0.1
 
     # ---------- [추가] guide: 장애물 순서를 고려한 가이드 기준 경로 (공식 solver 는 그대로) ----------
     # 라이다 점 중 정적 지도(/map) 벽이 아닌 것 = 장애물. 앞쪽 lookahead 구간의 장애물 열 전체를 보고
@@ -138,6 +149,22 @@ svg_mppi:
       curv_ahead: 2.0            # [m] 곡률을 볼 범위 (앞)
       curv_back: 0.5             # [m] 곡률을 볼 범위 (뒤)
       curv_keep_obs: 2.5         # [m] [11/26] 이 거리 안(앞)에 장애물이 보이면 곡률이 커도 guide 유지 (회피 중 헤어핀 입구에서 꺼져 장애물로 복귀하던 문제). 0 = 항상 쉼
+      kappa_max: 1.1             # [12/09 C24 기본] [1/m] 2차 DP: 옮긴 경로의 실제 곡률을 계산해 이보다 크면 비용 (차 최소 반경 0.73 m = 1.37 1/m). 0 = 기존 1차 DP
+      w_kappa: 1000.0            # [12/09 C24 기본] (1/m 초과) x m 당 비용
+      obs_euclid: 1.0            # [12/09 C24 기본] 장애물 여유를 Frenet 가로 거리 대신 지도 거리로 (급커브에서 Frenet 거리가 벌어짐)
+      obs_ray: 1.0               # [12/09 C24 기본] 보이는 장애물 점을 차에서 본 시선 방향 뒤로 obs_depth 만큼 늘림 (기존: 레이스라인 방향. 비스듬히 접근하면 상자 뒷면이 빠짐)
+      obs_hard_d: 0.3            # [12/09 C24 기본] [m] 경로 노드와 장애물 점이 이보다 가까우면 w_hard (차 반폭 0.155 + 0.145)
+      wall_hard_d: 0.25          # [12/09 C24 기본] [m] 경로 노드와 벽이 이보다 가까우면 w_hard
+      curv_alat: 8.0             # [12/09 C24 기본] [m/s^2] 옮긴 경로 위 속도 <= sqrt(8 / 곡률), 그 지점까지 curv_brake 로 감속
+      curv_brake: 3.0            # [12/09 C24 기본] [m/s^2]
+
+    # ---------- [12/09 C24 기본] 안전 감속: 최적 예측 경로가 장애물/벽에 닿는 곳까지 멈출 수 있는 속도로 제한 ----------
+    safety:
+      enable: true
+      brake_decel: 3.0             # [m/s^2]
+      margin: 0.3                  # [m] 닿는 곳 앞 여유
+      v_min: 0.8                   # [m/s] 최저 속도 (멈추지 않음)
+      accel_up: 2.0                # [m/s^2] 제한이 풀릴 때 회복 속도
 
     # ---------- [12/07] 조향 = MPPI 첫 조향 입력 (pp.enable: false). 12/02~12/06 에는 궤적 위 pure pursuit ----------
     # pp.enable: true 이면 SVG-MPPI 는 경로(최적 예측 궤적)만 만들고 /drive 조향은 PP 가 낸다. 주행 중 컨트롤러 전환(MUX)은 없다.
