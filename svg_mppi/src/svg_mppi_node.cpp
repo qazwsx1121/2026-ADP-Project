@@ -191,6 +191,12 @@ struct GuideCfg {
   // backward pass lets the car brake to each such point at curv_brake. 0 = off.
   double curv_alat = 0.0;   // [m/s^2]
   double curv_brake = 3.0;  // [m/s^2]
+  // [12/09 C26] commit to the passing side near the obstacle: an obstacle point closer than side_lock_s [m] (station,
+  // ahead of the car) costs w_side_lock instead of w_side to pass on the other side than the previous plan. With
+  // w_side 30 the side flipped 2-4 times within 1 s at 1-2 m in front of two close obstacles (V20 s999, W24 s310)
+  // and the car hit while reversing the steering; at that range a new side cannot be driven anyway.
+  double side_lock_s = 0.0;   // 0 = off
+  double w_side_lock = 1e4;
 };
 
 struct ObsPt {
@@ -393,6 +399,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.w_ref", &GuideCfg::w_ref},               {"guide.w_smooth", &GuideCfg::w_smooth},
                 {"guide.w_prev", &GuideCfg::w_prev},             {"guide.w_obs", &GuideCfg::w_obs},
                 {"guide.w_side", &GuideCfg::w_side},
+                {"guide.side_lock_s", &GuideCfg::side_lock_s},   {"guide.w_side_lock", &GuideCfg::w_side_lock},
                 {"guide.max_slope", &GuideCfg::max_slope},       {"guide.static_margin", &GuideCfg::static_margin},
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
@@ -1050,7 +1057,8 @@ class SVGMPPINode : public rclcpp::Node {
         if (ad < c.obs_clear_d) soft += 1e4 * (c.obs_clear_d - ad);
         if (ad < c.obs_hard_d) soft += c.w_hard * (0.1 + c.obs_hard_d - ad);  // [12/09 C21]
         else if (ad < c.obs_clear_d + c.soft_margin) soft += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
-        if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q]) soft += c.w_side;  // keep the side chosen before
+        if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q])  // keep the side chosen before
+          soft += (c.side_lock_s > 0.0 && o.s < c.side_lock_s) ? c.w_side_lock : c.w_side;  // [12/09 C26]
       }
       const double prev = std::isnan(prev_at[k]) ? 0.0 : c.w_prev * (d - prev_at[k]) * (d - prev_at[k]);
       return c.w_ref * d * d + soft + prev;
