@@ -63,11 +63,9 @@ constexpr int NU = 2;  // [steer, speed]
 constexpr int STEER = 0;
 constexpr int SPEED = 1;
 
-double wrap(double a) {
-  while (a > M_PI) a -= 2.0 * M_PI;
-  while (a < -M_PI) a += 2.0 * M_PI;
-  return a;
-}
+// [12/10] O(1): the while-loop version took seconds when the particle filter diverged (weights nan, "Resetting to uniform")
+// and published a huge yaw: 2.8 s control stalls in B10 o3 seed 2026 and B11 o5 seed 42, both ended at a wall.
+double wrap(double a) { return std::isfinite(a) ? std::remainder(a, 2.0 * M_PI) : 0.0; }
 double yaw_from_quat(double x, double y, double z, double w) { return std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)); }
 double steady_sec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
@@ -83,6 +81,8 @@ struct Prior {  // ancillary controller: pure pursuit on the raceline shifted by
   double offset;
   double speed_scale;
   bool gap = false;  // [12/10 B4] follow-the-gap on the lidar distance field instead of pure pursuit
+  double rev_time = 0.0;  // [12/10 B11] reverse with full steer rev_dir for rev_time [s] first, then the pure pursuit above
+  int rev_dir = 0;
 };
 
 // Euclidean distance transform (Felzenszwalb & Huttenlocher), 1-D pass on squared distances
@@ -193,6 +193,11 @@ class BiasedMPPINode : public rclcpp::Node {
     w_steer_rate_ = declare_parameter<double>("cost.steer_rate", 0.05);
     w_bound_ = declare_parameter<double>("cost.track_bound", 0.0);
     speed_scale_ = declare_parameter<double>("cost.reference_speed_scale", 1.0);
+    // [12/10 B12] speed command <= speed_cap * reference speed + speed_cap_add at the predicted position (0 = off), for every
+    // sample before it is rolled out (the update then averages capped actions). B10 seed 42: while dodging, a sample at
+    // 5.4 m/s (reference 3.0) won and the car reached the hairpin at 4.1 m/s (reference 2.3): beyond the 4 m horizon.
+    speed_cap_ = declare_parameter<double>("mppi.speed_cap", 0.0);
+    speed_cap_add_ = declare_parameter<double>("mppi.speed_cap_add", 0.5);
     // [12/10 B7] speed cost on the speed ALONG the raceline (v cos(heading error)) instead of |v|. With |v| the car circled for
     // 60 s in the open area before two obstacles it could only pass slowly (seed 2026 lap 5): circling at 2.5 m/s looked
     // cheaper than creeping through.
@@ -211,6 +216,15 @@ class BiasedMPPINode : public rclcpp::Node {
     // score = free length / range - gap.align * |angle - angle to the raceline lookahead point| is followed by pure pursuit.
     // Seed 301 lap 3: two obstacles 2 m apart in the hairpin needed "right, then left"; the offset priors cannot make that.
     for (double vs : declare_parameter<std::vector<double>>("priors.gap_speed_scales", std::vector<double>{})) priors_.push_back({0.0, vs, true});
+    // [12/10 B11] three-point-turn priors: for each time, reverse at priors.reverse_speed with full left / full right steer,
+    // then pure pursuit on the raceline at priors.reverse_speed_scale. B10 seed 42: stopped nose-first at the outer wall of
+    // the hairpin, the samples reversed straight (noise around a forward plan), so every forward try ended closer to the wall.
+    rev_speed_ = declare_parameter<double>("priors.reverse_speed", -0.8);
+    {
+      const double vs = declare_parameter<double>("priors.reverse_speed_scale", 0.6);
+      for (double tr : declare_parameter<std::vector<double>>("priors.reverse_times", std::vector<double>{}))
+        for (int dir : {1, -1}) priors_.push_back({0.0, vs, false, tr, dir});
+    }
     gap_rays_ = declare_parameter<int>("priors.gap.rays", 25);
     gap_fov_ = declare_parameter<double>("priors.gap.half_fov", 1.2);
     gap_margin_ = declare_parameter<double>("priors.gap.margin", 0.08);
@@ -274,10 +288,15 @@ class BiasedMPPINode : public rclcpp::Node {
     const auto stamp = rclcpp::Time(m.header.stamp, get_clock()->get_clock_type());
     const double recv = steady_sec();
     const auto lat = pose_clock_.receive(stamp.nanoseconds(), now().nanoseconds(), recv);
+    const auto& q = m.pose.pose.orientation;
+    if (!std::isfinite(m.pose.pose.position.x) || !std::isfinite(m.pose.pose.position.y) || !std::isfinite(q.z) || !std::isfinite(q.w) ||
+        !std::isfinite(m.twist.twist.linear.x) || !std::isfinite(m.twist.twist.angular.z)) {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "non-finite pose ignored");
+      return;
+    }
     pose_v_ = m.twist.twist.linear.x;
     pose_wz_ = m.twist.twist.angular.z;
     if (!lat) return;  // repeated PF pose with a fresh twist
-    const auto& q = m.pose.pose.orientation;
     pose_x_ = m.pose.pose.position.x;
     pose_y_ = m.pose.pose.position.y;
     pose_yaw_ = yaw_from_quat(q.x, q.y, q.z, q.w);
@@ -603,7 +622,16 @@ class BiasedMPPINode : public rclcpp::Node {
         double u_prev[NU] = {last_u_[0], last_u_[1]};
         for (int t = 0; t < T; ++t) {
           double* u = &pert_[(static_cast<size_t>(k) * T + t) * NU];
-          if (k < n_pri) prior_action(s, priors_[k], hint, u);
+          if (k < n_pri) {
+            const Prior& pr = priors_[k];
+            if (pr.rev_time > 0.0 && t * dt_ < pr.rev_time) {
+              u[STEER] = pr.rev_dir * max_steer_;
+              u[SPEED] = std::max(rev_speed_, v_min_);
+            } else {
+              prior_action(s, pr, hint, u);
+            }
+          }
+          if (speed_cap_ > 0.0) u[SPEED] = std::min(u[SPEED], speed_cap_ * loc_[nearest_loc(s.x, s.y, hint)].v + speed_cap_add_);
           if (!(coll_freeze_ && hit)) step(s, u);
           if (coll_latch_ && hit) {
             c += w_coll_ + w_pen_ * penetration(s);
@@ -777,6 +805,7 @@ class BiasedMPPINode : public rclcpp::Node {
   double dt_, lambda_, eta_u_, eta_l_, lambda_min_, lambda_max_;
   bool update_lambda_, sample_null_, sample_prev_, sample_priors_, filter_u_;
   double noise_std_[NU];
+  double rev_speed_, speed_cap_, speed_cap_add_;
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
   bool coll_latch_;
