@@ -158,6 +158,10 @@ class BiasedMPPINode : public rclcpp::Node {
 
     // --- cost ---
     w_coll_ = declare_parameter<double>("cost.collision", 1e4);
+    // [12/10 B1] true: after the first collision every remaining step costs `collision` (the car stops at the wall).
+    // false (B0): only steps inside an obstacle cost -> driving fast THROUGH a wall looked cheaper than stopping
+    // (seed 2026: all samples colliding at the hairpin, MPPI accelerated to 3.4 m/s at full steer into the wall).
+    coll_latch_ = declare_parameter<bool>("cost.collision_latch", false);
     clear_margin_ = declare_parameter<double>("cost.clearance_margin", 0.30);
     w_clear_ = declare_parameter<double>("cost.clearance", 300.0);
     w_lat_ = declare_parameter<double>("cost.lateral", 2.0);
@@ -500,7 +504,11 @@ class BiasedMPPINode : public rclcpp::Node {
           double* u = &pert_[(static_cast<size_t>(k) * T + t) * NU];
           if (k < n_pri) prior_action(s, priors_[k], hint, u);
           step(s, u);
-          c += step_cost(s, u, u_prev, hint, hit);
+          if (coll_latch_ && hit) {
+            c += w_coll_;
+          } else {
+            c += step_cost(s, u, u_prev, hint, hit);
+          }
           u_prev[0] = u[0], u_prev[1] = u[1];
         }
         cost_[k] = c;
@@ -657,6 +665,7 @@ class BiasedMPPINode : public rclcpp::Node {
   double noise_std_[NU];
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
+  bool coll_latch_;
   double w_coll_, clear_margin_, w_clear_, w_lat_, w_speed_, w_head_, w_steer_rate_, w_bound_, speed_scale_;
   std::vector<Prior> priors_;
   double la_off_, la_time_, la_min_, la_max_;
