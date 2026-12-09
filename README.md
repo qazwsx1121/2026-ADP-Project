@@ -59,6 +59,40 @@ bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
 - `git clone`은 호스트에서 해도 됩니다. 호스트의 공유 폴더(우분투 `dkrun.sh` 기준 `~/shared_dir`)에 받으면 컨테이너에서도 보입니다.
 - 새 터미널마다 `source /opt/ros/humble/setup.bash`, `source ~/forza_ws/race_stack/install/setup.bash`가 필요합니다. `~/.bashrc`에 추가해 두면 편합니다.
 
+### 1209_v3 (C24) 실행 방법
+
+`1209_v3` 의 기본 설정(`svg_mppi_light.yaml`)은 실험 C24 입니다. 아래 순서대로 하면 C24 로 주행합니다.
+
+```bash
+# [컨테이너] 1) 브랜치 받기 (실험·학습이 돌고 있지 않을 때)
+cd ~/shared_dir/2026-ADP-Project && git fetch origin && git checkout 1209_v3 && git pull
+
+# 2) 적용 + 빌드: svg_mppi, 공식 코드 사본(proj-svg_mppi, C24 수정 포함), particle_filter(팀 PF) 를 바꾸고 빌드
+bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
+
+# 3) 터미널 3개를 새로 열고 각각
+source /opt/ros/humble/setup.bash && source ~/forza_ws/race_stack/install/setup.bash
+
+# 4) 주행 (T1 -> T2 -> T3 순서, 앞 터미널이 뜬 뒤)
+PF_STAMP_SCAN=2 ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf   # T1 시뮬 + PF (실험과 같은 PF 시각 설정)
+ros2 launch svg_mppi svg_mppi_launch.xml                                                         # T2 SVG-MPPI, 기본 설정 = C24
+ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3     # T3 장애물 1, 3, 5 중 선택
+```
+
+- **빌드를 꼭 다시 해야 합니다** (2번). C24 의 예측 길이 조절, 안전 감속, guide 개선은 노드 코드에 있어서, 예전 빌드로 돌리면 새 파라미터가 무시되어 C24 가 아닙니다.
+- `PF_STAMP_SCAN=2` 는 PF 자세 시각을 갱신 시작 시각으로 찍습니다(C6b, C24 실험 조건). 빼도 주행은 되지만(PF 기본값 `publish`, 비교 seed 장애물 3개 5/5) 10바퀴가 약 2.6 s 느렸습니다.
+  PF 노드가 시작할 때 한 번 읽으므로 주행 중 `ros2 param set` 으로는 바뀌지 않습니다.
+- C24 로 돌고 있는지 확인: T1 로그 `[C6b] pose stamp: update_start`, T2 시작 로그 `safety speed governor: on (decel 3.0, margin 0.30, v_min 0.80, accel_up 2.0)`,
+  주행 중 5초마다 `horizon: 16 x 0.0xx s at x.xx m/s` (속도가 3.3 m/s 이하면 0.075 s, 5 m/s 이상이면 0.050 s).
+- 실험 도구로 10바퀴 평가 1회 (자동 복구 없음, 첫 충돌 / 10바퀴 / 180초 중 먼저 오는 것에서 종료, 결과는 `~/shared_dir/svg_mppi_exp/runs/`):
+
+```bash
+PF_STAMP_SCAN=2 bash ~/shared_dir/svg_mppi_exp/tools/run_exp.sh c24_o3_s2026 obs=3 seed=2026 eval=1 maxlaps=10 dur=180
+```
+
+- 다른 실험 설정과 비교하려면 `params=<yaml>` 를 붙입니다(예: `params=~/shared_dir/svg_mppi_exp/configs/learn1/s4_best_t38.yaml` = 학습1).
+  C24 와 같은 파일은 `svg_mppi_exp/configs/exp1208/C24_horizon_v.yaml` 입니다.
+
 ### 주행 (터미널 3개)
 
 ```bash
@@ -154,9 +188,10 @@ cd ~/forza_ws/race_stack
 
 ```bash
 # [터미널 1] 시뮬레이터 + 위치추정(파티클 필터) + RViz  (RViz는 이 launch가 함께 띄움)
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
+#   PF_STAMP_SCAN=2: PF 자세 시각 = 갱신 시작 시각 (C24 실험 조건, 1209_v3 부터)
+PF_STAMP_SCAN=2 ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
 
-# [터미널 2] Race Stack (SVG-MPPI, MPPI 조향, 기본 설정 svg_mppi_light.yaml)
+# [터미널 2] Race Stack (SVG-MPPI, MPPI 조향, 기본 설정 svg_mppi_light.yaml = 실험 C24)
 ros2 launch svg_mppi svg_mppi_launch.xml
 
 # [터미널 3] Race Manager (num_obstacles는 1, 3, 5 중 선택)
@@ -164,7 +199,7 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 ```
 
 - 위치추정은 반드시 `pose_source:=pf`입니다(gt는 감점).
-- T2는 기본으로 `svg_mppi_light.yaml`을 씁니다(샘플 3000, 스레드 4, 계산 약 20 ms). 다른 설정 파일을 쓰려면 `params:=<yaml 경로>`를 붙입니다.
+- T2는 기본으로 `svg_mppi_light.yaml`(= 실험 C24)을 씁니다(샘플 3000, 스레드 4, 계산 p95 12.8 ms / p99 13.0 ms, 이 PC). 다른 설정 파일을 쓰려면 `params:=<yaml 경로>`를 붙입니다.
 - 평가 중에는 파라미터를 바꾸지 않습니다. 시뮬레이터와 Race Manager는 수정하지 않았습니다.
 - 환경변수는 터미널 3개에서 `ROS_DOMAIN_ID`가 같아야 합니다(기본값 그대로 쓰면 됩니다).
 
