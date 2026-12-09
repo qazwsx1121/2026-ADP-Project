@@ -197,6 +197,11 @@ struct GuideCfg {
   // and the car hit while reversing the steering; at that range a new side cannot be driven anyway.
   double side_lock_s = 0.0;   // 0 = off
   double w_side_lock = 1e4;
+  // [12/09 C26b] apply w_side_lock only at stations abreast of the point ([s - a, s + obs_depth + a]); 0 = whole window
+  // (C26). The side test (d > o.d) also runs at stations after the obstacle, so a large lock blocked crossing back over
+  // to pass the next obstacle on the other side (C26 cmp s2026 lap 7: right of one obstacle, then the next one 2.5 m
+  // later on the left was penalised -> late switch -> hit).
+  double side_lock_abreast = 0.0;
 };
 
 struct ObsPt {
@@ -400,6 +405,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.w_prev", &GuideCfg::w_prev},             {"guide.w_obs", &GuideCfg::w_obs},
                 {"guide.w_side", &GuideCfg::w_side},
                 {"guide.side_lock_s", &GuideCfg::side_lock_s},   {"guide.w_side_lock", &GuideCfg::w_side_lock},
+                {"guide.side_lock_abreast", &GuideCfg::side_lock_abreast},
                 {"guide.max_slope", &GuideCfg::max_slope},       {"guide.static_margin", &GuideCfg::static_margin},
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
@@ -1058,7 +1064,11 @@ class SVGMPPINode : public rclcpp::Node {
         if (ad < c.obs_hard_d) soft += c.w_hard * (0.1 + c.obs_hard_d - ad);  // [12/09 C21]
         else if (ad < c.obs_clear_d + c.soft_margin) soft += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
         if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q])  // keep the side chosen before
-          soft += (c.side_lock_s > 0.0 && o.s < c.side_lock_s) ? c.w_side_lock : c.w_side;  // [12/09 C26]
+          soft += (c.side_lock_s > 0.0 && o.s < c.side_lock_s &&
+                   (c.side_lock_abreast <= 0.0 || (k * c.ds >= o.s - c.side_lock_abreast &&
+                                                    k * c.ds <= o.s + c.obs_depth + c.side_lock_abreast)))
+                      ? c.w_side_lock
+                      : c.w_side;  // [12/09 C26, C26b]
       }
       const double prev = std::isnan(prev_at[k]) ? 0.0 : c.w_prev * (d - prev_at[k]) * (d - prev_at[k]);
       return c.w_ref * d * d + soft + prev;
