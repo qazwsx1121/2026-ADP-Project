@@ -193,6 +193,18 @@ class BiasedMPPINode : public rclcpp::Node {
     w_steer_rate_ = declare_parameter<double>("cost.steer_rate", 0.05);
     w_bound_ = declare_parameter<double>("cost.track_bound", 0.0);
     speed_scale_ = declare_parameter<double>("cost.reference_speed_scale", 1.0);
+    // [12/10 B16] + progress * max(0, distance at the reference speed - distance along the raceline over the rollout) [per m],
+    // 0 = off. Seed 302 lap 8 (B15 dump): stopped at the outer wall of the hairpin for 25 s,
+    // standing still cost 155 (speed term only) while the only free prior (follow the gap) cost 620~730 (clearance near walls).
+    w_prog_ = declare_parameter<double>("cost.progress", 0.0);
+    // [12/10 B17] every sample's speed command <= sqrt(2 * brake_decel * (free length straight ahead - brake_margin)) at the
+    // predicted state (0 = off). Seed 999 lap 4: four obstacles 1 m apart, 97% of the samples collided and the survivors
+    // accelerated to 5.5 m/s inside the cluster.
+    brake_decel_ = declare_parameter<double>("mppi.brake_decel", 0.0);
+    brake_margin_ = declare_parameter<double>("mppi.brake_margin", 0.3);
+    // [12/10 B18] the cap never goes below brake_vmin (slow manoeuvring is left to the collision cost). B17 seed 42 lap 1:
+    // between two obstacles of an S every arc was short, speeds were capped to ~0 and the car dithered for 155 s.
+    brake_vmin_ = declare_parameter<double>("mppi.brake_vmin", 0.0);
     // [12/10 B12] speed command <= speed_cap * reference speed + speed_cap_add at the predicted position (0 = off), for every
     // sample before it is rolled out (the update then averages capped actions). B10 seed 42: while dodging, a sample at
     // 5.4 m/s (reference 3.0) won and the car reached the hairpin at 4.1 m/s (reference 2.3): beyond the 4 m horizon.
@@ -222,8 +234,12 @@ class BiasedMPPINode : public rclcpp::Node {
     rev_speed_ = declare_parameter<double>("priors.reverse_speed", -0.8);
     {
       const double vs = declare_parameter<double>("priors.reverse_speed_scale", 0.6);
+      // [12/10 B15] after reversing, follow the gap instead of pure pursuit on the raceline. Seed 302 lap 8: obstacles in the
+      // hairpin needed "outside, then inside"; stopped near the outer wall for 60 s, the reverse-then-raceline priors drove
+      // back into the first obstacle.
+      const bool then_gap = declare_parameter<bool>("priors.reverse_then_gap", false);
       for (double tr : declare_parameter<std::vector<double>>("priors.reverse_times", std::vector<double>{}))
-        for (int dir : {1, -1}) priors_.push_back({0.0, vs, false, tr, dir});
+        for (int dir : {1, -1}) priors_.push_back({0.0, vs, then_gap, tr, dir});
     }
     gap_rays_ = declare_parameter<int>("priors.gap.rays", 25);
     gap_fov_ = declare_parameter<double>("priors.gap.half_fov", 1.2);
@@ -476,6 +492,22 @@ class BiasedMPPINode : public rclcpp::Node {
   }
 
   // free length along a ray from (x, y) at heading th, up to L, keeping clearance r
+  // [12/10 B17] free length along the arc of curvature k from (x, y, th), up to L, keeping clearance r. Straight rays
+  // deadlocked B17 v1 (seed 7 lap 9): stopped at an obstacle, so every sample was capped to ~0 and could not turn.
+  double arc_free(double x, double y, double th, double k, double L, double r) const {
+    double t = 0.0;
+    while (t < L) {
+      const double d = obstacle_dist(x, y) - r;
+      if (d <= 0.0) return t;
+      const double ds = std::max(d, 0.5 * grid_res_);
+      x += ds * std::cos(th + 0.5 * k * ds);
+      y += ds * std::sin(th + 0.5 * k * ds);
+      th += k * ds;
+      t += ds;
+    }
+    return L;
+  }
+
   double ray_free(double x, double y, double th, double L, double r) const {
     const double c = std::cos(th), sn = std::sin(th);
     double t = 0.0;
@@ -620,6 +652,7 @@ class BiasedMPPINode : public rclcpp::Node {
         bool hit = false;
         double c = 0.0;
         double u_prev[NU] = {last_u_[0], last_u_[1]};
+        double ref_dist = 0.0;
         for (int t = 0; t < T; ++t) {
           double* u = &pert_[(static_cast<size_t>(k) * T + t) * NU];
           if (k < n_pri) {
@@ -632,6 +665,11 @@ class BiasedMPPINode : public rclcpp::Node {
             }
           }
           if (speed_cap_ > 0.0) u[SPEED] = std::min(u[SPEED], speed_cap_ * loc_[nearest_loc(s.x, s.y, hint)].v + speed_cap_add_);
+          if (brake_decel_ > 0.0 && u[SPEED] > 0.0) {  // [12/10 B17] can stop within the free length along the steered arc
+            const double L = u[SPEED] * u[SPEED] / (2.0 * brake_decel_) + brake_margin_;
+            const double f = arc_free(s.x, s.y, s.yaw, std::tan(u[STEER]) / wheelbase_, L, body_radius_);
+            if (f < L) u[SPEED] = std::min(u[SPEED], std::max(brake_vmin_, std::sqrt(2.0 * brake_decel_ * std::max(0.0, f - brake_margin_))));
+          }
           if (!(coll_freeze_ && hit)) step(s, u);
           if (coll_latch_ && hit) {
             c += w_coll_ + w_pen_ * penetration(s);
@@ -639,7 +677,11 @@ class BiasedMPPINode : public rclcpp::Node {
             c += step_cost(s, u, u_prev, hint, hit);
           }
           u_prev[0] = u[0], u_prev[1] = u[1];
+          ref_dist += loc_[hint].v * dt_;
         }
+        // [12/10 B16] progress deficit: distance the reference speed would cover minus the progress along the raceline (no
+        // reward beyond the reference: a plain progress reward drove the car to 9 m/s into the first corner)
+        if (w_prog_ > 0.0) c += w_prog_ * std::max(0.0, ref_dist - (hint - loc_start_) * wp_spacing_);
         cost_[k] = c;
         coll_[k] = hit;
       }
@@ -805,7 +847,7 @@ class BiasedMPPINode : public rclcpp::Node {
   double dt_, lambda_, eta_u_, eta_l_, lambda_min_, lambda_max_;
   bool update_lambda_, sample_null_, sample_prev_, sample_priors_, filter_u_;
   double noise_std_[NU];
-  double rev_speed_, speed_cap_, speed_cap_add_;
+  double rev_speed_, speed_cap_, speed_cap_add_, w_prog_, brake_decel_, brake_margin_, brake_vmin_;
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
   bool coll_latch_;
