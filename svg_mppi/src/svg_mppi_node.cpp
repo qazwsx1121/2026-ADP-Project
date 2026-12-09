@@ -145,6 +145,19 @@ struct GuideCfg {
   // the guide keeps running through the tight part. Pausing there snapped the reference back onto the obstacle
   // it was passing (hairpin-entrance crashes, seed 42/5). 0 = always pause (11/22 behaviour).
   double curv_keep_obs = 2.5;  // [m]
+  // [1210] speed limit on the shifted part of the guide path (generic physics rule, no track coordinates):
+  // v <= sqrt(a_lat / kappa) with kappa the curvature of the shifted path itself (weave included), and the car brakes
+  // towards it at a_dec (backward pass along the path). 0 = off (behaviour before).
+  double a_lat = 0.0;          // [m/s^2]
+  double a_dec = 3.0;          // [m/s^2]
+  // [1210] sight-distance speed limit (static map + pose only): D = raceline distance ahead that the lidar can see
+  // (line of sight in the static map to the raceline point and to +-vis_band beside it). A reference point x metres ahead
+  // gets v <= sqrt(vis_vmin^2 + 2 vis_a (D - x)) (vis_vmin beyond D): the car can still react to what appears at the
+  // edge of its view. vis_a = 0 -> off (behaviour before).
+  double vis_a = 0.0;          // [m/s^2]
+  double vis_vmin = 2.0;       // [m/s]
+  double vis_range = 8.0;      // [m] raceline distance checked ahead
+  double vis_band = 0.3;       // [m]
 };
 
 struct ObsPt {
@@ -320,7 +333,10 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
                 {"guide.max_curvature", &GuideCfg::max_curvature}, {"guide.curv_ahead", &GuideCfg::curv_ahead},
-                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs}};
+                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
+                {"guide.a_lat", &GuideCfg::a_lat},               {"guide.a_dec", &GuideCfg::a_dec},
+                {"guide.vis_a", &GuideCfg::vis_a},               {"guide.vis_vmin", &GuideCfg::vis_vmin},
+                {"guide.vis_range", &GuideCfg::vis_range},       {"guide.vis_band", &GuideCfg::vis_band}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -773,6 +789,60 @@ class SVGMPPINode : public rclcpp::Node {
     return ds;
   }
 
+  // [1210] sight-distance speed limit: how far along the raceline the lidar can see in the static map (walls only;
+  // obstacles are handled by the guide). Generic rule from map + pose, same for every track position.
+  void apply_sight_limit(const std::vector<Pose2D>& path, const Pose2D& robot, const GuideCfg& c, std::vector<Pose2D>* wps) {
+    const int n = static_cast<int>(path.size());
+    std::shared_ptr<const StaticMap> sm;
+    {
+      std::lock_guard<std::mutex> lk(map_mtx_);
+      sm = static_map_;
+    }
+    if (!sm || n < 10 || wps->empty()) return;
+    const int ir = nearest_index(path, robot.x, robot.y, vis_idx_, 30);
+    vis_idx_ = ir;
+    double lx = laser_offset_x_, ly = 0.0;
+    if (have_laser_tf_) lx = laser_tf_[0], ly = laser_tf_[1];
+    const double cy = std::cos(robot.yaw), sy = std::sin(robot.yaw);
+    const double x0 = robot.x + cy * lx - sy * ly, y0 = robot.y + sy * lx + cy * ly;
+    const double step = std::max(0.02, 0.5 * sm->res);
+    auto visible = [&](double x1, double y1) {
+      const double d = std::hypot(x1 - x0, y1 - y0);
+      const int m = std::max(2, static_cast<int>(std::ceil(d / step)));
+      for (int i = 1; i < m; ++i) {
+        const double f = static_cast<double>(i) / m;
+        if (sm->at(x0 + f * (x1 - x0), y0 + f * (y1 - y0)) < 0.5 * sm->res) return false;
+      }
+      return true;
+    };
+    double D = c.vis_range;
+    for (int m = 1; m < n; ++m) {
+      const int i = (ir + m) % n;
+      const double sr = s_rel(path, i, ir);
+      if (sr > c.vis_range) break;
+      if (sr < 0.2) continue;
+      const Pose2D& w = path[i];
+      bool ok = visible(w.x, w.y);
+      for (int side = -1; ok && side <= 1 && c.vis_band > 0.0; side += 2) {
+        const double off = side * c.vis_band;
+        if (off > w.dl || -off > w.dr) continue;  // beside the track
+        ok = visible(w.x - std::sin(w.psi) * off, w.y + std::cos(w.psi) * off);
+      }
+      if (!ok) {
+        D = sr;
+        break;
+      }
+    }
+    vis_dist_ = D;
+    const double sc = std::max(1e-3, ref_speed_scale_.load() * rl_speed_mult_);
+    double x = 0.0;
+    for (size_t k = 0; k < wps->size(); ++k) {
+      if (k > 0) x += std::hypot((*wps)[k].x - (*wps)[k - 1].x, (*wps)[k].y - (*wps)[k - 1].y);
+      const double cap = std::sqrt(c.vis_vmin * c.vis_vmin + 2.0 * c.vis_a * std::max(0.0, D - x));
+      (*wps)[k].vel = std::min((*wps)[k].vel, cap / sc);
+    }
+  }
+
   // [1208_v2] what the guide saw this cycle (RL observation; lidar + static map only)
   struct GuideInfo {
     int n_obs = 0;            // obstacle cells in the window
@@ -1096,6 +1166,34 @@ class SVGMPPINode : public rclcpp::Node {
       (*out)[i].y = path[i].y + std::cos(path[i].psi) * off;
       if (std::abs(off) > 0.1) (*out)[i].vel = path[i].vel * c.speed_scale;
     }
+    if (c.a_lat > 0.0) {  // [1210] curvature speed limit on the shifted part + braking towards it
+      const double sc = std::max(1e-3, ref_speed_scale_.load() * rl_speed_mult_);
+      std::vector<int> ids;
+      std::vector<double> offs;
+      for (int m = -15; m <= m_end && m < n - 15; ++m) {
+        const int i = ((ir + m) % n + n) % n;
+        ids.push_back(i);
+        offs.push_back(offset_at(s_rel(path, i, ir)));
+      }
+      const int U = static_cast<int>(ids.size()), h = 3;  // Menger curvature over +-0.3 m
+      std::vector<double> cap(U, INF);
+      for (int u = h; u + h < U; ++u) {
+        double om = 0.0;
+        for (int v = u - h; v <= u + h; ++v) om = std::max(om, std::abs(offs[v]));
+        if (om < 0.05) continue;  // unshifted raceline keeps its own speed profile
+        const Pose2D &A = (*out)[ids[u - h]], &B = (*out)[ids[u]], &C = (*out)[ids[u + h]];
+        const double ax = B.x - A.x, ay = B.y - A.y, bx = C.x - B.x, by = C.y - B.y, cx = C.x - A.x, cy = C.y - A.y;
+        const double den = std::hypot(ax, ay) * std::hypot(bx, by) * std::hypot(cx, cy);
+        const double kap = den > 1e-9 ? 2.0 * std::abs(ax * by - ay * bx) / den : 0.0;
+        cap[u] = std::sqrt(c.a_lat / std::max(kap, 1e-3));
+      }
+      for (int u = U - 2; u >= 0; --u) {
+        const double dsu = std::hypot((*out)[ids[u + 1]].x - (*out)[ids[u]].x, (*out)[ids[u + 1]].y - (*out)[ids[u]].y);
+        if (std::isfinite(cap[u + 1])) cap[u] = std::min(cap[u], std::sqrt(cap[u + 1] * cap[u + 1] + 2.0 * c.a_dec * dsu));
+      }
+      for (int u = 0; u < U; ++u)
+        if (std::isfinite(cap[u])) (*out)[ids[u]].vel = std::min((*out)[ids[u]].vel, cap[u] / sc);
+    }
     prev_guide_.clear();
     for (int k = 0; k <= K; ++k) prev_guide_.push_back({path[ir].s + k * c.ds, dsol[k]});
     prev_guide_track_len_ = track_len_snapshot_;
@@ -1373,7 +1471,8 @@ class SVGMPPINode : public rclcpp::Node {
       prev_guide_.clear();
     }
     if (rl_publish_obs_) update_rl_features(path, robot, gi, gc);
-    const auto wps = calc_waypoints(guide_on ? guided : path, robot);
+    auto wps = calc_waypoints(guide_on ? guided : path, robot);
+    if (gc.enable && gc.vis_a > 0.0) apply_sight_limit(path, robot, gc, &wps);  // [1210]
     if (!debug_dump_dir_.empty()) {
       std::lock_guard<std::mutex> lk(dbg_mtx_);
       last_wps_ = wps;
@@ -2082,6 +2181,8 @@ class SVGMPPINode : public rclcpp::Node {
            off_car = 0.0, track_len = 0.0;
     int n_obs = 0;
   };
+  int vis_idx_ = -1;          // [1210] sight-distance limit: raceline index hint (sdf thread)
+  double vis_dist_ = 0.0;     // [1210] last sight distance [m] (diagnostic)
   bool rl_enable_ = false, rl_publish_obs_ = false;
   int rl_obs_every_ = 4;
   double rl_timeout_ = 0.3, t_start_ = 0.0;

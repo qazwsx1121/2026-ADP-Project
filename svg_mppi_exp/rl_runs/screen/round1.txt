@@ -1,0 +1,6 @@
+# 1차 선별 (rl_base_k, 정책 없음 = 설정 파일 값). 각 40분, 인스턴스 2개
+S0_base |
+S1_alat6 | --set guide.a_lat=6
+S2_vis4 | --set guide.vis_a=4 --set guide.vis_vmin=2
+S3_side | --set guide.w_side=500 --set guide.lookahead=6.5
+S4_all | --set guide.a_lat=6 --set guide.vis_a=4 --set guide.vis_vmin=2 --set guide.w_side=500 --set guide.lookahead=6.5
