@@ -252,6 +252,12 @@ class SVGMPPINode : public rclcpp::Node {
     // MPPI's heading cost (q_angle 0.01) barely penalizes driving the raceline backwards; after a loop in a dead-end
     // pocket the car could accelerate the wrong way. Slow keeps the turning radius small so it can loop back.
     safety_wrong_way_v_ = declare_parameter<double>("safety.wrong_way_speed", 0.0);  // [m/s]
+    // [12/09 C25] no-way-out guard: when at least this fraction of the MPPI samples collide (0 = off), cap the speed at
+    // coll_speed (through safety_cap_, so it recovers at accel_up). The optimal-path cap above only brakes when the
+    // optimal path itself touches the obstacle map; at a blind hairpin exit with two obstacles 1 m apart (W24 s310) all
+    // samples collided for 0.5 s while the car kept 1.75 m/s and hit; C23 passed the same layout at 0.8-1.3 m/s.
+    safety_coll_rate_ = declare_parameter<double>("safety.coll_rate", 0.0);
+    safety_coll_speed_ = declare_parameter<double>("safety.coll_speed", 1.0);  // [m/s]
 
     // ---------------- mppi_controller.yaml (official names) ----------------
     control_sampling_time_ = declare_parameter<double>("control_sampling_time", 0.025);
@@ -558,6 +564,8 @@ class SVGMPPINode : public rclcpp::Node {
       else if (n == "safety.v_min") safety_vmin_ = q.as_double();
       else if (n == "safety.accel_up") safety_accel_ = q.as_double();
       else if (n == "safety.wrong_way_speed") safety_wrong_way_v_ = q.as_double();
+      else if (n == "safety.coll_rate") safety_coll_rate_ = q.as_double();
+      else if (n == "safety.coll_speed") safety_coll_speed_ = q.as_double();
       else if (n == "steer_1st_delay") {
         std::lock_guard<std::mutex> lk(params_mtx_);
         steer_1st_delay_param_ = q.as_double();
@@ -1574,6 +1582,12 @@ class SVGMPPINode : public rclcpp::Node {
       }
     }
     if (safety_enable_) speed = std::min(speed, safety_speed_cap(x0, best_seq));
+    if (safety_coll_rate_ > 0.0 && collision_rate >= safety_coll_rate_) {  // [12/09 C25]
+      safety_cap_ = std::min<double>(safety_cap_, safety_coll_speed_);
+      speed = std::min<double>(speed, safety_coll_speed_);
+      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "safety: %.0f%% of the samples collide -> speed %.2f m/s",
+                           100.0 * collision_rate, speed);
+    }
     if (safety_wrong_way_v_ > 0.0) {  // [12/08 C8] wrong-way guard
       const grid_map::Position here(robot.x, robot.y);
       if (ref_snapshot_.isInside(here) && std::abs(wrap(robot.yaw - ref_snapshot_.atPosition(kAngleLayer, here))) > M_PI / 2) {
@@ -1921,6 +1935,7 @@ class SVGMPPINode : public rclcpp::Node {
   std::atomic<bool> safety_enable_{false};
   std::atomic<double> safety_decel_{3.0}, safety_margin_{0.3}, safety_vmin_{0.8}, safety_accel_{2.0};
   std::atomic<double> safety_wrong_way_v_{0.0};  // [12/08 C8]
+  std::atomic<double> safety_coll_rate_{0.0}, safety_coll_speed_{1.0};  // [12/09 C25]
   double safety_cap_ = 1e9;  // control thread only
   std::vector<double> safety_offsets_;  // collision check points (copied from params at startup)
   std::deque<double> steer_hist_;  // control thread only
