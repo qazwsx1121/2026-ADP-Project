@@ -1,0 +1,1 @@
+/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py --name T2_alat6_head_dt075 --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --minutes 40 --set guide.a_lat=6 --set guide.init_heading=1 --set common.prediction_interval=0.075

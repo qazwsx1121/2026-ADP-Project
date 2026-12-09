@@ -1,0 +1,12 @@
+[2026-12-10 05:42:49] build svg_mppi
+
+Summary: 1 package finished [7.85s]
+[2026-12-10 05:42:57] screen T1_alat6_head:  --set guide.a_lat=6 --set guide.init_heading=1
+[2026-12-10 06:25:49] screen T1_alat6_head done: 43 episodes; total 41 ep, 314.4 laps, 15 crashes (4.77/100 laps)
+[2026-12-10 06:25:49] screen T2_alat6_head_dt075:  --set guide.a_lat=6 --set guide.init_heading=1 --set common.prediction_interval=0.075
+[2026-12-10 07:07:21] screen T2_alat6_head_dt075 done: 46 episodes; total 45 ep, 301.7 laps, 25 crashes (8.29/100 laps)
+[2026-12-10 07:07:21] screen T3_alat4_head:  --set guide.a_lat=4 --set guide.init_heading=1
+[2026-12-10 07:49:37] screen T3_alat4_head done: 41 episodes; total 39 ep, 303.5 laps, 13 crashes (4.28/100 laps)
+[2026-12-10 07:49:37] screen T4_alat6_head_k06:  --set guide.a_lat=6 --set guide.init_heading=1 --set guide.max_ref_kappa=0.6
+[2026-12-10 08:32:23] screen T4_alat6_head_k06 done: 44 episodes; total 41 ep, 300.4 laps, 16 crashes (5.33/100 laps)
+[2026-12-10 08:32:23] queue done
