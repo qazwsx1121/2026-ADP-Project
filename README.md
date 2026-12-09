@@ -69,6 +69,7 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 
 - T2 기본 설정은 `svg_mppi_light.yaml`입니다(샘플 3000, 스레드 4). 실험·검증은 모두 이 설정으로 했습니다. 공식 샘플 수(8000)로 돌리려면 T2에
   `params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi.yaml`을 붙입니다(이 PC에서는 계산이 25 ms를 넘음).
+- [12/07 학습1] `svg_mppi_light.yaml` 에 4단계 Optuna 최고 설정(`svg_mppi_exp/configs/learn1/s4_best_t38.yaml`)의 값 8개를 넣었습니다: 속도 배율 1.244, guide 켬, guide 시작 거리 4.54 m, 회피 중 속도 배율 0.83, guide 곡률 기준 1.08, 충돌 비용 1.31, 조향 공분산 0.0144, 예측 16스텝.
 - 주행 중 파라미터 변경: `ros2 param set /svg_mppi <이름> <값>` (예: `reference_sdf.reference_speed_scale 1.2`, `svg_mppi.lambda 1.0`, `guide.enable true`)
 
 ### Berlin 데모의 지도 기준 PF 초기화

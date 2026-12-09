@@ -87,7 +87,7 @@ ros2 param set /svg_mppi reference_sdf.reference_speed_scale 1.2   # 전체 속�
 ros2 param set /svg_mppi svg_mppi.lambda 5.0                        # solver 재생성 로그: "new solver built ..."
 ```
 
-### 2) 장애물 순서를 고려한 가이드 기준 경로 (`guide.*`, 기본 꺼짐)
+### 2) 장애물 순서를 고려한 가이드 기준 경로 (`guide.*`, 노드 기본 꺼짐 / `svg_mppi_light.yaml` 은 켬)
 교수님 피드백(연속 장애물에서 SVG 선택 유도)에 대한 구현. 공식 solver 는 그대로이고 **기준 경로(reference SDF)만** 바꾼다.
 1. 라이다 점 중 정적 지도(`/map`)의 벽에서 `guide.static_margin` 이상 떨어진 점 = 장애물 (0.1 m 격자, `guide.memory` 초 기억)
 2. 레이스라인 기준 Frenet 좌표(s, d)로 바꿔 앞쪽 `guide.lookahead` m 안의 장애물 열 전체를 본다
