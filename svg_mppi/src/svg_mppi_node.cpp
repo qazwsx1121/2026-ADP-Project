@@ -150,6 +150,13 @@ struct GuideCfg {
   // raceline, parallel to it, and starts from the car's own heading.
   double kappa_max = 0.0;    // [1/m] 0 = off (original first-order DP)
   double w_kappa = 1000.0;   // cost per (1/m above kappa_max) per meter
+  // [12/09 C27] the car's own turning limit as a hard limit. Above kappa_max a step costs only w_kappa * excess * ds
+  // (~125 for the 0.8 1/m kink of one slope step on top of a 0.8 1/m hairpin), against 1e4/m for obstacle proximity
+  // and w_hard for a clearance violation, so the guide planned inside lines at the blind hairpin exit that the car
+  // (max ~1.37 1/m at full lock) could not drive; MPPI stayed outside, the guide kept re-planning inside from the car's
+  // state until that side was blocked, then flipped too late (seed 310, 318 hairpin-exit crashes). Above kappa_hard a
+  // step costs w_hard * (0.1 + excess) * ds like a clearance violation. 0 = off.
+  double kappa_hard = 0.0;   // [1/m]
   // [12/08 C3c] obstacle clearance per DP node was |d - d_obs| inside a station window around the obstacle. In a tight
   // curve the Frenet frame fans out on the outside, so an offset that is "0.7 m beside the obstacle" at a station
   // before it is physically far off to the outside (dead-end pocket) and the car arrives at the gap at a bad angle.
@@ -414,6 +421,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.tight_obs_kappa", &GuideCfg::tight_obs_kappa}, {"guide.tight_obs_dist", &GuideCfg::tight_obs_dist},
                 {"guide.tight_obs_scale", &GuideCfg::tight_obs_scale}, {"guide.tight_obs_hold", &GuideCfg::tight_obs_hold},
                 {"guide.kappa_max", &GuideCfg::kappa_max},       {"guide.w_kappa", &GuideCfg::w_kappa},
+                {"guide.kappa_hard", &GuideCfg::kappa_hard},
                 {"guide.obs_euclid", &GuideCfg::obs_euclid},     {"guide.static_margin_v", &GuideCfg::static_margin_v},
                 {"guide.rejoin_d", &GuideCfg::rejoin_d},         {"guide.rejoin_psi", &GuideCfg::rejoin_psi},
                 {"guide.rejoin_max_s", &GuideCfg::rejoin_max_s}, {"guide.obs_ray", &GuideCfg::obs_ray},
@@ -1110,6 +1118,8 @@ class SVGMPPINode : public rclcpp::Node {
               }
               double tc = pc + c.w_smooth * d1 * d1 * c.ds + nck[j] * c.ds;
               if (std::abs(kp) > c.kappa_max) tc += c.w_kappa * (std::abs(kp) - c.kappa_max) * c.ds;
+              if (c.kappa_hard > 0.0 && std::abs(kp) > c.kappa_hard)  // [12/09 C27]
+                tc += c.w_hard * (0.1 + std::abs(kp) - c.kappa_hard) * c.ds;
               const size_t a = at(k, j, sn);
               if (tc < C2[a]) C2[a] = tc, F2[a] = sp, any = true;
             }
