@@ -209,6 +209,13 @@ struct GuideCfg {
   // to pass the next obstacle on the other side (C26 cmp s2026 lap 7: right of one obstacle, then the next one 2.5 m
   // later on the left was penalised -> late switch -> hit).
   double side_lock_abreast = 0.0;
+  // [12/09 C28] the obstacle clearance cost of a node was summed over every obstacle cell near it, so it grew with the
+  // number of cells seen, not with how close the node is. When every route breaks the clearance (seed 310 hairpin exit:
+  // the outer gap at the second box is 0.33 m, the inner gap at the first 0.59 m), the DP compared sums whose size
+  // changed with each scan (2 -> 13 cells on the second box as it came into view) and switched sides 4-6 times in the
+  // last 2 s (C24: 0/6 there). With obs_nearest > 0 a node pays only for its nearest cell (the largest penalty), so the
+  // route with more room is always the cheaper one. 0 = sum (old).
+  double obs_nearest = 0.0;
 };
 
 struct ObsPt {
@@ -414,6 +421,7 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.w_side", &GuideCfg::w_side},
                 {"guide.side_lock_s", &GuideCfg::side_lock_s},   {"guide.w_side_lock", &GuideCfg::w_side_lock},
                 {"guide.side_lock_abreast", &GuideCfg::side_lock_abreast},
+                {"guide.obs_nearest", &GuideCfg::obs_nearest},
                 {"guide.max_slope", &GuideCfg::max_slope},       {"guide.static_margin", &GuideCfg::static_margin},
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
@@ -1062,6 +1070,7 @@ class SVGMPPINode : public rclcpp::Node {
       if (wd < 0.05) return INF;                                  // inside a wall
       if (wd < c.wall_clear) soft += 1e3 * (c.wall_clear - wd);  // too close to a wall
       if (wd < c.wall_hard_d) soft += c.w_hard * (0.1 + c.wall_hard_d - wd);  // [12/09 C21]
+      double pen_max = 0.0;  // [12/09 C28]
       for (int q : st_obs[k]) {
         const auto& o = obs[q];
         double ad = std::abs(d - o.d);
@@ -1069,9 +1078,12 @@ class SVGMPPINode : public rclcpp::Node {
           const double u = std::clamp((x - o.x) * o.tx + (y - o.y) * o.ty, 0.0, c.obs_depth);
           ad = std::hypot(x - (o.x + u * o.tx), y - (o.y + u * o.ty));
         }
-        if (ad < c.obs_clear_d) soft += 1e4 * (c.obs_clear_d - ad);
-        if (ad < c.obs_hard_d) soft += c.w_hard * (0.1 + c.obs_hard_d - ad);  // [12/09 C21]
-        else if (ad < c.obs_clear_d + c.soft_margin) soft += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
+        double pen = 0.0;
+        if (ad < c.obs_clear_d) pen += 1e4 * (c.obs_clear_d - ad);
+        if (ad < c.obs_hard_d) pen += c.w_hard * (0.1 + c.obs_hard_d - ad);  // [12/09 C21]
+        else if (ad < c.obs_clear_d + c.soft_margin) pen += c.w_obs * std::pow(c.obs_clear_d + c.soft_margin - ad, 2);
+        if (c.obs_nearest > 0.0) pen_max = std::max(pen_max, pen);
+        else soft += pen;
         if (prev_side[q] != 0 && (d > o.d ? 1 : -1) != prev_side[q])  // keep the side chosen before
           soft += (c.side_lock_s > 0.0 && o.s < c.side_lock_s &&
                    (c.side_lock_abreast <= 0.0 || (k * c.ds >= o.s - c.side_lock_abreast &&
@@ -1079,6 +1091,7 @@ class SVGMPPINode : public rclcpp::Node {
                       ? c.w_side_lock
                       : c.w_side;  // [12/09 C26, C26b]
       }
+      soft += pen_max;
       const double prev = std::isnan(prev_at[k]) ? 0.0 : c.w_prev * (d - prev_at[k]) * (d - prev_at[k]);
       return c.w_ref * d * d + soft + prev;
     };
