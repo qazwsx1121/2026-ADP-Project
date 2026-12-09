@@ -1,0 +1,1 @@
+/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py --name S3_side --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --minutes 40 --set guide.w_side=500 --set guide.lookahead=6.5

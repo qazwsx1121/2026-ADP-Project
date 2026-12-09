@@ -1,0 +1,15 @@
+[2026-12-10 01:52:18] build svg_mppi
+
+Summary: 1 package finished [9.88s]
+[2026-12-10 01:52:28] screen S0_base: 
+Terminated
+[2026-12-10 02:52:50] screen S0_base done: 51 episodes; total 51 ep, 352.2 laps, 22 crashes (6.25/100 laps)
+[2026-12-10 02:52:50] screen S1_alat6:  --set guide.a_lat=6
+[2026-12-10 03:35:04] screen S1_alat6 done: 43 episodes; total 42 ep, 323.3 laps, 15 crashes (4.64/100 laps)
+[2026-12-10 03:35:04] screen S2_vis4:  --set guide.vis_a=4 --set guide.vis_vmin=2
+[2026-12-10 04:16:57] screen S2_vis4 done: 46 episodes; total 45 ep, 340.0 laps, 19 crashes (5.59/100 laps)
+[2026-12-10 04:16:57] screen S3_side:  --set guide.w_side=500 --set guide.lookahead=6.5
+[2026-12-10 04:58:11] screen S3_side done: 51 episodes; total 48 ep, 323.5 laps, 22 crashes (6.80/100 laps)
+[2026-12-10 04:58:11] screen S4_all:  --set guide.a_lat=6 --set guide.vis_a=4 --set guide.vis_vmin=2 --set guide.w_side=500 --set guide.lookahead=6.5
+[2026-12-10 05:40:01] screen S4_all done: 48 episodes; total 46 ep, 315.1 laps, 21 crashes (6.66/100 laps)
+[2026-12-10 05:40:01] queue done

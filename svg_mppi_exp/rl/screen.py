@@ -204,7 +204,8 @@ def main():
     dead, t0 = set(), time.time()
     tot = dict(laps=0.0, crash=0, ep=0)
     try:
-        while len(dead) < args.actors:
+        while len(dead) < args.actors and any(p.is_alive() for p in procs) or not q_out.empty():
+            # (an actor's last "dead" message can be lost: cancel_join_thread -> also stop when all actors exited)
             if time.time() - t0 > args.minutes * 60 and not stop.is_set():
                 stop.set()
                 print(f"[screen] time up, finishing running episodes", flush=True)

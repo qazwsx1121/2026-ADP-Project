@@ -1,0 +1,1 @@
+/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py --name S2_vis4 --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --minutes 40 --set guide.vis_a=4 --set guide.vis_vmin=2

@@ -1,0 +1,4 @@
+T1_alat6_head | --set guide.a_lat=6 --set guide.init_heading=1
+T2_alat6_head_dt075 | --set guide.a_lat=6 --set guide.init_heading=1 --set common.prediction_interval=0.075
+T3_alat4_head | --set guide.a_lat=4 --set guide.init_heading=1
+T4_alat6_head_k06 | --set guide.a_lat=6 --set guide.init_heading=1 --set guide.max_ref_kappa=0.6

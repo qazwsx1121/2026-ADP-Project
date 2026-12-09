@@ -158,6 +158,9 @@ struct GuideCfg {
   double vis_vmin = 2.0;       // [m/s]
   double vis_range = 8.0;      // [m] raceline distance checked ahead
   double vis_band = 0.3;       // [m]
+  // [1210] start the curvature-aware DP from the car's actual heading (virtual point ds behind the car along its yaw),
+  // so a plan the car cannot turn into from where it is pointing costs w_kappa like any other too-tight turn. 0 = off.
+  double init_heading = 0.0;
 };
 
 struct ObsPt {
@@ -336,7 +339,8 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
                 {"guide.a_lat", &GuideCfg::a_lat},               {"guide.a_dec", &GuideCfg::a_dec},
                 {"guide.vis_a", &GuideCfg::vis_a},               {"guide.vis_vmin", &GuideCfg::vis_vmin},
-                {"guide.vis_range", &GuideCfg::vis_range},       {"guide.vis_band", &GuideCfg::vis_band}};
+                {"guide.vis_range", &GuideCfg::vis_range},       {"guide.vis_band", &GuideCfg::vis_band},
+                {"guide.init_heading", &GuideCfg::init_heading}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -1074,6 +1078,14 @@ class SVGMPPINode : public rclcpp::Node {
               const double pc = c2[S(k - 1, i, mp)];
               if (!std::isfinite(pc)) continue;
               double extra = 0.0;
+              if (k == 1 && c.init_heading > 0.0) {  // [1210] turn from the car's heading into segment 0 -> 1
+                const double vx0 = px[P(0, i)] - c.ds * std::cos(robot.yaw), vy0 = py[P(0, i)] - c.ds * std::sin(robot.yaw);
+                const double ax = px[P(0, i)] - vx0, ay = py[P(0, i)] - vy0;
+                const double cx = px[P(k, j)] - vx0, cy = py[P(k, j)] - vy0;
+                const double den = std::hypot(ax, ay) * lb * std::hypot(cx, cy);
+                const double kap = den > 1e-9 ? 2.0 * std::abs(ax * by - ay * bx) / den : 0.0;
+                if (kap > c.max_ref_kappa) extra = c.init_heading * c.w_kappa * (kap - c.max_ref_kappa) * c.ds;
+              }
               if (k >= 2) {
                 const int ip = i - (mp - jmax);
                 const double ax = px[P(k - 1, i)] - px[P(k - 2, ip)], ay = py[P(k - 1, i)] - py[P(k - 2, ip)];
