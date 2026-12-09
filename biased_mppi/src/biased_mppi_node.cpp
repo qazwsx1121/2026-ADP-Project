@@ -167,6 +167,10 @@ class BiasedMPPINode : public rclcpp::Node {
     v_min_ = declare_parameter<double>("vehicle.min_speed", 0.0);
     body_offsets_ = declare_parameter<std::vector<double>>("vehicle.collision_offsets", {-0.19, 0.0, 0.19});
     body_radius_ = declare_parameter<double>("vehicle.collision_radius", 0.17);
+    // [12/10 B5] tyre friction: path curvature limited to max_lat_accel / v^2 (0 = pure kinematic model). The simulator is a
+    // single-track model with mu = 1.05: at 3.3 m/s full steer (kinematic radius 0.74 m) would need 14.7 m/s^2 and the car
+    // understeers. Seed 2026 lap 2: MPPI accelerated to 3.3 m/s at full steer around the hairpin apex into the outer wall.
+    max_lat_accel_ = declare_parameter<double>("vehicle.max_lat_accel", 0.0);
 
     // --- cost ---
     w_coll_ = declare_parameter<double>("cost.collision", 1e4);
@@ -174,6 +178,10 @@ class BiasedMPPINode : public rclcpp::Node {
     // false (B0): only steps inside an obstacle cost -> driving fast THROUGH a wall looked cheaper than stopping
     // (seed 2026: all samples colliding at the hairpin, MPPI accelerated to 3.4 m/s at full steer into the wall).
     coll_latch_ = declare_parameter<bool>("cost.collision_latch", false);
+    // [12/10 B10] with the latch: after the first hit the predicted car stays where it hit (it would stop there). Otherwise
+    // a fast sample drove through an obstacle, came out with zero overlap and looked cheaper than one stopped at it
+    // (B9 seed 2026 o5 lap 5: full steer + 3.9 m/s into the obstacle while 98% of the samples collided).
+    coll_freeze_ = declare_parameter<bool>("cost.collision_freeze", false);
     // [12/10 B2] + penetration * (overlap depth [m]) at every step in collision (also after the latch). Without it a car
     // already touching the wall in the model gives every sample the same cost and nothing steers it away (seed 301).
     w_pen_ = declare_parameter<double>("cost.penetration", 0.0);
@@ -185,6 +193,10 @@ class BiasedMPPINode : public rclcpp::Node {
     w_steer_rate_ = declare_parameter<double>("cost.steer_rate", 0.05);
     w_bound_ = declare_parameter<double>("cost.track_bound", 0.0);
     speed_scale_ = declare_parameter<double>("cost.reference_speed_scale", 1.0);
+    // [12/10 B7] speed cost on the speed ALONG the raceline (v cos(heading error)) instead of |v|. With |v| the car circled for
+    // 60 s in the open area before two obstacles it could only pass slowly (seed 2026 lap 5): circling at 2.5 m/s looked
+    // cheaper than creeping through.
+    speed_along_ = declare_parameter<bool>("cost.speed_along", false);
 
     // --- ancillary controllers (priors) ---
     const auto p_off = declare_parameter<std::vector<double>>("priors.offsets", {0.0, 0.4, -0.4, 0.0});
@@ -394,11 +406,16 @@ class BiasedMPPINode : public rclcpp::Node {
     s.steer = std::clamp(s.steer + ds, -max_steer_, max_steer_);
     const double a = std::clamp(speed_gain_ * (u[SPEED] - s.v), -max_decel_, max_accel_);
     const double v_mid = s.v + 0.5 * a * dt_;
-    const double yaw_mid = s.yaw + 0.5 * v_mid * std::tan(s.steer) / wheelbase_ * dt_;
+    double kappa = std::tan(s.steer) / wheelbase_;
+    if (max_lat_accel_ > 0.0) {
+      const double kmax = max_lat_accel_ / std::max(1e-3, v_mid * v_mid);
+      kappa = std::clamp(kappa, -kmax, kmax);
+    }
+    const double yaw_mid = s.yaw + 0.5 * v_mid * kappa * dt_;
     s.x += v_mid * std::cos(yaw_mid) * dt_;
     s.y += v_mid * std::sin(yaw_mid) * dt_;
-    s.yaw += v_mid * std::tan(s.steer) / wheelbase_ * dt_;
-    s.v = std::max(0.0, s.v + a * dt_);
+    s.yaw += v_mid * kappa * dt_;
+    s.v = std::max(std::min(0.0, v_min_), s.v + a * dt_);  // [12/10 B9] reverse allowed when vehicle.min_speed < 0
   }
 
   double penetration(const State& s) const {
@@ -425,8 +442,9 @@ class BiasedMPPINode : public rclcpp::Node {
     const Wp& w = loc_[hint];
     const double e = -std::sin(w.psi) * (s.x - w.x) + std::cos(w.psi) * (s.y - w.y);  // + = left of the raceline
     c += w_lat_ * e * e;
-    c += w_speed_ * (s.v - w.v) * (s.v - w.v);
     const double he = wrap(s.yaw - w.psi);
+    const double v_eff = speed_along_ ? s.v * std::cos(he) : s.v;
+    c += w_speed_ * (v_eff - w.v) * (v_eff - w.v);
     c += w_head_ * he * he;
     const double sr = (u[STEER] - u_prev[STEER]) / dt_;
     c += w_steer_rate_ * sr * sr;
@@ -528,7 +546,9 @@ class BiasedMPPINode : public rclcpp::Node {
       }
       build_local_raceline(X, Y, yaw);
     }
+    const auto t_a = std::chrono::steady_clock::now();
     build_obstacle_field(*scan);
+    const auto t_b = std::chrono::steady_clock::now();
 
     // steering state: the simulator moves the wheels toward the last command at max_steer_vel
     steer_est_ += std::clamp(last_u_[STEER] - steer_est_, -max_steer_vel_ * dt_ctrl_, max_steer_vel_ * dt_ctrl_);
@@ -584,7 +604,7 @@ class BiasedMPPINode : public rclcpp::Node {
         for (int t = 0; t < T; ++t) {
           double* u = &pert_[(static_cast<size_t>(k) * T + t) * NU];
           if (k < n_pri) prior_action(s, priors_[k], hint, u);
-          step(s, u);
+          if (!(coll_freeze_ && hit)) step(s, u);
           if (coll_latch_ && hit) {
             c += w_coll_ + w_pen_ * penetration(s);
           } else {
@@ -597,6 +617,7 @@ class BiasedMPPINode : public rclcpp::Node {
       }
     }
 
+    const auto t_c = std::chrono::steady_clock::now();
     // --- weights and update (mppi_torch simple mode) ---
     const double cmin = *std::min_element(cost_.begin(), cost_.end());
     std::vector<double> w(K);
@@ -659,7 +680,10 @@ class BiasedMPPINode : public rclcpp::Node {
       for (int k = 0; k < n_pri; ++k) std::fprintf(dump_, ",%.1f,%d", cost_[k], static_cast<int>(coll_[k]));
       std::fprintf(dump_, ",%.1f,%.3f,%.3f,%.3f,%.3f,%.3f\n", rmin, nr ? static_cast<double>(rcoll) / nr : 0.0, u_out[0], u_out[1], U_[(T - 1) * NU], prior_w);
     }
-    if (calc_ms > dt_ctrl_ * 1e3) RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "cycle %.1f ms > %.0f ms", calc_ms, dt_ctrl_ * 1e3);
+    if (calc_ms > dt_ctrl_ * 1e3)  // [12/10] where the time went (a 2.4 s stall was seen once)
+      RCLCPP_WARN(get_logger(), "cycle %.1f ms > %.0f ms: pose+raceline %.1f, field %.1f, rollouts %.1f, rest %.1f (dt %.3f, v %.2f)", calc_ms,
+                  dt_ctrl_ * 1e3, std::chrono::duration<double, std::milli>(t_a - t0).count(), std::chrono::duration<double, std::milli>(t_b - t_a).count(), std::chrono::duration<double, std::milli>(t_c - t_b).count(),
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_c).count(), dt_, v);
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 5000, "calc %.1f ms, dt %.3f, lambda %.3g, eta %.1f, prior weight %.2f, collide %.0f%%, v_cmd %.2f",
                          calc_ms, dt_, lambda_, eta, prior_w, 100.0 * n_coll / K, u_out[SPEED]);
   }
@@ -756,6 +780,9 @@ class BiasedMPPINode : public rclcpp::Node {
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
   bool coll_latch_;
+  bool coll_freeze_;
+  bool speed_along_;
+  double max_lat_accel_;
   int gap_rays_;
   double gap_fov_, gap_margin_, gap_align_, gap_rmin_, gap_rtime_, gap_rmax_, gap_decel_;
   double horizon_dist_, dt_min_, dt_max_, dt_prev_;
