@@ -247,7 +247,11 @@ class MPCC:
         self.ubg = np.concatenate([np.atleast_1d(v) for v in ubg]).astype(float)
         if c.solver == 'ipopt':
             base = {'ipopt.print_level': 0, 'print_time': 0, 'ipopt.sb': 'yes',
-                    'ipopt.max_iter': 100, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2}
+                    'ipopt.max_iter': 100, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2,
+                    # A solve past this is useless for control; bounded so that a
+                    # pathological problem cannot freeze the node (CasADi keeps
+                    # the GIL during the call).
+                    'ipopt.max_wall_time': 0.25}
             # A cold start needs the default barrier (mu_init 0.1): with a small
             # barrier IPOPT settles on the standstill local optimum. Warm starts
             # from the shifted previous solution use a small barrier.

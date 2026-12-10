@@ -291,6 +291,10 @@ class MpccNode(Node):
         recent = self.solve_times[-10:]
         lead = min(max(float(np.median(recent)) + 0.005 if recent else 0.03, LEAD_MIN), LEAD_MAX)
         state = self.predict(self.estimate(0.0), lead)
+        if not np.all(np.isfinite(state)):
+            log("BAD_STATE", time.monotonic(), *state)
+            self.fail_streak += 1
+            return
         self.s = self.track.project(state[0], state[1], self.s)
         _, car_n = self.field.to_path(state[None, :2])
         with self.field_lock:
@@ -412,6 +416,10 @@ def main():
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+        # Leave even if a thread is stuck: a node that keeps running after the
+        # stop request would hold the last command or keep publishing.
+        sys.stdout.flush()
+        os._exit(0)
 
 
 if __name__ == '__main__':
