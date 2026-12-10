@@ -1,0 +1,9 @@
+<launch>
+    <!-- Biased-MPPI controller: /scan + /car_state/odom + /global_waypoints_scaled -> /drive (steering and speed)
+         usage: ros2 launch biased_mppi biased_mppi_launch.xml [params:=<yaml>] -->
+    <arg name="params" default="$(find-pkg-share biased_mppi)/config/biased_mppi.yaml"/>
+    <node pkg="biased_mppi" exec="biased_mppi_node" name="biased_mppi" output="screen">
+        <param from="$(var params)"/>
+        <param name="drive_publish_enabled" value="true"/>
+    </node>
+</launch>

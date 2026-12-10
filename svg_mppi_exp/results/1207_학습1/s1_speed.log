@@ -1,0 +1,21 @@
+run=20261207_212139_L1s1_r1_x1.00 end=time streak=3 best=15.67 hits=0 steer_flips_per100=47.54768392370572 pf_jumps=0 calc_p95=10.59
+scale 1.00 rep 1: best=15.670 mean=15.703 streak=3 flips=47.548 calc_p95=10.590 -> PASS
+run=20261207_212254_L1s1_r2_x1.00 end=time streak=3 best=15.68 hits=0 steer_flips_per100=47.19202898550725 pf_jumps=0 calc_p95=10.48
+scale 1.00 rep 2: best=15.680 mean=15.710 streak=3 flips=47.192 calc_p95=10.480 -> PASS
+run=20261207_212408_L1s1_r1_x1.20 end=time streak=3 best=13.089 hits=0 steer_flips_per100=46.298283261802574 pf_jumps=0 calc_p95=10.62
+scale 1.20 rep 1: best=13.089 mean=13.106 streak=3 flips=46.298 calc_p95=10.620 -> PASS
+run=20261207_212515_L1s1_r2_x1.20 end=time streak=3 best=13.06 hits=0 steer_flips_per100=47.3823373876256 pf_jumps=0 calc_p95=10.8
+scale 1.20 rep 2: best=13.060 mean=13.097 streak=3 flips=47.382 calc_p95=10.800 -> PASS
+run=20261207_212622_L1s1_r1_x1.40 end=time streak=3 best=11.3 hits=0 steer_flips_per100=35.834333733493395 pf_jumps=0 calc_p95=10.97
+scale 1.40 rep 1: best=11.300 mean=11.306 streak=3 flips=35.834 calc_p95=10.970 -> PASS
+run=20261207_212724_L1s1_r2_x1.40 end=time streak=3 best=11.32 hits=0 steer_flips_per100=35.69711538461539 pf_jumps=4 calc_p95=10.77
+scale 1.40 rep 2: best=11.320 mean=11.350 streak=3 flips=35.697 calc_p95=10.770 -> FAIL pf_jumps 4
+run=20261207_212825_L1s1_r1_x1.25 end=time streak=3 best=12.58 hits=0 steer_flips_per100=46.62236987818383 pf_jumps=0 calc_p95=10.62
+scale 1.25 rep 1: best=12.580 mean=12.600 streak=3 flips=46.622 calc_p95=10.620 -> PASS
+run=20261207_212930_L1s1_r2_x1.25 end=time streak=3 best=12.57 hits=0 steer_flips_per100=44.529961517317204 pf_jumps=0 calc_p95=10.76
+scale 1.25 rep 2: best=12.570 mean=12.620 streak=3 flips=44.530 calc_p95=10.760 -> PASS
+run=20261207_213037_L1s1_r1_x1.30 end=time streak=3 best=12.09 hits=0 steer_flips_per100=40.30525720746184 pf_jumps=0 calc_p95=10.6
+scale 1.30 rep 1: best=12.090 mean=12.133 streak=3 flips=40.305 calc_p95=10.600 -> PASS
+run=20261207_213143_L1s1_r2_x1.30 end=time streak=3 best=12.13 hits=0 steer_flips_per100=45.642201834862384 pf_jumps=1 calc_p95=10.63
+scale 1.30 rep 2: best=12.130 mean=12.153 streak=3 flips=45.642 calc_p95=10.630 -> FAIL pf_jumps 1
+=== stage 1 result: highest stable scale = 1.25  (first failing = 1.3)

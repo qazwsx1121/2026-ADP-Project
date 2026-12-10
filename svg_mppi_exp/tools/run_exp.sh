@@ -10,7 +10,7 @@
 #   obs=0 seed=2026    race_manager 장애물 수 / seed
 #   gui=0              1이면 RViz + 전광판 창을 띄움 (WSLg)
 #   recover=1          충돌/정지 시 자동 복구
-#   set="a:=1 b:=2"    시작 후 ros2 param set /svg_mppi 로 바꿀 값 (공백 구분, 이름:=값)
+#   set="a:=1 b:=2"    시작 후 ros2 param set /biased_mppi 로 바꿀 값 (공백 구분, 이름:=값)
 #   sched=<yaml>       param_scheduler.py 표 (구간/장애물별 파라미터 자동 변경)
 #   debug=1            조향이 뒤집히는 순간 solver 상태를 OUT/flip_*.json 으로 저장
 #   dbgp=0.1 dbgn=100  (debug=1 과 같이) 뒤집힘과 상관없이 0.1 s 마다 저장, 샘플 궤적 100개
@@ -27,7 +27,7 @@
 # 결과: ~/shared_dir/svg_mppi_exp/runs/<날짜_시간>_<tag>/  (race_result_*.json/png, trace.csv, events.csv, *.log)
 
 TAG=${1:-run}; shift
-dur=120; params=""; mode=svg_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
+dur=120; params=""; mode=biased_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
 onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
 vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
 init_source=gt; init_x=""; init_y=""; init_yaw=""
@@ -51,7 +51,7 @@ fi
 
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
-[ -z "$params" ] && params=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml
+[ -z "$params" ] && params=$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml  # [12/10] svg_mppi removed
 EXP=~/shared_dir/svg_mppi_exp
 OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
@@ -62,6 +62,11 @@ if [ "$init_source" = map ]; then
 fi
 cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
+# [진단 12/09] EXP_GUIDE_DUMP=1: guide 가 본 장애물 점·고른 경로를 OUT/guide_*.json 으로 저장 (debug.guide_dump_dir)
+if [ "${EXP_GUIDE_DUMP:-0}" = 1 ]; then
+  if [ "$debug" = 1 ]; then printf '      guide_dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"
+  else printf '    debug:\n      guide_dump_dir: "%s"\n' "$OUT" >> "$OUT/params.yaml"; fi
+fi
 [ -n "$sched" ] && cp "$sched" "$OUT/schedule.yaml"
 nz() { python3 -c "import sys; sys.exit(0 if float('$1') != 0 else 1)"; }
 SCAN_NOISE=0; OBS_NOISE=0; ODOM_NOISE=0
@@ -91,7 +96,7 @@ start() {  # start <name> <cmd...> : new process group so it can be stopped as a
 }
 
 # 이전 실행 잔여 프로세스 정리
-pkill -f "ros2 launch" 2>/dev/null; pkill -f rviz2 2>/dev/null; pkill -f gym_bridge 2>/dev/null; pkill -f svg_mppi_node 2>/dev/null
+pkill -f "ros2 launch" 2>/dev/null; pkill -f rviz2 2>/dev/null; pkill -f gym_bridge 2>/dev/null; pkill -f svg_mppi_node 2>/dev/null; pkill -f biased_mppi_node 2>/dev/null
 pkill -f exp_monitor.py 2>/dev/null; pkill -f race_manager 2>/dev/null; pkill -f param_scheduler.py 2>/dev/null
 pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null; pkill -f odom_imu_noise.py 2>/dev/null
 pkill -f "lib/robot_localization/ekf_node" 2>/dev/null; sleep 2
@@ -137,10 +142,10 @@ start monitor python3 $EXP/tools/exp_monitor.py --ros-args -p out_dir:=$OUT -p w
   $STOP_ARG
 [ $SCAN_NOISE = 1 ] && start scannoise python3 $EXP/tools/scan_noise.py --ros-args -p sigma:=$snoise -p drop:=$sdrop -p ghost:=$sghost -p seed:=$nseed
 start_mppi() {
-  start mppi ros2 launch svg_mppi svg_mppi_launch.xml mpc_mode:=$mode params:=$OUT/params.yaml
+  start mppi ros2 launch biased_mppi biased_mppi_launch.xml params:=$OUT/params.yaml
   # MPPI 가 주행을 시작할 때까지 대기
-  for i in $(seq 1 60); do grep -q "SVG-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done
-  for kv in $set; do ros2 param set /svg_mppi "${kv%%:=*}" "${kv#*:=}" >> "$OUT/param_set.log" 2>&1; done
+  for i in $(seq 1 60); do grep -q "Biased-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done
+  for kv in $set; do ros2 param set /biased_mppi "${kv%%:=*}" "${kv#*:=}" >> "$OUT/param_set.log" 2>&1; done
   [ -n "$sched" ] && start sched python3 $EXP/tools/param_scheduler.py --ros-args -p table:=$OUT/schedule.yaml
 }
 [ "$race_first" = 1 ] || start_mppi

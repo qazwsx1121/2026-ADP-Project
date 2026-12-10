@@ -3,8 +3,8 @@
 #
 #   1) ~/shared_dir/svg_mppi_exp 의 코드 폴더(tools, configs, analysis, report, pylib)와 안내서를 저장소 것으로 갱신
 #      -> runs/, tuning/ 같은 실험·학습 결과는 건드리지 않음
-#   2) ~/shared_dir/proj-svg_mppi (공식 코드) 갱신
-#   3) ~/forza_ws/race_stack/svg_mppi 를 저장소 것으로 교체 (기존 것은 백업) 후 빌드
+#   2) (12/10 삭제) SVG-MPPI 공식 코드 — 더 이상 쓰지 않음
+#   3) ~/forza_ws/race_stack/biased_mppi 를 저장소 것으로 교체 (기존 것은 백업) 후 빌드. 예전 svg_mppi 폴더는 백업으로 옮김
 #   4) race_stack_changes/ 의 파일(수업 스택에서 우리가 고친 파일, 예: particle_filter)을 race_stack 에 덮어쓰고 그 패키지 빌드
 #
 # 사용 (컨테이너 터미널, misys@):
@@ -52,23 +52,22 @@ else
 fi
 chmod +x "$SHARED"/svg_mppi_exp/tools/*.sh 2>/dev/null || true
 
-# 2) 공식 코드
-if same "$REPO/proj-svg_mppi" "$SHARED/proj-svg_mppi"; then
-  echo "[2/4] proj-svg_mppi 는 저장소 폴더 그대로 사용 — 복사 생략"
-else
-  mkdir -p "$SHARED/proj-svg_mppi"
-  cp -r "$REPO/proj-svg_mppi/." "$SHARED/proj-svg_mppi/"
-  echo "[2/4] $SHARED/proj-svg_mppi 갱신"
-fi
-
-# 3) race_stack 의 svg_mppi 교체 (기존 것은 백업) + 빌드
-if [ -d "$WS/svg_mppi" ]; then
+# 2)~3) [12/10] SVG-MPPI 제거: race_stack 의 svg_mppi 는 백업으로 옮기고, biased_mppi 를 저장소 것으로 교체 + 빌드
+if [ -d "$WS/svg_mppi" ] && ! same "$REPO/svg_mppi" "$WS/svg_mppi"; then
   mkdir -p "$SHARED/svg_mppi_exp/backup"
   mv "$WS/svg_mppi" "$SHARED/svg_mppi_exp/backup/race_stack_svg_mppi_$STAMP"
-  echo "      기존 $WS/svg_mppi -> $SHARED/svg_mppi_exp/backup/race_stack_svg_mppi_$STAMP"
+  echo "      기존 $WS/svg_mppi -> $SHARED/svg_mppi_exp/backup/race_stack_svg_mppi_$STAMP (더 이상 쓰지 않음)"
 fi
-cp -r "$REPO/svg_mppi" "$WS/svg_mppi"
-echo "[3/4] $WS/svg_mppi 교체"
+if same "$REPO/biased_mppi" "$WS/biased_mppi"; then
+  echo "[3/4] biased_mppi 는 저장소 폴더 그대로 사용 — 복사 생략"
+else
+  if [ -d "$WS/biased_mppi" ]; then
+    mkdir -p "$SHARED/svg_mppi_exp/backup"
+    mv "$WS/biased_mppi" "$SHARED/svg_mppi_exp/backup/race_stack_biased_mppi_$STAMP"
+  fi
+  cp -r "$REPO/biased_mppi" "$WS/biased_mppi"
+  echo "[3/4] $WS/biased_mppi 교체"
+fi
 
 # 4) 수업 스택에서 고친 파일 (원본은 backup/ 에 보관)
 CHANGED_PKGS=""
@@ -91,7 +90,7 @@ if [ $BUILD = 1 ]; then
   set +e
   source /opt/ros/humble/setup.bash
   [ -f "$WS/install/setup.bash" ] && source "$WS/install/setup.bash"
-  cd "$WS" && colcon build --packages-select svg_mppi --cmake-args -DSVG_MPPI_CORE_DIR="$SHARED/proj-svg_mppi/src/mppi_controller" 2>&1 | tail -3
+  cd "$WS" && colcon build --packages-select biased_mppi 2>&1 | tail -3
   [ ${PIPESTATUS[0]} -eq 0 ] || { echo "빌드 실패: 위 메시지를 확인하세요"; exit 1; }
   if [ -n "$CHANGED_PKGS" ]; then
     cd "$WS" && colcon build --packages-select $CHANGED_PKGS 2>&1 | tail -2

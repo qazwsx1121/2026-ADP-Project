@@ -38,6 +38,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "analysis"))
 from summarize import summarize  # noqa: E402
+from learn_log import trace_metrics  # noqa: E402  [1207_학습1]
 
 NODE_PARAM = {"obstacle.guide.speed_scale": "guide.speed_scale"}
 
@@ -129,18 +130,31 @@ def main():
     ap.add_argument("--max-fail", type=int, default=3)
     ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/tuning"))
     ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/runs"))
+    # [1207_학습1] 추가 옵션. 주지 않으면 예전과 같다.
+    ap.add_argument("--seeds", default="", help="trial 마다 이 seed 들을 모두 달린다 (장애물 k 개는 seed+k). 비우면 --seed 하나")
+    ap.add_argument("--flip-ref", type=float, default=0.0, help=">0 이면 조향 진동(steer_flips_per100)이 이 값을 넘는 만큼 벌점")
+    ap.add_argument("--flip-penalty", type=float, default=0.05, help="조향 진동 1 (100 스텝당 방향 전환 1회) 당 벌점 [s]")
+    ap.add_argument("--pf-jump-penalty", type=float, default=0.0, help="PF 위치 튐 1회당 벌점 [s] (0 = 끔)")
+    ap.add_argument("--overrun-penalty", type=float, default=0.0, help="제어 주기 초과 1%% 당 벌점 [s] (0 = 끔)")
+    ap.add_argument("--log-csv", default="", help="주행마다 learn_log.py 형식으로 기록할 CSV")
     ap.add_argument("extra", nargs="*", help="run_exp.sh 에 그대로 넘길 key=value (예: snoise=0.03)")
     a = ap.parse_args()
     a.dur = a.dur or a.laps * 25 + 40
     obs_list = [int(x) for x in a.obs.split()]
+    seed_list = [int(x) for x in a.seeds.split()] or [a.seed]
     space = yaml.safe_load(open(a.space))
     os.makedirs(a.out, exist_ok=True)
     gen = os.path.join(a.out, f"{a.study}_cfg")
     os.makedirs(gen, exist_ok=True)
     csv_path = os.path.join(a.out, f"{a.study}_trials.csv")
+    # conditions = (seed base, obstacle count). With one seed the column names are the original ones.
+    conds = [(sd, k) for sd in seed_list for k in obs_list]
+    cname = (lambda sd, k: f"o{k}") if len(seed_list) == 1 else (lambda sd, k: f"o{k}_s{sd + k}")
+    aux = a.flip_ref > 0 or a.pf_jump_penalty > 0 or a.overrun_penalty > 0
     if not os.path.exists(csv_path):
         with open(csv_path, "w") as f:
-            f.write("time,trial,score," + ",".join(f"o{k}_streak,o{k}_best,o{k}_end" for k in obs_list) + ",params\n")
+            f.write("time,trial,score," + ",".join(f"{cname(sd, k)}_streak,{cname(sd, k)}_best,{cname(sd, k)}_end"
+                                                  for sd, k in conds) + (",aux_penalty" if aux else "") + ",params\n")
 
     storage = f"sqlite:///{os.path.join(a.out, a.study + '.db')}"
     study = optuna.create_study(study_name=a.study, storage=storage, load_if_exists=True, direction="minimize")
@@ -154,9 +168,10 @@ def main():
         cfg = os.path.join(gen, f"t{trial.number:04d}.yaml")
         write_cfg(a.base, params, cfg)
         print(f"trial {trial.number}: {params}", flush=True)
-        score, cols, got_any = 0.0, [], False
-        for k in obs_list:
-            out_dir = run_one(a, f"te_{a.study}_t{trial.number}_o{k}", cfg, k, a.seed + k)
+        score, cols, got_any, aux_pen = 0.0, [], False, 0.0
+        for sd, k in conds:
+            tag = f"te_{a.study}_t{trial.number}_o{k}" + ("" if len(seed_list) == 1 else f"_s{sd + k}")
+            out_dir = run_one(a, tag, cfg, k, sd + k)
             r = summarize(out_dir) if out_dir else {}
             streak = r.get("streak")
             if streak is None:  # no race_result json: the run did not start properly
@@ -168,8 +183,22 @@ def main():
             best = r["streak_best"] if streak > 0 else a.zero_lap_time
             score += a.count_penalty * (a.laps - streak) + best
             cols += [str(streak), f"{best:.2f}", r.get("end", "")]
+            if aux:  # [1207_학습1] GT 를 쓰지 않는 안정성 지표 (learn_log.py 와 같은 정의)
+                m = trace_metrics(out_dir)
+                if a.flip_ref > 0:
+                    aux_pen += a.flip_penalty * max(0.0, m.get("steer_flips_per100", 0.0) - a.flip_ref)
+                aux_pen += a.pf_jump_penalty * m.get("pf_jumps", 0)
+                over = r.get("overrun%", 0.0)
+                aux_pen += a.overrun_penalty * (over if over == over else 0.0)
+            if a.log_csv:
+                subprocess.run([sys.executable, os.path.join(HERE, "learn_log.py"), a.log_csv, out_dir, "--stage",
+                                f"s4_{a.study}", "--param", f"trial={trial.number} " + " ".join(
+                                    f"{pk}={pv:.4g}" if isinstance(pv, float) else f"{pk}={pv}" for pk, pv in sorted(params.items()))],
+                               stdout=subprocess.DEVNULL)
+        score = score / len(seed_list) + aux_pen / len(seed_list)
         with open(csv_path, "a") as f:
-            f.write(f"{time.strftime('%H:%M:%S')},{trial.number},{score:.2f}," + ",".join(cols) + f",\"{params}\"\n")
+            f.write(f"{time.strftime('%H:%M:%S')},{trial.number},{score:.2f}," + ",".join(cols)
+                    + (f",{aux_pen / len(seed_list):.2f}" if aux else "") + f",\"{params}\"\n")
         if not got_any:
             fails[0] += 1
             print(f"trial {trial.number}: no run produced results ({fails[0]}/{a.max_fail})", flush=True)
@@ -179,7 +208,8 @@ def main():
             raise optuna.TrialPruned()
         fails[0] = 0
         print(f"trial {trial.number}: score={score:.2f}  " +
-              "  ".join(f"o{k}: {cols[3*i]} laps, best {cols[3*i+1]}" for i, k in enumerate(obs_list)), flush=True)
+              "  ".join(f"{cname(sd, k)}: {cols[3*i]} laps, best {cols[3*i+1]}" for i, (sd, k) in enumerate(conds))
+              + (f"  aux {aux_pen / len(seed_list):.2f}" if aux else ""), flush=True)
         return score
 
     try:

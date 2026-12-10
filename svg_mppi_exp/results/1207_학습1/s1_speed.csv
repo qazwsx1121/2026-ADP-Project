@@ -1,0 +1,11 @@
+stage,run,params,obs,seed,end,streak,laps,best,clean_mean,hits,obs_hits,wall_hits,calc_mean,calc_p95,calc_max,overrun_pct,steer_flips_per100,steer_absmax,pf_jumps,speed_max,loc_mean_gt,loc_max_gt,d_absmax_gt
+s1_speed,20261207_212139_L1s1_r1_x1.00,reference_sdf.reference_speed_scale=1.00,0,2026,time,3,3,15.670,15.703,0,0,0,9.078,10.590,49.610,0.136,47.548,0.347,0,5.286,0.158,0.490,0.210
+s1_speed,20261207_212254_L1s1_r2_x1.00,reference_sdf.reference_speed_scale=1.00,0,2026,time,3,3,15.680,15.710,0,0,0,8.915,10.480,64.170,0.362,47.192,0.332,0,5.286,0.164,0.396,0.197
+s1_speed,20261207_212408_L1s1_r1_x1.20,reference_sdf.reference_speed_scale=1.20,0,2026,time,3,3,13.089,13.106,0,0,0,9.008,10.620,39.460,0.215,46.298,0.337,0,6.344,0.203,0.529,0.275
+s1_speed,20261207_212515_L1s1_r2_x1.20,reference_sdf.reference_speed_scale=1.20,0,2026,time,3,3,13.060,13.097,0,0,0,9.233,10.800,85.160,0.053,47.382,0.338,0,6.344,0.200,0.490,0.293
+s1_speed,20261207_212622_L1s1_r1_x1.40,reference_sdf.reference_speed_scale=1.40,0,2026,time,3,3,11.300,11.306,0,0,0,8.644,10.970,47.010,0.240,35.834,0.318,0,7.401,0.222,0.565,0.470
+s1_speed,20261207_212724_L1s1_r2_x1.40,reference_sdf.reference_speed_scale=1.40,0,2026,time,3,3,11.320,11.350,0,0,0,8.833,10.770,84.160,0.541,35.697,0.320,4,7.401,0.222,0.666,0.509
+s1_speed,20261207_212825_L1s1_r1_x1.25,reference_sdf.reference_speed_scale=1.25,0,2026,time,3,3,12.580,12.600,0,0,0,9.146,10.620,29.340,0.055,46.622,0.329,0,6.608,0.195,0.467,0.337
+s1_speed,20261207_212930_L1s1_r2_x1.25,reference_sdf.reference_speed_scale=1.25,0,2026,time,3,3,12.570,12.620,0,0,0,9.389,10.760,44.060,0.330,44.530,0.339,0,6.608,0.207,0.570,0.346
+s1_speed,20261207_213037_L1s1_r1_x1.30,reference_sdf.reference_speed_scale=1.30,0,2026,time,3,3,12.090,12.133,0,0,0,9.066,10.600,70.380,0.396,40.305,0.340,0,6.872,0.214,0.518,0.386
+s1_speed,20261207_213143_L1s1_r2_x1.30,reference_sdf.reference_speed_scale=1.30,0,2026,time,3,3,12.130,12.153,0,0,0,9.192,10.630,31.010,0.344,45.642,0.333,1,6.852,0.224,0.581,0.362
