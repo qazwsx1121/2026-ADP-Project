@@ -1,0 +1,3 @@
+U1_T3_q3 | --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3
+U2_T3_q2 | --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=2
+U3_T3_q3_qt3 | --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3

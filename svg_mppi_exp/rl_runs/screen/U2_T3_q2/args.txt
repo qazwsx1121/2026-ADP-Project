@@ -1,0 +1,1 @@
+/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py --name U2_T3_q2 --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --minutes 40 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=2

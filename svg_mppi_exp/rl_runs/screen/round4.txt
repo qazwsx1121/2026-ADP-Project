@@ -1,0 +1,2 @@
+W1_T3_q3_qt3_b | --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3
+W2_a6_q3_qt3 | --seed 80000 --set guide.a_lat=6 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3

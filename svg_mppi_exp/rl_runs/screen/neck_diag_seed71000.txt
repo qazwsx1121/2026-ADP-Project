@@ -1,0 +1,17 @@
+V0 1 crash s=24.39 end s=24.39 t=36.714
+V1 1 ok end s=42.49 t=68.089
+V2 1 crash s=24.29 end s=24.29 t=41.164
+V3 1 ok end s=15.89 t=57.513
+V0 2 crash s=24.39 end s=24.39 t=36.693
+V1 2 crash s=24.89 end s=24.89 t=37.837
+V2 2 crash s=24.29 end s=24.29 t=41.191
+V3 2 ok end s=16.39 t=62.690
+V0 3 ok end s=16.89 t=63.014
+V1 3 ok end s=15.10 t=57.864
+V2 3 ok end s=15.00 t=66.113
+V3 3 crash s=24.49 end s=24.49 t=51.190
+V0 4 crash s=25.49 end s=25.49 t=21.196
+V1 4 ok end s=13.30 t=58.038
+V2 4 ok end s=12.20 t=69.714
+V3 4 ok end s=14.00 t=58.112
+ALLDONE
