@@ -43,11 +43,11 @@ speed_cap을 7.0 m/s로 지정한다. 장애물 근접 속도는 2.45 m/s,
 
 저장소 루트에서 일반 터미널로 실행한다. 런처가 내부에서 sudo를 요청한다.
 
-    bash Graph-Planner/berlin-school-run.sh 5 7.0
+    bash members/daldami/graph_planner/berlin-school-run.sh 5 7.0
 
 컨테이너 이름이나 워크스페이스가 다르면 환경변수를 함께 지정한다.
 
-    BERLIN_CONTAINER=team-gui BERLIN_RACE_WS=/path/in/container/race_stack bash Graph-Planner/berlin-school-run.sh 5 7.0
+    BERLIN_CONTAINER=team-gui BERLIN_RACE_WS=/path/in/container/race_stack bash members/daldami/graph_planner/berlin-school-run.sh 5 7.0
 
 READY가 표시되고 RViz와 결과창이 열리면 Enter로 출발한다. 세션 조건은
 Berlin, 시뮬레이터, PF, 그래프 플래너, seed 2026, 장애물 5개 요청, ROS 도메인
@@ -59,7 +59,7 @@ Ctrl+C로 창을 닫는다. 주행 로그와 결과는 호스트의 ~/berlin-sch
 기록했다. 배치 인덱스 4와 5에는 각각 장애물 4개가 놓였다. 다음 명령은
 같은 설정에서 속도 상한 기본값 5.8 m/s를 사용한다.
 
-    bash Graph-Planner/berlin-school-run.sh 5
+    bash members/daldami/graph_planner/berlin-school-run.sh 5
 
 run_evaluation.py는 별도의 자동 평가 진입점이다. SVG-MPPI와 비교할 때는
 팀 svg_mppi 패키지와 해당 파라미터 YAML이 필요하다. ROS 환경에서

@@ -35,6 +35,7 @@ ForzaETH race stack(ROS 2 Humble)의 PP/TLN 컨트롤러를 **SVG-MPPI**(Honda e
 | [`학교PC_시작하기.md`](학교PC_시작하기.md) | 학교 PC에서 세팅 → 학습 → 검증까지 단계별 안내 |
 | [`학교PC_노이즈실험.md`](학교PC_노이즈실험.md) | 평가 때 장애물 노이즈 대비: 노이즈 실험, 노이즈를 켠 학습·검증 |
 | [`학교PC_pf검증.md`](학교PC_pf검증.md) | 학교 PC(우분투)에서 pf 위치 추정 안정화 검증 절차·판단 기준 (Claude Code 인수인계 포함) |
+| [`members/`](members/) | 팀원별 조사 작업(다른 플래너·컨트롤러 등). 주행에는 쓰지 않으며 빌드되지 않음. 정리 규칙과 결과 표는 [`members/README.md`](members/README.md) |
 
 ## 시작하기
 
