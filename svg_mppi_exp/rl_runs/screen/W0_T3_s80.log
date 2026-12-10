@@ -1,0 +1,42 @@
+[a0] up (domain 40)
+[a1] crashed:
+Traceback (most recent call last):
+  File "/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py", line 93, in actor_main
+    inst.start_mppi(omp_passive=True)
+  File "/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/sim_instance.py", line 176, in start_mppi
+    raise RuntimeError(f"domain {self.domain}: svg_mppi did not start")
+RuntimeError: domain 41: svg_mppi did not start
+
+[screen    150s] a0 obs1 laps 10.00 end=trunc s= lap_mean=13.96 | total 1 ep, 10.0 laps, 0 crashes (0.00/100 laps)
+[screen    244s] a0 obs1 laps 6.80 end=wall s=24.31 lap_mean=13.9 | total 2 ep, 16.8 laps, 1 crashes (5.95/100 laps)
+[screen    410s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.36 | total 3 ep, 26.8 laps, 1 crashes (3.73/100 laps)
+[screen    565s] a0 obs3 laps 10.01 end=trunc s= lap_mean=15.27 | total 4 ep, 36.8 laps, 1 crashes (2.72/100 laps)
+[screen    591s] a0 obs5 laps 0.82 end=obstacle s=25.4 lap_mean= | total 5 ep, 37.6 laps, 2 crashes (5.32/100 laps)
+[screen    652s] a0 obs5 laps 3.67 end=obstacle s=18.06 lap_mean=16.45 | total 6 ep, 41.3 laps, 3 crashes (7.26/100 laps)
+[screen    719s] a0 obs1 laps 3.79 end=wall s=23.92 lap_mean=14.7 | total 7 ep, 45.1 laps, 4 crashes (8.87/100 laps)
+[screen    731s] a0 obs1 laps 0.80 end=wall s=24.23 lap_mean= | total 8 ep, 45.9 laps, 5 crashes (10.90/100 laps)
+[screen    900s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.51 | total 9 ep, 55.9 laps, 5 crashes (8.95/100 laps)
+[screen   1057s] a0 obs3 laps 10.01 end=trunc s= lap_mean=15.73 | total 10 ep, 65.9 laps, 5 crashes (7.59/100 laps)
+[screen   1084s] a0 obs5 laps 0.80 end=wall s=24.16 lap_mean= | total 11 ep, 66.7 laps, 6 crashes (9.00/100 laps)
+[screen   1098s] a0 obs5 laps 0.79 end=wall s=24.0 lap_mean= | total 12 ep, 67.5 laps, 7 crashes (10.37/100 laps)
+[screen   1250s] a0 obs1 laps 10.01 end=trunc s= lap_mean=13.8 | total 13 ep, 77.5 laps, 7 crashes (9.03/100 laps)
+[screen   1348s] a0 obs1 laps 6.01 end=trunc s= lap_mean=13.92 | total 13 ep, 77.5 laps, 7 crashes (9.03/100 laps)
+[screen   1476s] a0 obs3 laps 7.77 end=obstacle s=23.13 lap_mean=15.58 | total 14 ep, 85.3 laps, 8 crashes (9.38/100 laps)
+[screen   1636s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.61 | total 15 ep, 95.3 laps, 8 crashes (8.40/100 laps)
+[screen   1761s] a0 obs5 laps 6.80 end=wall s=24.16 lap_mean=16.68 | total 16 ep, 102.1 laps, 9 crashes (8.82/100 laps)
+[screen   1784s] a0 obs5 laps 0.14 end=trunc s= lap_mean= | total 16 ep, 102.1 laps, 9 crashes (8.82/100 laps)
+[screen   1930s] a0 obs1 laps 10.01 end=trunc s= lap_mean=13.98 | total 17 ep, 112.1 laps, 9 crashes (8.03/100 laps)
+[screen   2069s] a0 obs1 laps 10.01 end=trunc s= lap_mean=13.86 | total 18 ep, 122.1 laps, 9 crashes (7.37/100 laps)
+[screen   2234s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.13 | total 19 ep, 132.1 laps, 9 crashes (6.81/100 laps)
+[screen   2372s] a0 obs3 laps 8.80 end=wall s=24.38 lap_mean=15.51 | total 20 ep, 140.9 laps, 10 crashes (7.10/100 laps)
+[screen   2551s] a0 obs5 laps 10.00 end=trunc s= lap_mean=16.42 | total 21 ep, 150.9 laps, 10 crashes (6.63/100 laps)
+[screen   2723s] a0 obs5 laps 10.00 end=trunc s= lap_mean=17.04 | total 22 ep, 160.9 laps, 10 crashes (6.22/100 laps)
+[screen   2787s] a0 obs1 laps 3.62 end=trunc s= lap_mean=13.75 | total 22 ep, 160.9 laps, 10 crashes (6.22/100 laps)
+[screen   2932s] a0 obs1 laps 10.00 end=trunc s= lap_mean=14.23 | total 23 ep, 170.9 laps, 10 crashes (5.85/100 laps)
+[screen   3096s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.07 | total 24 ep, 180.9 laps, 10 crashes (5.53/100 laps)
+[screen   3250s] a0 obs3 laps 10.00 end=trunc s= lap_mean=15.19 | total 25 ep, 190.9 laps, 10 crashes (5.24/100 laps)
+[screen   3400s] a0 obs5 laps 7.80 end=wall s=24.4 lap_mean=17.18 | total 26 ep, 198.7 laps, 11 crashes (5.54/100 laps)
+[screen   3414s] a0 obs5 laps 0.80 end=wall s=24.29 lap_mean= | total 27 ep, 199.5 laps, 12 crashes (6.02/100 laps)
+[screen   3565s] a0 obs1 laps 10.00 end=trunc s= lap_mean=13.77 | total 28 ep, 209.5 laps, 12 crashes (5.73/100 laps)
+[screen] time up, finishing running episodes
+[screen   3658s] a0 obs1 laps 6.62 end=trunc s= lap_mean=13.82 | total 28 ep, 209.5 laps, 12 crashes (5.73/100 laps)

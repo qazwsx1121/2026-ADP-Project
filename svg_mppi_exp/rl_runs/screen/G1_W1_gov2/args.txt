@@ -1,0 +1,1 @@
+/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py --name G1_W1_gov2 --params /home/misys/forza_ws/race_stack/svg_mppi_exp/configs/rl/rl_base_k.yaml --minutes 60 --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3 --set gov.k=2 --set gov.cr0=0.2 --set gov.min=0.4

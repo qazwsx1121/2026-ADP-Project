@@ -18,7 +18,7 @@ log "build svg_mppi"
 grep -v '^\s*#' "$LIST" | grep '|' | while IFS='|' read -r name extra; do
   name=$(echo $name)
   log "screen $name: $extra"
-  bash "$HERE/run.sh" screen.py --name "$name" --params "$E/configs/rl/rl_base_k.yaml" --minutes "$MIN" $extra \
+  bash "$HERE/run.sh" screen.py --name "$name" --params "$E/configs/rl/rl_base_g1.yaml" --minutes "$MIN" $extra \
     > "$E/rl_runs/screen/$name.log" 2>&1 < /dev/null
   log "screen $name done: $(grep -c '^\[screen ' "$E/rl_runs/screen/$name.log") episodes; $(grep '^\[screen ' "$E/rl_runs/screen/$name.log" | tail -1 | sed 's/.*| //')"
 done

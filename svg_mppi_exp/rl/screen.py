@@ -6,7 +6,7 @@
 그래서 후보를 고르는 데만 쓰고, 최종 비교는 run_exp.sh(실제 평가 조건)로 한다. 정책·설정 값은 바꾸지 않는다(온라인 학습 없음).
 F1Tenth Gym, race_manager, 제공 launch 파일은 그대로 실행한다.
 
-  bash svg_mppi_exp/rl/run.sh screen.py --name S_base --params configs/rl/rl_base_k.yaml --mode none --minutes 60
+  bash svg_mppi_exp/rl/run.sh screen.py --name S_base --params configs/rl/rl_base_g1.yaml --mode none --minutes 60
   --set guide.w_side=300 --set reference_sdf.reference_speed_scale=1.1   (설정 파일 값 덮어쓰기, 여러 번)
   --mode none: action 을 보내지 않는다 -> 노드가 설정 파일 값으로 주행 (rl.enable 의 fallback)
   --mode rule | sac --policy <npz> [--fix 1]

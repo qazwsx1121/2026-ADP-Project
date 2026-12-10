@@ -214,6 +214,12 @@ class SVGMPPINode : public rclcpp::Node {
     constant_speed_mode_ = declare_parameter<bool>("constant_speed_mode", false);
     reference_speed_ = declare_parameter<double>("reference_speed", 1.5);
     steer_1st_delay_param_ = declare_parameter<double>("steer_1st_delay", 0.1);
+    // [1210] collision-rate speed governor (default off): many colliding MPPI samples = the planner is cornered.
+    // Speed is scaled down while the sample collision rate is above gov.cr0 (fast attack), recovers at gov.release 1/s.
+    gov_k_ = declare_parameter<double>("gov.k", 0.0);
+    gov_cr0_ = declare_parameter<double>("gov.cr0", 0.3);
+    gov_min_ = declare_parameter<double>("gov.min", 0.5);
+    gov_release_ = declare_parameter<double>("gov.release", 1.0);
     mpc_mode_ = declare_parameter<std::string>("mpc_mode", "svg_mppi");
 
     mppi::Params& p = params_;
@@ -1806,6 +1812,11 @@ class SVGMPPINode : public rclcpp::Node {
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "robot out of reference sdf map, using reference_speed");
       }
     }
+    if (gov_k_ > 0.0) {  // [1210] collision-rate speed governor
+      const double target = std::clamp(1.0 - gov_k_ * std::max(0.0, collision_rate - gov_cr0_), gov_min_, 1.0);
+      gov_mult_ = target < gov_mult_ ? target : std::min(target, gov_mult_ + gov_release_ * control_sampling_time_);
+      speed *= gov_mult_;
+    }
     last_cmd_steer_ = steer;
     steer_hist_.push_back(steer);  // newest last, one entry per control cycle
     while (steer_hist_.size() > 32) steer_hist_.pop_front();
@@ -2230,6 +2241,7 @@ class SVGMPPINode : public rclcpp::Node {
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pub_best_path_, pub_ref_path_, pub_guide_path_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_candidates_, pub_guide_obs_;
   rclcpp::Publisher<nav_msgs::msg::OccupancyGrid>::SharedPtr pub_costmap_;
+  double gov_k_ = 0.0, gov_cr0_ = 0.3, gov_min_ = 0.5, gov_release_ = 1.0, gov_mult_ = 1.0;
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr pub_calc_time_, pub_coll_rate_, pub_cost_, pub_speed_, pub_guide_offset_;
   rclcpp::TimerBase::SharedPtr timer_;
   OnSetParametersCallbackHandle::SharedPtr param_cb_;

@@ -1,0 +1,24 @@
+[a0] up (domain 40)
+[a1] domain 41: first obstacle layout not seen in 30 s
+[screen    161s] a0 obs1 laps 10.01 end=trunc s= lap_mean=15.37 | total 1 ep, 10.0 laps, 0 crashes (0.00/100 laps)
+[screen    315s] a0 obs1 laps 10.01 end=trunc s= lap_mean=15.27 | total 2 ep, 20.0 laps, 0 crashes (0.00/100 laps)
+[screen    498s] a0 obs3 laps 10.00 end=trunc s= lap_mean=16.9 | total 3 ep, 30.0 laps, 0 crashes (0.00/100 laps)
+[screen    665s] a0 obs3 laps 10.00 end=trunc s= lap_mean=16.38 | total 4 ep, 40.0 laps, 0 crashes (0.00/100 laps)
+[screen    865s] a0 obs5 laps 10.01 end=trunc s= lap_mean=18.51 | total 5 ep, 50.0 laps, 0 crashes (0.00/100 laps)
+[screen   1046s] a0 obs5 laps 10.00 end=trunc s= lap_mean=18.07 | total 6 ep, 60.0 laps, 0 crashes (0.00/100 laps)
+[screen   1120s] a0 obs1 laps 3.80 end=wall s=24.44 lap_mean=16.45 | total 7 ep, 63.8 laps, 1 crashes (1.57/100 laps)
+[screen   1277s] a0 obs1 laps 10.00 end=trunc s= lap_mean=15.54 | total 8 ep, 73.8 laps, 1 crashes (1.35/100 laps)
+[screen   1462s] a0 obs3 laps 10.01 end=trunc s= lap_mean=16.93 | total 9 ep, 83.8 laps, 1 crashes (1.19/100 laps)
+[screen   1637s] a0 obs3 laps 10.00 end=trunc s= lap_mean=17.51 | total 10 ep, 93.8 laps, 1 crashes (1.07/100 laps)
+[screen   1836s] a0 obs5 laps 10.00 end=trunc s= lap_mean=18.51 | total 11 ep, 103.8 laps, 1 crashes (0.96/100 laps)
+[screen   2027s] a0 obs5 laps 10.00 end=trunc s= lap_mean=19.06 | total 12 ep, 113.8 laps, 1 crashes (0.88/100 laps)
+[screen   2172s] a0 obs1 laps 7.09 end=trunc s= lap_mean=15.37 | total 12 ep, 113.8 laps, 1 crashes (0.88/100 laps)
+[a0] crashed:
+Traceback (most recent call last):
+  File "/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/screen.py", line 104, in actor_main
+    o = env.reset()
+  File "/home/misys/forza_ws/race_stack/svg_mppi_exp/rl/episode_env.py", line 63, in reset
+    raise RuntimeError("controller did not acknowledge the reset")
+RuntimeError: controller did not acknowledge the reset
+
+[screen] time up, finishing running episodes

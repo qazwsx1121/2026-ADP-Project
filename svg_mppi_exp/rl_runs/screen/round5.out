@@ -1,0 +1,6 @@
+[2026-12-10 13:46:07] build svg_mppi
+
+Summary: 1 package finished [59.6s]
+[2026-12-10 13:47:07] screen W0_T3_s80:  --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1
+[2026-12-10 14:48:36] screen W0_T3_s80 done: 32 episodes; total 28 ep, 209.5 laps, 12 crashes (5.73/100 laps)
+[2026-12-10 14:48:36] queue done

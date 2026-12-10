@@ -1,0 +1,8 @@
+[2026-12-10 11:40:18] build svg_mppi
+
+Summary: 1 package finished [22.0s]
+[2026-12-10 11:40:41] screen W1_T3_q3_qt3_b:  --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3
+[2026-12-10 12:41:47] screen W1_T3_q3_qt3_b done: 54 episodes; total 53 ep, 433.7 laps, 19 crashes (4.38/100 laps)
+[2026-12-10 12:41:47] screen W2_a6_q3_qt3:  --seed 80000 --set guide.a_lat=6 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3
+[2026-12-10 13:45:05] screen W2_a6_q3_qt3 done: 35 episodes; total 31 ep, 215.8 laps, 14 crashes (6.49/100 laps)
+[2026-12-10 13:45:05] queue done

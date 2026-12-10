@@ -1,0 +1,7 @@
+[2026-12-10 14:48:50] pid 4167803 done
+[2026-12-10 14:48:50] build svg_mppi
+
+Summary: 1 package finished [27.8s]
+[2026-12-10 14:49:18] screen G1_W1_gov2:  --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3 --set gov.k=2 --set gov.cr0=0.2 --set gov.min=0.4
+[2026-12-10 15:51:45] screen G1_W1_gov2 done: 19 episodes; total 17 ep, 160.7 laps, 2 crashes (1.24/100 laps)
+[2026-12-10 15:51:45] screen G2_W1_gov15:  --seed 80000 --set guide.a_lat=4 --set guide.init_heading=1 --set common.q_dist=3 --set common.q_terminal_dist=3 --set gov.k=1.5 --set gov.cr0=0.3 --set gov.min=0.5
