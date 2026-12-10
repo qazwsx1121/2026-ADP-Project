@@ -1,0 +1,3 @@
+obs=5 seed=2026 laps=0 end=ok best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=7 laps=0 end=ok best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=42 laps=0 end=ok best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 
