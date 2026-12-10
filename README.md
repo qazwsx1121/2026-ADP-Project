@@ -1,205 +1,74 @@
-# 2026-ADP-Project
+# biased_mppi — Biased-MPPI 컨트롤러 (8조 후보 1, 12/10~)
 
-숭실대 2026-2학기 「자율주행 프로그래밍」 8조 팀 프로젝트 저장소입니다.
-ForzaETH race stack(ROS 2 Humble)의 PP/TLN 컨트롤러를 **SVG-MPPI**(Honda et al., ICRA 2024)로 교체하고, 상황별 파라미터 학습을 붙여 기말 평가 맵 **berlin**에서 주행합니다.
+Trevisan & Alonso-Mora, "Biased-MPPI: Informing Sampling-Based Model Predictive Control by Fusing Ancillary Controllers"
+(IEEE RA-L 2024)의 공식 구현 [tud-amr/mppi_torch](https://github.com/tud-amr/mppi_torch) (예제: [tud-amr/biased-mppi](https://github.com/tud-amr/biased-mppi))의
+`mppi_mode: simple` + `sample_other_priors: True`를 C++로 옮긴 ROS 2 노드입니다. **조향과 속도를 모두** 이 노드가 정합니다.
+플래너는 따로 없고, 레이스라인(`/global_waypoints_scaled`)을 기준으로 씁니다.
 
 ```
-                                        svg_mppi_node
-/scan  /car_state/odom          ┌──────────────────────────────────────────┐
-/global_waypoints_scaled   →    │ SVG-MPPI → 첫 조향 입력                   │  →  /drive
-                                │ (pp.enable: true 이면 궤적 위 PP 조향)   │      (속도 = 레이스라인 속도)
-                                └──────────────────────────────────────────┘
-                                      ↑
-               param_scheduler (학습된 파라미터를 주행 중 적용, 트랙 구간·좌표별 값 없음)
+/scan  /car_state/odom (pf)  /global_waypoints_scaled   →  biased_mppi_node  →  /drive (조향 + 속도)
 ```
 
-- **[12/07 변경] `/drive` 조향은 SVG-MPPI의 첫 조향 입력을 그대로 씁니다** (`pp.enable: false`, 설정 파일 2개의 기본값). 12/02~12/06에는 SVG-MPPI가 궤적만 만들고 Pure Pursuit(PP)가 그 궤적을 따라가며 조향했습니다.
-- 주행 중에 컨트롤러를 바꿔 끼우는 경로(MUX)는 없습니다. `pp.enable`은 시작할 때만 정하는 설정입니다(주행 중 변경 불가). PP 방식으로 돌리려면 설정 파일에서 `pp.enable: true`로 바꿉니다.
-- 다시 MPPI 조향으로 바꾼 이유(12/07, 평가 방식 + pf 위치 추정): 충돌 직전 기록을 보면 PP 방식은 장애물을 1~2초 전에 감지하고도 거의 꺾지 않고(최대 조향 0.06~0.19 rad, 4 m/s 이상) 부딪히는 경우가 대부분이었습니다. 미리 보고도 부딪히는 주행 6개 × 2회(멈추기 전까지)에서 3바퀴 완주는 PP 4/8, MPPI 조향 6/8이었습니다. PP가 매번 부딪힌 장애물(장애물 1개 seed 42)은 MPPI 조향이 두 번 모두 피했습니다. 비용은 랩타임 약 0.2~0.3초입니다. 아래 "주요 결과 요약" 참고.
-- MPPI 첫 조향 입력은 샘플링 잡음 때문에 매 주기 흔들립니다(100스텝당 방향 전환 약 11~12회, PP는 약 1.4회). 이 떨림은 남아 있습니다.
-- 학습 결과는 `/drive`를 직접 내지 않고, MPPI의 파라미터만 바꿉니다.
-- 공식 SVG-MPPI 알고리즘 코드는 그대로 컴파일하고, 수정은 옵션 1건뿐입니다(조향 변화율 비용 `common.q_steer_rate`, 기본값 0 = 공식 동작). 우리가 만든 것은 ROS 2 연결 노드와 실험·학습 도구입니다.
-
-## 저장소 구조
-
-| 경로 | 내용 |
-|---|---|
-| [`svg_mppi/`](svg_mppi/) | ROS 2 연결 노드 패키지 (공식 ROS 1 노드 3개를 노드 1개로 이식, 주행 중 파라미터 변경, 연속 장애물용 가이드 기준 경로 등). 자세한 내용은 [`svg_mppi/README.md`](svg_mppi/README.md) |
-| [`proj-svg_mppi/`](proj-svg_mppi/) | 공식 SVG-MPPI 코드 ([kohonda/proj-svg_mppi](https://github.com/kohonda/proj-svg_mppi), MIT). 수정 1건: `common.q_steer_rate` 옵션 추가, 기본 0 = 공식 동작 |
-| [`svg_mppi_exp/tools/`](svg_mppi_exp/tools/) | 실험 실행(`run_exp.sh`, `batch*.sh`), 학습(`train.sh`, `tune.py`), 검증(`validate.sh`), 주행 중 파라미터 적용(`param_scheduler.py`), 노이즈 실험(`obstacle_noise.py`, `scan_noise.py`, `noise_sweep.sh`) |
-| [`svg_mppi_exp/configs/`](svg_mppi_exp/configs/) | 실험별 파라미터 파일, 학습 탐색 범위(`tune_space.yaml`) |
-| [`svg_mppi_exp/analysis/`](svg_mppi_exp/analysis/) | 결과 요약·그래프 스크립트 |
-| [`svg_mppi_exp/report/`](svg_mppi_exp/report/) | 실험 보고서 (`index.html`, 그림) |
-| `svg_mppi_exp/pylib/` | Optuna 등 파이썬 라이브러리 (컨테이너에 pip 없이 쓰기 위해 포함) |
-| [`apply_to_pc.sh`](apply_to_pc.sh) | 저장소 내용을 이 PC(컨테이너)에 적용: 코드 갱신 + 빌드, 실험·학습 결과는 보존 |
-| [`학교PC_시작하기.md`](학교PC_시작하기.md) | 학교 PC에서 세팅 → 학습 → 검증까지 단계별 안내 |
-| [`학교PC_노이즈실험.md`](학교PC_노이즈실험.md) | 평가 때 장애물 노이즈 대비: 노이즈 실험, 노이즈를 켠 학습·검증 |
-| [`학교PC_pf검증.md`](학교PC_pf검증.md) | 학교 PC(우분투)에서 pf 위치 추정 안정화 검증 절차·판단 기준 (Claude Code 인수인계 포함) |
-
-## 시작하기
-
-수업용 Docker 컨테이너(이미지 `misys:forza_full`) 안에서 실행합니다. 호스트가 우분투든 WSL이든, 실행은 컨테이너 안에서 하므로 같습니다. 도구들은 컨테이너의 `~/shared_dir`(호스트와 공유되는 폴더)과 `~/forza_ws/race_stack`을 씁니다.
-
+## 실행
 ```bash
-# [컨테이너] 처음 한 번
-cd ~/shared_dir && git clone https://github.com/qazwsx1121/2026-ADP-Project.git
-bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
-
-# [컨테이너] 저장소가 바뀌었을 때
-cd ~/shared_dir/2026-ADP-Project && git pull
-bash ~/shared_dir/2026-ADP-Project/apply_to_pc.sh
+cd ~/forza_ws/race_stack && colcon build --packages-select biased_mppi && source install/setup.bash
+ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf   # T1 (pf 필수, gt는 감점). RViz 2D Pose Estimate 로 시작 위치 지정
+ros2 launch biased_mppi biased_mppi_launch.xml                                      # T2 (설정: config/biased_mppi.yaml, 다른 파일은 params:=<yaml>)
+ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3   # T3
 ```
+- 설정 값은 시작할 때만 읽습니다. 평가 중에는 바꾸지 않습니다.
+- 실험 스크립트 (평가 방식, 시작 위치 초기화까지 자동): `PF_STAMP_SCAN=2 bash svg_mppi_exp/tools/run_exp.sh <tag> obs=3 seed=2026 eval=1 maxlaps=10 pose=pf`
+- 기본 설정 = 실험 **B20s185** (B19 + 기준 속도 배율 1.85). 실험 설정 파일: `svg_mppi_exp/configs/exp1210/`, 결과와 실패 원인: [`svg_mppi_exp/results/1210_biased/README.md`](svg_mppi_exp/results/1210_biased/README.md)
 
-`apply_to_pc.sh`가 하는 일:
-1. `~/shared_dir/svg_mppi_exp`의 코드 폴더(`tools`, `configs`, `analysis`, `report`, `pylib`)와 안내서를 저장소 것으로 갱신합니다. **`runs/`, `tuning/` 같은 실험·학습 결과는 건드리지 않습니다.**
-2. `~/shared_dir/proj-svg_mppi`(공식 코드)를 갱신합니다.
-3. `~/forza_ws/race_stack/svg_mppi`를 저장소 것으로 바꾸고(기존 것은 `svg_mppi_exp/backup/`에 보관) 빌드합니다.
+## 알고리즘
+매 주기 (40 Hz, `control_sampling_time` 0.025 s):
+1. 위치 지연 보정: pf 위치의 나이만큼 현재 속도·회전 속도로 앞으로 예측 (`pose_latency_comp`, 최대 0.4 s). 이후 계산은 모두 이 위치 기준 차 좌표계
+2. 라이다 점으로 차 주변 거리장(EDT, 0.05 m 격자, 차 기준 앞 11 m · 뒤 3 m · 양옆 6 m)을 만듦
+3. 이전 해 U (T×2: [조향, 속도])를 한 칸 앞으로 민다 (마지막 칸 반복)
+4. K = 1000개 샘플 = U + 가우시안 잡음 (분산 조향 0.04, 속도 1.0), 입력 한계로 자름. 한 샘플은 null action(조향 0, 속도 0 = 직진 제동), 한 샘플은 U 그대로
+5. **앞쪽 12개 샘플은 보조 제어기(prior)가 덮어씀** — 각 예측 단계에서 그 샘플 자신의 예측 상태로 제어기를 돌림(폐루프). 이것이 Biased-MPPI의 핵심
+6. 모든 샘플을 예측 (T = 30단계, 단계 간격 dt = clamp(4 m / (30 · max(v, 0.5)), 0.03, 0.15) → 항상 약 4 m 앞까지) → 비용 c_k
+7. 가중치 w_k = exp(−(c_k − min c)/λ)/η,  U ← U + Σ w_k (u_k − U)
+8. λ 자동 조정: 유효 샘플 수 > 50 → λ×0.9, < 10 → λ×1.2, 최대 50
+9. Savitzky-Golay 필터(창 9, 2차)를 거친 첫 입력을 `/drive`로
 
-- 학습이나 실험이 돌고 있으면 아무것도 바꾸지 않고 멈춥니다(실행 중인 스크립트를 덮어쓰면 그 실행이 깨지기 때문).
-- `git clone`은 호스트에서 해도 됩니다. 호스트의 공유 폴더(우분투 `dkrun.sh` 기준 `~/shared_dir`)에 받으면 컨테이너에서도 보입니다.
-- 새 터미널마다 `source /opt/ros/humble/setup.bash`, `source ~/forza_ws/race_stack/install/setup.bash`가 필요합니다. `~/.bashrc`에 추가해 두면 편합니다.
-
-### 주행 (터미널 3개)
-
-```bash
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf        # T1 시뮬 (RViz 포함, 위치추정은 파티클 필터)
-ros2 launch svg_mppi svg_mppi_launch.xml                                                 # T2 SVG-MPPI (MPPI 조향)
-ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=0   # T3
-```
-
-- T2 기본 설정은 `svg_mppi_light.yaml`입니다(샘플 3000, 스레드 4). 실험·검증은 모두 이 설정으로 했습니다. 공식 샘플 수(8000)로 돌리려면 T2에
-  `params:=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi.yaml`을 붙입니다(이 PC에서는 계산이 25 ms를 넘음).
-- 주행 중 파라미터 변경: `ros2 param set /svg_mppi <이름> <값>` (예: `reference_sdf.reference_speed_scale 1.2`, `svg_mppi.lambda 1.0`, `guide.enable true`)
-
-### Berlin 데모의 지도 기준 PF 초기화
-
-컨테이너 공유 폴더에 이 버전을 준비하고 기존 설치 절차(`apply_to_pc.sh`)를 적용한 뒤 실행합니다. `init_x`, `init_y`는 Berlin `map` 프레임의 미터 좌표이고, `init_yaw`는 +x 방향 기준 반시계방향 라디안입니다. 아래 값은 시작 자세 예시입니다. 데모에서 정한 출발 좌표와 방향으로 세 값을 모두 지정하세요.
-
-```bash
-bash ~/shared_dir/svg_mppi_exp/tools/run_exp.sh berlin_demo \
-  pose=pf init_source=map init_x=0.50 init_y=1.25 init_yaw=-0.70 \
-  obs=0 eval=1 dur=180
-```
-
-지도 초기화 노드는 `/initialpose`에 지정한 자세를 보내고 `/pf/viz/inferred_pose`로 수렴 여부를 확인합니다. 위치 오차가 1 m 미만이고 방향 오차가 30° 미만이면 SVG-MPPI를 시작합니다. 초기화를 확인하지 못하면 실행을 종료합니다. 로그는 실행 결과 폴더의 `init_pose.log`에 있습니다.
-
-데모 모드에서 **초기화 노드의 구독 토픽은 `/pf/viz/inferred_pose`뿐**입니다. 자동 복구는 꺼집니다. 기존 실험 로그와 채점의 GT 사용, 제공 스택의 EKF 입력은 기존 설정을 따릅니다. 기존처럼 `pose=pf`로 실행하거나 `init_source=gt`를 지정하면 실험용 GT 초기화를 사용합니다.
-
-### 실험·학습
-
-```bash
-C=~/shared_dir/svg_mppi_exp/configs
-bash ~/shared_dir/svg_mppi_exp/tools/run_exp.sh check dur=60 obs=0 params=$C/school_light_t8.yaml     # 1회 실험
-bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_v1 trials=60 laps=4 seed=100 params=$C/<설정>.yaml  # 학습
-```
-
-설정 고르는 법, 학습·검증 절차, 문제 해결은 [`학교PC_시작하기.md`](학교PC_시작하기.md)에 정리되어 있습니다.
-
-실험 도구는 차량 위치를 **`pose_source:=pf`(파티클 필터)로 기본 실행**합니다(교수님 답변 11/20: gt는 정성 평가 감점, `/map` 사용은 GT 아님). 예전 결과와 비교할 때만 `pose=gt`를 줍니다. 기록 노드가 pf 위치 오차(GT 대비)를 `trace.csv`에 남기고, `summarize.py`/`group_summary.py`가 `loc_*` 열로 보여 줍니다. 11/20 이전 결과는 모두 gt 기준입니다.
-
-노이즈를 켠 실험은 `run_exp.sh`에 옵션을 더하거나(`onoise=0.10 orot=1` 장애물 위치·회전, `snoise=0.03 sdrop=0.02 sghost=0.005` 라이다, `vnoise=0.05 vscale=0.03 gnoise=0.02 gbias=0.01 ynoise=0.01 ydrift=0.002` IMU/odom — EKF 입력에 섞음) `noise_sweep.sh`로 한 번에 돌립니다. 자세한 내용은 [`학교PC_노이즈실험.md`](학교PC_노이즈실험.md)에 있습니다.
-
-```bash
-bash ~/shared_dir/svg_mppi_exp/tools/noise_sweep.sh base=$C/<설정>.yaml        # 노이즈 강건성 실험 (약 2시간 15분)
-bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_noise params=$C/<설정>.yaml noise="onoise=0.10 orot=1 snoise=0.03 sdrop=0.02 sghost=0.005"
-```
-
-## 주요 결과 요약
-
-- **λ 3.0 → 1.0**: berlin 왼쪽 위 S자 헤어핀에서 막다른 공간 진입이 장애물 0 기준 39랩 중 13회 → 44랩 중 0회.
-- **충돌 지도 부풀림 rigid → circle 0.15 m**: 장애물 4개, seed 5개 각 240 s 기준 28랩·충돌 34회 → 65랩·충돌 11회.
-- 아래 두 결과는 11/22 공지 이전 방식(gt 위치, 장애물 4개, 자동 복구, 헤어핀 구간 표)으로 잰 것입니다. 공지에 맞춰 구간 표를 없애고 곡률 규칙(`guide.max_curvature`)으로 바꿨으며, pf + 평가 방식(장애물 1/3/5, 첫 충돌까지 연속 랩)으로 다시 재는 중입니다.
-- **장애물 노이즈 대비** (seed 3개, 각 240 s, guide + 헤어핀 구간 표): 장애물 위치 σ 0.10 m + 회전 무작위에서는 43랩 무충돌. 라이다 노이즈(거리 σ 3 cm, 빔 누락 2%, 허상 점 0.5%)에서는 충돌 5 → 11회로 늘어, 라이다 외톨이 점 제거 필터(`local_costmap.filter_isolated`, 기본 꺼짐)를 추가하고 학교 PC에서 확인 중.
-- **조향 = MPPI 궤적 위 Pure Pursuit** (12/03, pf, 장애물 3개, seed 14개): 연속 랩은 MPPI 조향과 차이 없음(73 대 81, seed마다 나음 5 / 못함 6 / 같음 3). 최고 랩 0.16~0.26초 단축, 조향 방향 전환 100스텝당 11.6 → 1.4회.
-- **조향 = MPPI 직접 (12/07, 현재 기본값)**: 평가 방식(첫 충돌에서 종료)으로 pf 수정을 적용해 기준선(PP, 장애물 1/3/5 × seed 5)을 재니, 평균 연속 랩 3.2 / 2.0 / 1.0이었고 충돌 14건이 모두 장애물 충돌이었습니다. 그중 11건은 1~2초 전에 감지하고도 거의 꺾지 않고 부딪혔습니다. 그런 주행 6개로 비교했습니다(3바퀴 또는 충돌에서 종료, 반복 2회 예정이었으나 중간에 멈춤, 구성당 7~8회). 3바퀴 완주는 PP 4/8, **MPPI 조향 6/8**, PP lookahead 단축(offset·time 0.15, min 0.4) 0/8(출발 6~11초에 벽·장애물 충돌), 속도 0.85배 5/7(랩 18.3초라 10바퀴가 3분 초과)이었습니다. 랩타임은 PP 15.4~15.6초, MPPI 조향 15.6~15.8초입니다. 주행마다 결과가 크게 흔들려(같은 조건에서 10바퀴 ↔ 0바퀴) 이 차이는 아직 추세 수준입니다.
-- 상세 근거는 [`svg_mppi/README.md`](svg_mppi/README.md)와 [`svg_mppi_exp/report/`](svg_mppi_exp/report/)를 참고하세요.
-
-## 일정
-
-- 최종 평가: **2026-12-16 13:00–18:00, 문화관 408호**, 팀당 최대 30분 (직접 세팅 후 실시간 파라미터 조정 시연)
-- 맵: berlin / seed 비공개 (랜덤으로 간주하고 여러 seed로 검증)
-
-## 팀
-
-8조 — 지민혁, 이해담, 국소이, 서병수
-
-## 참고
-
-- Honda et al., "Stein Variational Guided Model Predictive Path Integral Control: Proposal and Experiments with Fast Maneuvering Vehicles", ICRA 2024 ([arXiv:2309.11040](https://arxiv.org/abs/2309.11040))
-- 공식 코드: https://github.com/kohonda/proj-svg_mppi
-- ForzaETH race stack: https://github.com/ForzaETH/race_stack
-
----
-
-# 최종 제출 안내 (`/home/misys/README.md`용)
-
-## [레이스 스택 사용법]
-
-터미널 3개를 **모두 컨테이너(`misys:final_demo`) 안에서** 엽니다. 각 터미널에서 먼저 아래 3줄을 실행합니다.
-
-```bash
-source /opt/ros/humble/setup.bash
-source ~/forza_ws/race_stack/install/setup.bash
-cd ~/forza_ws/race_stack
-```
-
-실행 순서는 T1 → T2 → T3이고, 각 명령은 앞 터미널이 뜬 뒤 실행합니다.
-
-```bash
-# [터미널 1] 시뮬레이터 + 위치추정(파티클 필터) + RViz  (RViz는 이 launch가 함께 띄움)
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
-
-# [터미널 2] Race Stack (SVG-MPPI, MPPI 조향, 기본 설정 svg_mppi_light.yaml)
-ros2 launch svg_mppi svg_mppi_launch.xml
-
-# [터미널 3] Race Manager (num_obstacles는 1, 3, 5 중 선택)
-ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=1
-```
-
-- 위치추정은 반드시 `pose_source:=pf`입니다(gt는 감점).
-- T2는 기본으로 `svg_mppi_light.yaml`을 씁니다(샘플 3000, 스레드 4, 계산 약 20 ms). 다른 설정 파일을 쓰려면 `params:=<yaml 경로>`를 붙입니다.
-- 평가 중에는 파라미터를 바꾸지 않습니다. 시뮬레이터와 Race Manager는 수정하지 않았습니다.
-- 환경변수는 터미널 3개에서 `ROS_DOMAIN_ID`가 같아야 합니다(기본값 그대로 쓰면 됩니다).
-
-## [변경 사항들]
-
-기본 이미지(`misys:forza_full`) 대비 변경 내용입니다(근거: 이 저장소 Git 기록, `race_stack_changes/particle_filter.diff`).
-
-| 구분 | 위치 | 내용 / 목적 |
-|---|---|---|
-| 추가 ROS 패키지 | `~/forza_ws/race_stack/svg_mppi` (원본: `svg_mppi/`) | SVG-MPPI 노드 (조향 = MPPI 첫 조향 입력, `pp.enable: true`면 궤적 위 Pure Pursuit). `/scan`, `/car_state/odom`, `/global_waypoints_scaled` → `/drive`. 주행 중 컨트롤러 전환(MUX) 없음 |
-| 추가 외부 코드 | `proj-svg_mppi/` | 공식 SVG-MPPI(kohonda/proj-svg_mppi, MIT, f4fb7b7)를 컴파일 |
-| 수정 파일 (공식 코드) | `proj-svg_mppi/src/mppi_controller/include/mppi_controller/common.hpp`, `mpc_base.hpp`, `src/mpc_base.cpp` | 조향 변화율 비용 `common.q_steer_rate` 추가: 예측 조향각 변화율의 제곱에 가중치를 곱해 비용에 더함. 조향 떨림을 줄이려는 실험용 옵션이며, 기본값 0이면 공식 동작과 같음. 본 검증에서 0.01은 랩타임 손실로 채택하지 않아 설정값은 0. 수정 위치는 `[team 8` 주석으로 표시 |
-| 수정 파일 | `particle_filter/particle_filter/particle_filter.py` | 오도메트리 이동량을 속도 x 간격으로 계산, 시스템 시계 점프 대응 (pf 위치 순간이동 방지) |
-| 추가 도구 | `svg_mppi_exp/tools/`, `configs/`, `analysis/` | 실험·학습·검증, 주행 중 파라미터 적용(`param_scheduler.py`) |
-| 추가 파이썬 라이브러리 | `svg_mppi_exp/pylib/` | Optuna 등 (pip 없이 사용하기 위해 포함) |
-| 설정 | `svg_mppi/config/svg_mppi.yaml`, `svg_mppi_light.yaml`, `launch/svg_mppi_launch.xml` | SVG-MPPI·PP 파라미터. 실행 파일 기본 설정은 `svg_mppi_light.yaml` |
-
-- 설치: `bash apply_to_pc.sh` (코드 갱신 + 빌드). 최종 제출 시에는 `install_final_demo.sh`로 위 변경을 `misys:forza_full`에 설치해야 합니다. **`install_final_demo.sh`는 아직 작성되지 않았습니다.**
-- 새로 설치한 apt/pip 패키지와 버전: **미확인(확인 후 기록 필요)**.
-
-## [내부 조사가 요구되는 파일들]
-
-| 파일 | 담당자 | 구현 내용 |
-|---|---|---|
-| `svg_mppi/src/svg_mppi_node.cpp` | 미확인(`git log --stat --author`로 확인 필요) | ROS 2 연결 노드 |
-| `race_stack_changes/particle_filter/particle_filter/particle_filter.py` | 미확인 | 오도메트리 이동량 계산 수정 |
-| `svg_mppi_exp/tools/` | 미확인 | 실험·학습 도구 |
-
-- Git 작성자는 현재 `qazwsx1121`, `지민혁` 두 이름만 확인됩니다. 팀원(지민혁, 이해담, 국소이, 서병수)별 담당은 실제 기록 확인 후 채웁니다. 임의로 지정하지 않았습니다.
-- 최종 코드에서 제외된 실험 코드 여부: **미확인**.
-
-## [자체 평가 결과]
-
-아래 값은 아직 공식 평가 방식으로 확정 측정하지 않았습니다.
-
+### 예측 모델 (f1tenth_gym 에 맞춤)
 | 항목 | 값 |
 |---|---|
-| obs1_best_lap_time | 미측정 |
-| obs1_highest_lap_count | 미측정 |
-| obs3_best_lap_time | 미측정 |
-| obs3_highest_lap_count | 미측정 |
-| obs5_best_lap_time | 미측정 |
-| obs5_highest_lap_count | 미측정 |
+| 조향 | 명령을 3.2 rad/s 로 따라감, 최대 0.4189 rad |
+| 속도 | a = clamp(4.755 (v_cmd − v), ±9.51), 최고 10 m/s, 후진 최대 0.4 m/s (`min_speed` −0.4) |
+| 경로 | 기구학 자전거 모델 (휠베이스 0.3302), 곡률 ≤ 8 / v² (횡가속 8 m/s², `max_lat_accel`) |
+| 차체 | 원 3개 (차 중심 기준 −0.19, 0, +0.19 m, 반지름 0.17) |
 
-Best lap time은 해당 장애물 조건에서 highest lap count를 달성한 같은 주행에서 얻은 값만 씁니다.
+### 비용 (예측 단계마다 더함)
+| 항목 | 값 |
+|---|---|
+| 충돌 | 라이다 점과 겹치면 1e4 + 1e5 × 겹친 깊이. 한 번 부딪히면 그 뒤 단계도 모두 충돌로 치고(`collision_latch`), 예측 차는 그 자리에 멈춤(`collision_freeze`) |
+| 여유 | 차체에서 0.30 m 안쪽이면 300 × (부족분)² |
+| 레이스라인 | 옆 거리 2 × d², 방향 오차 1 × e², 속도 1 × (v cos(방향 오차) − 기준 속도)² |
+| 조향 변화율 | 0.05 × (Δ조향 / dt)² |
+| 진행 부족 (예측 끝) | 100 × max(0, 기준 속도로 갔을 거리 − 레이스라인 따라 실제 간 거리) [m당] |
+
+- 기준 속도 = `/global_waypoints_scaled` 속도 × 1.85 (`cost.reference_speed_scale`)
+- 정지거리 속도 상한: 모든 샘플의 속도 명령 ≤ √(2 × 5 × (조향 원호 위 빈 거리 − 0.3)), 단 3 m/s 아래로는 내리지 않음 (`mppi.brake_*`)
+
+### 보조 제어기 (prior) 12개
+| 종류 | 개수 | 내용 |
+|---|---|---|
+| Pure Pursuit | 6 | 레이스라인을 옆으로 0, +0.4, −0.4, +0.2, −0.2 m 옮긴 선을 따라감 (기준 속도), 레이스라인 그대로 기준 속도 절반 1개 |
+| Follow-the-Gap | 2 | 거리장에서 가장 빈 방향(레이스라인 쪽 가중)을 따라감, 기준 속도 1.0 / 0.6배 |
+| 3점 회전 | 4 | 0.6 s 또는 1.2 s 동안 왼쪽·오른쪽 끝까지 꺾고 후진(−0.4 m/s), 그 뒤 레이스라인 Pure Pursuit (기준 속도 0.6배) |
+
+## 결과 (기본 설정 B20s185, pf, 평가 방식)
+| 조건 | 결과 |
+|---|---|
+| 장애물 5개, 10랩, seed 9개 | 8/9 완주, 충돌 0 (seed 306 헤어핀 장애물 사이에서 멈춤), 랩 중앙값 10.87 s |
+| 장애물 1개 / 3개, 10랩, seed 2026·11 | 모두 완주, 랩 중앙값 10.3~10.5 s / 10.7~10.8 s |
+| 장애물 5개, 최대 100랩, seed 9개 | 7개 100랩 무충돌, seed 5 14랩째 벽 충돌, seed 306 10랩째 멈춤 |
+
+남은 문제: 긴 직선 끝 코너(s40~45)에서 늦은 감속, 헤어핀 안 2~3 m 간격 장애물 사이 멈춤. 자세한 내용은 결과 기록 참고.
+
+## 확인용 토픽
+`/mppi/best_path`, `/mppi/candidate_paths` (`visualize_priors: true` 일 때 prior 예측 궤적, 초록 = 충돌 없음, 빨강 = 충돌),
+`/mppi/local_costmap` (`publish_costmap_every`), `/mppi/calculation_time` [ms], `/mppi/collision_rate` (충돌한 샘플 비율), `/mppi/cost`, `/mppi/speed`,
+`/mppi/prior_weight` (prior 샘플이 받은 가중치 합), `/mppi/lambda`
