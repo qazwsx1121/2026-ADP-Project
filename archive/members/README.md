@@ -21,3 +21,6 @@
 | Daldami | [`graph_planner`](daldami/graph_planner/) | Berlin용 그래프 기반 플래너 기준선 (경로 선택, 조향·속도 계산, `/drive` 발행) | 장애물 5개, 속도 상한 7.0 m/s, 180초 무충돌 8랩, 평균 19.015 s, 최고 17.880 s (학교 PC) | 사용 안 함 (비교용) | #22 |
 | Daldami | [`pose_clock_fix`](daldami/pose_clock_fix/) | 시스템 시계 점프 시 차량 위치 외삽 오류 수정 (SVG-MPPI 노드 기준) | 시계 점프 재현 테스트에서 외삽 시간 400 ms → 18.54 ms | 사용 안 함 (작업 기록 보관) | #17 |
 | byeongdsu | [`berlin_mpcc`](../../berlin_mpcc/) | Berlin용 MPCC(경로+제어 통합 최적화, CasADi/IPOPT) + LiDAR 장애물 회피, GT 미사용 | 장애물 1개 12 m/s: 시드 3개 10랩 무충돌, 최고 6.84 s / 장애물 3개 8 m/s: 시드 3개 10랩 무충돌, 최고 8.35 s / 장애물 5개는 아직 충돌 | 후보 (12/10 루트 `berlin_mpcc/`로 이동) | #25 |
+| byeongdsu | [`berlin_mppi`](byeongdsu/berlin_mppi/) | (1단계) PF + CUDA MPPI(MPPI-Generic) + Pure Pursuit, GT 교사 파라미터 탐색 | 장애물 1/3/5개 시드 3개: 대부분 9~10랩, 최고 15.33~17.22 s → 속도 한계 | 사용 안 함 (중간 결과물) | |
+| byeongdsu | [`berlin_rl`](byeongdsu/berlin_rl/) | (2단계) MPPI 속도 한계 보완 시도: End-to-End SAC (LiDAR CNN → 조향·속도) | 장애물 0개 단계까지만 학습, 최대 2랩, 최고 22.51 s → 중단 | 사용 안 함 (중간 결과물) | |
+| byeongdsu | [`berlin_residual`](byeongdsu/berlin_residual/) | (3단계) MPPI+PP 위 기준 속도 보정 Residual SAC | 장애물 1/3/5개 최고 15.16 / 15.61 / 16.00 s (보정 0 대비 0.3~1.1 s 개선) → MPCC로 전환 | 사용 안 함 (중간 결과물) | |
