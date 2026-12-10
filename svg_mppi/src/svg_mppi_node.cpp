@@ -93,11 +93,18 @@ struct StaticMap {
   double ox = 0.0, oy = 0.0, res = 0.05;
   int w = 0, h = 0;
   std::vector<float> dist;
+  std::vector<float> edge;  // [12/08] distance to the wall boundary (also inside walls), for scan alignment
   float at(double x, double y) const {
     const int c = static_cast<int>(std::floor((x - ox) / res));
     const int r = static_cast<int>(std::floor((y - oy) / res));
     if (c < 0 || r < 0 || c >= w || r >= h) return 0.0f;
     return dist[static_cast<size_t>(r) * w + c];
+  }
+  float edge_at(double x, double y) const {
+    const int c = static_cast<int>(std::floor((x - ox) / res));
+    const int r = static_cast<int>(std::floor((y - oy) / res));
+    if (c < 0 || r < 0 || c >= w || r >= h || edge.empty()) return 1.0f;
+    return edge[static_cast<size_t>(r) * w + c];
   }
 };
 
@@ -123,15 +130,6 @@ struct GuideCfg {
   double blend = 1.5;          // [m] return to raceline after the window
   double speed_scale = 1.0;    // speed factor where the reference is shifted (|offset| > 0.1 m)
   double max_range = 6.5;      // [m] ignore scan points beyond this
-  // [11/22] generic rule (no track coordinates): pause the guide where the raceline itself is very tight.
-  // In a hairpin, shifting the reference sideways sends the car wide into walls, so the plain raceline is safer there.
-  double max_curvature = 0.0;  // [1/m] pause guide if max |kappa| of the raceline near the car exceeds this (0 = never)
-  double curv_ahead = 2.0;     // [m] raceline window ahead of the car for that check
-  double curv_back = 0.5;      // [m] ... and behind
-  // [11/26] ...but not while avoiding: if obstacle points are within this distance ahead of the car (scan-based),
-  // the guide keeps running through the tight part. Pausing there snapped the reference back onto the obstacle
-  // it was passing (hairpin-entrance crashes, seed 42/5). 0 = always pause (11/22 behaviour).
-  double curv_keep_obs = 2.5;  // [m]
   // [12/06] generic vehicle-limit rule: the shifted reference must be drivable. The DP checks the curvature of the
   // shifted path over every three consecutive stations (map-frame points) and adds a large cost above this value.
   // Without it the guide built 1.5-5 1/m bends around hairpin obstacles (car limit tan(0.4189)/0.33 = 1.35 1/m).
@@ -144,6 +142,66 @@ struct GuideCfg {
   double squeeze_speed = 1.5;   // [m/s] at clearance = squeeze_clear, scaled down linearly with the clearance
   double squeeze_min_speed = 0.8;  // [m/s] floor of that scaling
   double squeeze_decel = 1.5;   // [m/s^2]
+  // [12/08 실험] curvature speed cap on the shifted reference: where the reference is shifted (|offset| > 0.1 m), cap the
+  // speed at sqrt(curv_alat / kappa) with kappa from three shifted points 0.5 m apart, braking with squeeze_decel.
+  // In the units of the reference speeds before reference_speed_scale: the raceline (12 m/s^2 x global_limit^2 =
+  // 3.0 m/s^2) keeps its speed at 3.0. Hairpin (seeds 512 o5, 1234): the S from the entrance obstacle to the other
+  // side of the apex obstacle was taken at 2.0 m/s and the steering saturated. 0 = off.
+  double curv_alat = 0.0;  // [m/s^2]
+  // [12/10] units of the speed caps above (squeeze_speed, squeeze_min_speed, squeeze_decel, curv_alat):
+  // 0 = before reference_sdf.reference_speed_scale (the scale multiplies them, so at 1.7 a squeeze ran at 2.55 m/s
+  // instead of 1.8 at 1.2 and the curvature cap allowed 11.6 instead of 5.8 m/s^2), 1 = real units (m/s, m/s^2 at the
+  // car, independent of the scale; 1.8 / 0.96 / 2.16 / 5.76 give the 1.2 behaviour). 0 = 12/09 behaviour
+  double real_units = 0.0;
+  // [12/10] avoidance speed (lidar-based, map-independent): where the chosen reference is shifted (|offset| > 0.1 m) the
+  // speed is capped at avoid_speed [m/s, real units at the car] and the car brakes towards it with avoid_decel
+  // [m/s^2] (also real units). Clear track keeps the full reference speed. At scale 1.7 the car reached obstacles at
+  // 8-9 m/s and braked ~7 m/s^2 when they came into view; the pf pose then lagged 0.3-0.8 m / up to 0.44 rad and the
+  // car hit the wall in the next bend. 0 = off
+  double avoid_speed = 0.0;  // [m/s]
+  double avoid_decel = 4.0;  // [m/s^2]
+  // [12/08] start gate: with the guide on, the first drive command waits until the guide has the static map, at most
+  // map_wait [s] after everything else is ready. In ~1/3 of the runs /map came 0-1.9 s after the planner was ready; the
+  // car then drove the first metres without the guide, and with obstacles right after the start line (seed 1234)
+  // 6 of 30 such runs hit them at once (0 of 54 runs with the map in time). 0 = do not wait
+  double map_wait = 3.0;  // [s]
+  // [12/09] start gate, part 2: the simulator (gym_bridge) steps only after the first /drive message, so until then the
+  // scan is the one from before the obstacles were spawned: guide and MPPI saw the obstacles only ~0.1 s after the car
+  // had started at full acceleration. With obstacles 0-1.5 m ahead of the parked car (seed 256 lap 0, car heading at
+  // the second one) MPPI turned right for that 0.1 s, then the guide said left and it hit the obstacle (4 of 12 runs).
+  // With start_scans > 0 the hold publishes speed 0 / steer 0 (the car does not move, the simulator steps and the scan
+  // shows the obstacles) and lasts until the guide has run start_scans cycles on those scans (obstacle cells need
+  // kMinHits scans). Bounded by map_wait as well. 0 = off (start with the first reference built with the map)
+  double start_scans = 0.0;
+  // [12/09] launch speed cap: reference speed <= start_speed [m/s] for the first start_dist [m] the car drives. The car
+  // waits parked ~14 m before the line (lap 0 run-up, not timed) and lap-0 obstacles may stand 0-5 m ahead of it
+  // (seed 256: 0 and 1.5 m, car pointed 32 deg off the raceline at the second one; at full acceleration (3.3 m/s after
+  // 0.5 s) it hit the obstacle or overshot into the wall). 0 = off
+  double start_speed = 0.0;  // [m/s]
+  double start_dist = 5.0;   // [m]
+  // [12/08] scan-to-map alignment before the static-wall test. Hard braking gives pose errors of 0.4-0.6 m /
+  // 0.1-0.23 rad (pf); wall returns then land off the map walls and become ghost obstacles that push the guide to the
+  // wrong side (chicane seed 256 crashed every time). A small rigid correction (rotation about the sensor + shift)
+  // that best puts the scan on the wall boundaries is searched; used only if it clearly beats no correction.
+  double align_yaw = 0.0;       // [rad] search range of the rotation, 0 = off
+  double align_xy = 0.3;        // [m] search range of the shift
+  double align_clip = 0.3;      // [m] per-point distance cap (obstacle returns do not drag the fit)
+  double align_gain = 0.85;     // accept if score < align_gain * score without correction
+  // 0 = the correction only filters: a return counts as an obstacle if it is off the walls both without and with the
+  //     correction, and keeps its uncorrected position. 1 = move the points (21 cases: corrections of ~0.2 m that
+  //     change every scan moved real obstacles, side flips at s16-18 -> 134 vs 152 laps; not used).
+  double align_move = 0.0;
+  // [12/08 실험] start the DP from the previous plan's offset at the car instead of the car's own offset, while the
+  // car is within this distance of the plan. Hairpin (seeds 512/777/1234): the car lagged the plan by 0.3-0.5 m,
+  // the old plan was then out of reach under max_slope from the car's offset and the plan's side flipped 2-3 times
+  // in the last 2 m. 0 = off (start at the car, as before).
+  double start_from_plan = 0.0;  // [m]
+  // [12/10] smooth return after the last obstacle: while the car is still more than return_d off the raceline after a
+  // guide plan, keep running the DP with no obstacle points, so the way back is a shifted reference with the same
+  // speed caps (curv_alat) instead of the plain raceline at full speed. At scale 1.7 the guide stopped as soon as the
+  // obstacle left the window and the speed command jumped from ~4.8 to 7.6 m/s with the car still 0.5-0.9 m off the
+  // raceline: 7 of 19 crashes (wall in the next bend). 0 = off (plain raceline as soon as no obstacle is seen)
+  double return_d = 0.0;  // [m]
 };
 
 struct ObsPt {
@@ -288,6 +346,14 @@ class SVGMPPINode : public rclcpp::Node {
     ref_map_height_ = declare_parameter<double>("reference_sdf.ref_path_map_height", 20.0);
     ref_speed_scale_ = declare_parameter<double>("reference_sdf.reference_speed_scale", 1.0);
     ref_max_speed_ = declare_parameter<double>("reference_sdf.max_speed", 100.0);
+    // [12/10] grip-limited speed profile: the reference speed (raceline speed x reference_speed_scale) is also capped at
+    // sqrt(grip_alat / |kappa|) with the raceline curvature, then limited to grip_accel / grip_decel along the lap
+    // (forward / backward pass, closed loop), all in real units. The raceline speeds were planned for 12 m/s^2 lateral;
+    // the simulated car slid out of the curves at that (scale 1.85 and 2.0 hit the wall in the first curve, 1.7 =
+    // 8.7 m/s^2 was clean). A vehicle limit, the same formula on every map. 0 = off (raceline speed x scale only)
+    grip_alat_ = declare_parameter<double>("reference_sdf.grip_alat", 0.0);    // [m/s^2]
+    grip_accel_ = declare_parameter<double>("reference_sdf.grip_accel", 6.0);  // [m/s^2]
+    grip_decel_ = declare_parameter<double>("reference_sdf.grip_decel", 8.0);  // [m/s^2]
     ref_update_rate_ = declare_parameter<double>("reference_sdf.update_rate", 0.025);
     // [11/24] reference SDF is cheap: give it fewer OpenMP threads so localisation (EKF, particle filter) keeps CPU
     ref_threads_ = declare_parameter<int>("reference_sdf.threads", 2);
@@ -317,11 +383,18 @@ class SVGMPPINode : public rclcpp::Node {
                 {"guide.max_slope", &GuideCfg::max_slope},       {"guide.static_margin", &GuideCfg::static_margin},
                 {"guide.memory", &GuideCfg::memory},             {"guide.blend", &GuideCfg::blend},
                 {"guide.speed_scale", &GuideCfg::speed_scale},   {"guide.max_range", &GuideCfg::max_range},
-                {"guide.max_curvature", &GuideCfg::max_curvature}, {"guide.curv_ahead", &GuideCfg::curv_ahead},
-                {"guide.curv_back", &GuideCfg::curv_back},       {"guide.curv_keep_obs", &GuideCfg::curv_keep_obs},
                 {"guide.max_path_curvature", &GuideCfg::max_path_curvature}, {"guide.w_curv", &GuideCfg::w_curv},
                 {"guide.squeeze_clear", &GuideCfg::squeeze_clear}, {"guide.squeeze_speed", &GuideCfg::squeeze_speed},
-                {"guide.squeeze_decel", &GuideCfg::squeeze_decel}, {"guide.squeeze_min_speed", &GuideCfg::squeeze_min_speed}};
+                {"guide.squeeze_decel", &GuideCfg::squeeze_decel}, {"guide.squeeze_min_speed", &GuideCfg::squeeze_min_speed},
+                {"guide.curv_alat", &GuideCfg::curv_alat},         {"guide.real_units", &GuideCfg::real_units},
+                {"guide.avoid_speed", &GuideCfg::avoid_speed},     {"guide.avoid_decel", &GuideCfg::avoid_decel},
+                {"guide.map_wait", &GuideCfg::map_wait},
+                {"guide.start_scans", &GuideCfg::start_scans},
+                {"guide.start_speed", &GuideCfg::start_speed},     {"guide.start_dist", &GuideCfg::start_dist},
+                {"guide.align_yaw", &GuideCfg::align_yaw},         {"guide.align_xy", &GuideCfg::align_xy},
+                {"guide.align_clip", &GuideCfg::align_clip},       {"guide.align_gain", &GuideCfg::align_gain},
+                {"guide.align_move", &GuideCfg::align_move},       {"guide.start_from_plan", &GuideCfg::start_from_plan},
+                {"guide.return_d", &GuideCfg::return_d}};
     for (auto& [name, field] : guide_d_) g.*field = declare_parameter<double>(name, g.*field);
 
     // ---------------- local_costmap_generator_simulation.yaml ----------------
@@ -449,6 +522,9 @@ class SVGMPPINode : public rclcpp::Node {
       else if (n == "reference_sdf.num_waypoints") ref_num_waypoints_ = std::max<int>(2, q.as_int());
       else if (n == "reference_sdf.reference_speed_scale") ref_speed_scale_ = q.as_double();
       else if (n == "reference_sdf.max_speed") ref_max_speed_ = q.as_double();
+      else if (n == "reference_sdf.grip_alat") grip_alat_ = q.as_double();
+      else if (n == "reference_sdf.grip_accel") grip_accel_ = q.as_double();
+      else if (n == "reference_sdf.grip_decel") grip_decel_ = q.as_double();
       else if (n == "reference_speed") reference_speed_ = q.as_double();
       else if (n == "constant_speed_mode") constant_speed_mode_ = q.as_bool();
       else if (n == "pose_latency_comp") pose_latency_comp_ = q.as_bool();
@@ -684,6 +760,38 @@ class SVGMPPINode : public rclcpp::Node {
           }
         }
     }
+    {  // [12/08] distance to the wall boundary: seeds = occupied cells with a free 4-neighbour
+      sm->edge.assign(static_cast<size_t>(W) * H, std::numeric_limits<float>::max());
+      std::fill(site.begin(), site.end(), -1);
+      auto occ = [&](int i) { return sm->dist[i] == 0.0f; };
+      for (int i = 0; i < W * H; ++i) {
+        if (!occ(i)) continue;
+        const int cx = i % W, cy = i / W;
+        const bool bd = (cx > 0 && !occ(i - 1)) || (cx < W - 1 && !occ(i + 1)) || (cy > 0 && !occ(i - W)) || (cy < H - 1 && !occ(i + W));
+        if (!bd) continue;
+        sm->edge[i] = 0.0f;
+        site[i] = i;
+        q.push_back(i);
+      }
+      while (!q.empty()) {
+        const int c = q.front();
+        q.pop_front();
+        const int cx = c % W, cy = c / W;
+        const int sx = site[c] % W, sy = site[c] / W;
+        for (int dy = -1; dy <= 1; ++dy)
+          for (int dx = -1; dx <= 1; ++dx) {
+            const int nx = cx + dx, ny = cy + dy;
+            if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const int ni = ny * W + nx;
+            const float d = static_cast<float>(std::hypot(nx - sx, ny - sy) * sm->res);
+            if (d < sm->edge[ni]) {
+              sm->edge[ni] = d;
+              site[ni] = site[c];
+              q.push_back(ni);
+            }
+          }
+      }
+    }
     {
       std::lock_guard<std::mutex> lk(map_mtx_);
       static_map_ = sm;
@@ -738,14 +846,6 @@ class SVGMPPINode : public rclcpp::Node {
     const int ir = nearest_index(path, robot.x, robot.y, guide_idx_, 30);
     guide_idx_ = ir;
 
-    // [11/22] curvature rule: raceline too tight around the car -> follow the plain raceline (generic, map-derived)
-    // [11/26] decided after the obstacle scan below: kept running while obstacles are close ahead (curv_keep_obs)
-    double kmax = 0.0;
-    if (c.max_curvature > 0.0) {
-      const int nb = static_cast<int>(std::round(c.curv_back / 0.1)), na = static_cast<int>(std::round(c.curv_ahead / 0.1));
-      for (int m = -nb; m <= na; ++m) kmax = std::max(kmax, std::abs(path[((ir + m) % n + n) % n].kappa));
-    }
-    const bool tight = c.max_curvature > 0.0 && kmax > c.max_curvature;
     const double cpsi = std::cos(path[ir].psi), spsi = std::sin(path[ir].psi);
     const double d_car = cpsi * (robot.y - path[ir].y) - spsi * (robot.x - path[ir].x);
 
@@ -759,12 +859,59 @@ class SVGMPPINode : public rclcpp::Node {
     auto key_of = [](long ix, long iy) {
       return static_cast<long>((static_cast<unsigned long>(ix) << 32) ^ (static_cast<unsigned long>(iy) & 0xffffffffUL));
     };
+    double adx = 0.0, ady = 0.0, adth = 0.0;
+    if (c.align_yaw > 0.0) {  // [12/08] scan-to-map alignment (see GuideCfg::align_yaw)
+      std::vector<std::pair<double, double>> pts;  // beam end offsets from the sensor, map axes
+      for (size_t i = 0; i < scan.ranges.size(); i += 2) {
+        const float r = scan.ranges[i];
+        if (!std::isfinite(r) || r < scan.range_min || r >= scan.range_max || r > c.max_range) continue;
+        const double a = wyaw + scan.angle_min + static_cast<double>(i) * scan.angle_increment;
+        pts.emplace_back(r * std::cos(a), r * std::sin(a));
+      }
+      if (pts.size() >= 30) {
+        auto score = [&](double dx, double dy, double th) {
+          const double ct = std::cos(th), st = std::sin(th);
+          double sc = 0.0;
+          for (const auto& [u, v] : pts)
+            sc += std::min<double>(sm->edge_at(wx0 + dx + ct * u - st * v, wy0 + dy + st * u + ct * v), c.align_clip);
+          return sc;
+        };
+        const double s0 = score(0.0, 0.0, 0.0);
+        double bx = 0.0, by = 0.0, bt = 0.0, bs = s0;
+        auto search = [&](double cx, double cyy, double ct0, double rxy, double sxy, double rth, double sth) {
+          const int nxy = static_cast<int>(std::round(rxy / sxy)), nth = static_cast<int>(std::round(rth / sth));
+          for (int it = -nth; it <= nth; ++it)
+            for (int ix = -nxy; ix <= nxy; ++ix)
+              for (int iy = -nxy; iy <= nxy; ++iy) {
+                const double t = ct0 + it * sth, x = cx + ix * sxy, y = cyy + iy * sxy;
+                if (std::abs(t) > c.align_yaw + 1e-9 || std::hypot(x, y) > c.align_xy + 1e-9) continue;
+                const double v = score(x, y, t);
+                if (v < bs) bs = v, bx = x, by = y, bt = t;
+              }
+        };
+        search(0.0, 0.0, 0.0, c.align_xy, c.align_xy / 3.0, c.align_yaw, c.align_yaw / 6.0);
+        search(al_dx_, al_dy_, al_dth_, 0.05, 0.025, 0.02, 0.01);  // last correction (pose errors last a while)
+        const double fx = bx, fy = by, ft = bt;
+        search(fx, fy, ft, c.align_xy / 3.0, c.align_xy / 12.0, c.align_yaw / 6.0, c.align_yaw / 24.0);
+        if (bs < c.align_gain * s0) adx = bx, ady = by, adth = bt;
+        al_dx_ = adx, al_dy_ = ady, al_dth_ = adth;
+        if (std::abs(adth) > 0.03 || std::hypot(adx, ady) > 0.05)
+          RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: scan aligned %+.3f rad %+.2f %+.2f m (fit %.2f -> %.2f)", adth,
+                               adx, ady, s0 / pts.size(), bs / pts.size());
+      }
+    }
+    const double act = std::cos(adth), ast = std::sin(adth);
     for (size_t i = 0; i < scan.ranges.size(); ++i) {
       const float r = scan.ranges[i];
       if (!std::isfinite(r) || r < scan.range_min || r >= scan.range_max || r > c.max_range) continue;
       const double a = wyaw + scan.angle_min + static_cast<double>(i) * scan.angle_increment;
-      const double px = wx0 + r * std::cos(a), py = wy0 + r * std::sin(a);
-      if (sm->at(px, py) <= c.static_margin + 0.04 * r) continue;  // margin grows with range (pose/angle error)
+      const double u = r * std::cos(a), v = r * std::sin(a);
+      const double margin = c.static_margin + 0.04 * r;  // margin grows with range (pose/angle error)
+      const double cx_ = wx0 + adx + act * u - ast * v, cy_ = wy0 + ady + ast * u + act * v;  // corrected
+      if (sm->at(cx_, cy_) <= margin) continue;
+      const bool moved = adx != 0.0 || ady != 0.0 || adth != 0.0;
+      if (moved && c.align_move <= 0.0 && sm->at(wx0 + u, wy0 + v) <= margin) continue;  // filter-only mode
+      const double px = (c.align_move > 0.0) ? cx_ : wx0 + u, py = (c.align_move > 0.0) ? cy_ : wy0 + v;
       const long ix = static_cast<long>(std::floor(px / kCell)), iy = static_cast<long>(std::floor(py / kCell));
       auto& cell = obs_mem_[key_of(ix, iy)];
       if (cell.scan_id != scan_id_) {  // count each cell once per scan
@@ -815,31 +962,15 @@ class SVGMPPINode : public rclcpp::Node {
       dbg_raceline_.clear();
       for (int m = -10; m <= 80; ++m) dbg_raceline_.push_back(path[((ir + m) % n + n) % n]);
     }
-    if (tight) {
-      bool near_obs = false;
-      if (c.curv_keep_obs > 0.0)
-        for (const auto& o : obs)
-          if (o.s > -0.6 && o.s < c.curv_keep_obs) {
-            near_obs = true;
-            break;
-          }
-      if (!near_obs) {
-        if (!prev_guide_.empty())
-          RCLCPP_INFO(get_logger(), "guide paused: raceline curvature %.2f > %.2f 1/m", kmax, c.max_curvature);
-        prev_guide_.clear();
-        publish_f32(pub_guide_offset_, 0.0);
-        return false;
-      }
-      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
-                           "guide kept in tight curve (%.2f > %.2f 1/m): obstacle within %.1f m ahead", kmax, c.max_curvature,
-                           c.curv_keep_obs);
-    }
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 10000, "guide: scan is %.1f ms newer than the last odom", scan_pose_dt_ * 1e3);
-    if (obs.empty()) {
+    const bool returning = obs.empty() && c.return_d > 0.0 && !prev_guide_.empty() && std::abs(d_car) > c.return_d;
+    if (obs.empty() && !returning) {
       prev_guide_.clear();
       publish_f32(pub_guide_offset_, 0.0);
       return false;
     }
+    if (returning)
+      RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: returning to the raceline (car %.2f m off)", d_car);
 
     // --- 3. DP over stations k (ds) x lateral offsets j (dd) ---
     const int K = std::max(1, static_cast<int>(std::ceil(L / c.ds)));
@@ -899,7 +1030,10 @@ class SVGMPPINode : public rclcpp::Node {
       const double prev = std::isnan(prev_at[k]) ? 0.0 : c.w_prev * (d - prev_at[k]) * (d - prev_at[k]);
       return c.w_ref * d * d + soft + prev;
     };
-    const int j0 = std::clamp(static_cast<int>(std::round((d_car + Dmax) / c.dd)), 0, J - 1);
+    double d_start = d_car;
+    if (c.start_from_plan > 0.0 && !std::isnan(prev_at[0]) && std::abs(prev_at[0] - d_car) < c.start_from_plan)
+      d_start = prev_at[0];  // [12/08 실험] keep planning from the previous plan (see GuideCfg::start_from_plan)
+    const int j0 = std::clamp(static_cast<int>(std::round((d_start + Dmax) / c.dd)), 0, J - 1);
     std::vector<double> dsol(K + 1);
     if (c.max_path_curvature > 0.0) {
       // [12/06] state = (station k, offset j, step a = j - i + jmax from the previous station) so that the curvature of
@@ -1031,8 +1165,25 @@ class SVGMPPINode : public rclcpp::Node {
       (*out)[i].y = path[i].y + std::cos(path[i].psi) * off;
       if (std::abs(off) > 0.1) (*out)[i].vel = path[i].vel * c.speed_scale;
     }
+    std::vector<std::pair<double, double>> sq;  // (station s, speed cap there)
+    if (c.curv_alat > 0.0) {  // [12/08 실험] curvature speed cap (see GuideCfg::curv_alat)
+      auto sp = [&](int k) {
+        const Pose2D& w = path[st_idx[k]];
+        return std::make_pair(w.x - std::sin(w.psi) * dsol[k], w.y + std::cos(w.psi) * dsol[k]);
+      };
+      for (int k = 2; k + 2 <= K; ++k) {
+        if (std::max({std::abs(dsol[k - 2]), std::abs(dsol[k]), std::abs(dsol[k + 2])}) <= 0.1) continue;
+        const auto [ax, ay] = sp(k - 2);
+        const auto [bx, by] = sp(k);
+        const auto [cx, cy] = sp(k + 2);
+        const double ux = bx - ax, uy = by - ay, vx = cx - bx, vy = cy - by;
+        const double lu = std::hypot(ux, uy), lv = std::hypot(vx, vy), lw = std::hypot(cx - ax, cy - ay);
+        if (lu < 1e-3 || lv < 1e-3 || lw < 1e-3) continue;
+        const double kap = 2.0 * std::abs(ux * vy - uy * vx) / (lu * lv * lw);
+        if (kap > 1e-3) sq.emplace_back(k * c.ds, std::sqrt(c.curv_alat / kap));
+      }
+    }
     if (c.squeeze_clear > 0.0) {  // [12/06] squeeze slow-down (see GuideCfg)
-      std::vector<std::pair<double, double>> sq;  // (station s, speed cap there)
       double clr_min = 1e9;
       for (int k = 0; k <= K; ++k) {
         if (st_obs[k].empty()) continue;
@@ -1044,18 +1195,36 @@ class SVGMPPINode : public rclcpp::Node {
           clr_min = std::min(clr_min, clr);
         }
       }
-      if (!sq.empty()) {
+      if (clr_min < 1e8)
+        RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: squeeze %.2f m (< %.2f)", clr_min, c.squeeze_clear);
+    }
+    if (c.avoid_speed > 0.0) {  // [12/10] avoidance speed (see GuideCfg::avoid_speed), real units
+      const double sc = std::max(1e-3, ref_speed_scale_.load());
+      std::vector<double> sh;  // stations where the reference is shifted
+      for (int k = 0; k <= K; ++k)
+        if (std::abs(dsol[k]) > 0.1) sh.push_back(k * c.ds);
+      if (!sh.empty()) {
         for (int m = -15; m <= m_end && m < n - 15; ++m) {
           const int i = ((ir + m) % n + n) % n;
           const double sr = m < 0 ? m * 0.1 : s_rel(path, i, ir);
-          for (const auto& [ss, vs] : sq) {
+          for (const double ss : sh) {
             if (ss + c.ds < sr) continue;  // already past that station
-            const double vlim = std::sqrt(vs * vs + 2.0 * c.squeeze_decel * std::max(0.0, ss - sr));
-            (*out)[i].vel = std::min((*out)[i].vel, vlim);
+            const double vlim = std::sqrt(c.avoid_speed * c.avoid_speed + 2.0 * c.avoid_decel * std::max(0.0, ss - sr));
+            (*out)[i].vel = std::min((*out)[i].vel, vlim / sc);
           }
         }
-        RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "guide: squeeze %.2f m (< %.2f) from %.1f m ahead", clr_min,
-                             c.squeeze_clear, sq.front().first);
+      }
+    }
+    if (!sq.empty()) {
+      const double us = c.real_units > 0.5 ? std::max(1e-3, ref_speed_scale_.load()) : 1.0;  // [12/10] see real_units
+      for (int m = -15; m <= m_end && m < n - 15; ++m) {
+        const int i = ((ir + m) % n + n) % n;
+        const double sr = m < 0 ? m * 0.1 : s_rel(path, i, ir);
+        for (const auto& [ss, vs] : sq) {
+          if (ss + c.ds < sr) continue;  // already past that station
+          const double vlim = std::sqrt(vs * vs + 2.0 * c.squeeze_decel * std::max(0.0, ss - sr));
+          (*out)[i].vel = std::min((*out)[i].vel, vlim / us);
+        }
       }
     }
     prev_guide_.clear();
@@ -1246,6 +1415,33 @@ class SVGMPPINode : public rclcpp::Node {
   // ======================================================================
   // mppi_controller_ros.cpp :: timer_callback
   // ======================================================================
+  // [12/10] grip-limited speed profile (see reference_sdf.grip_alat). Speeds stay in waypoint units (before the scale).
+  void apply_grip_profile(std::vector<Pose2D>* path) {
+    const int n = static_cast<int>(path->size());
+    if (n < 3) return;
+    const double sc = std::max(1e-3, ref_speed_scale_.load()), alat = grip_alat_.load();
+    const double acc = std::max(0.1, grip_accel_.load()), dec = std::max(0.1, grip_decel_.load());
+    std::vector<double> v(n), ds(n);  // v: real speed; ds[i]: distance from point i to point i+1
+    for (int i = 0; i < n; ++i) {
+      const Pose2D& a = (*path)[i];
+      const Pose2D& b = (*path)[(i + 1) % n];
+      ds[i] = std::max(1e-3, std::hypot(b.x - a.x, b.y - a.y));
+      v[i] = a.vel * sc;
+      if (std::abs(a.kappa) > 1e-4) v[i] = std::min(v[i], std::sqrt(alat / std::abs(a.kappa)));
+    }
+    for (int pass = 0; pass < 2; ++pass) {  // twice around so the limits carry across the start/finish line
+      for (int i = 1; i <= n; ++i) {
+        const int j = i % n, h = i - 1;
+        v[j] = std::min(v[j], std::sqrt(v[h] * v[h] + 2.0 * acc * ds[h]));
+      }
+      for (int i = n - 1; i >= 0; --i) {
+        const int j = (i + 1) % n;
+        v[i] = std::min(v[i], std::sqrt(v[j] * v[j] + 2.0 * dec * ds[i]));
+      }
+    }
+    for (int i = 0; i < n; ++i) (*path)[i].vel = v[i] / sc;
+  }
+
   void sdf_loop() {
     Pose2D robot;
     std::vector<Pose2D> path;
@@ -1285,6 +1481,7 @@ class SVGMPPINode : public rclcpp::Node {
         path_changed_ = false;
       }
     }
+    if (grip_alat_.load() > 0.0) apply_grip_profile(&path);  // [12/10] see reference_sdf.grip_alat
     GuideCfg gc;
     {
       std::lock_guard<std::mutex> lk(cfg_mtx_);
@@ -1292,13 +1489,25 @@ class SVGMPPINode : public rclcpp::Node {
     }
     std::vector<Pose2D> guided;
     bool guide_on = false;
+    bool have_map = false;
+    {
+      std::lock_guard<std::mutex> lk(map_mtx_);
+      have_map = static_cast<bool>(static_map_);
+    }
     if (gc.enable && scan) {
       guide_on = compute_guide(path, robot, *scan, gc, &guided);
     } else if (!obs_mem_.empty()) {
       obs_mem_.clear();
       prev_guide_.clear();
     }
-    const auto wps = calc_waypoints(guide_on ? guided : path, robot);
+    auto wps = calc_waypoints(guide_on ? guided : path, robot);
+    if (gc.start_speed > 0.0 && start_odo_ < gc.start_dist) {  // [12/09] launch speed cap (see GuideCfg::start_speed)
+      start_odo_ = (start_odo_ < 0.0) ? 0.0 : start_odo_ + std::hypot(robot.x - odo_x_, robot.y - odo_y_);
+      odo_x_ = robot.x, odo_y_ = robot.y;
+      const double cap = gc.start_speed / std::max(1e-3, ref_speed_scale_.load());  // the speed layer multiplies by the scale
+      for (auto& w : wps) w.vel = std::min(w.vel, cap);
+      if (start_odo_ >= gc.start_dist) RCLCPP_INFO(get_logger(), "launch speed cap off after %.1f m", start_odo_);
+    }
     if (!debug_dump_dir_.empty()) {
       std::lock_guard<std::mutex> lk(dbg_mtx_);
       last_wps_ = wps;
@@ -1324,6 +1533,10 @@ class SVGMPPINode : public rclcpp::Node {
     std::lock_guard<std::mutex> lk(sdf_mtx_);
     reference_sdf_ = sdf_work_;
     is_sdf_ok_ = true;
+    if (gc.enable && scan && have_map && (gc.start_scans <= 0.0 || sim_stepping_) && guide_scans_ < 1000)
+      ++guide_scans_;  // [12/09] start gate part 2: count only scans taken after the hold's first speed-0 command
+    if (!gc.enable || (have_map && guide_scans_ >= gc.start_scans))
+      guide_ready_ = true;  // [12/08] start gate: this reference was built with the guide's map
   }
 
   void control_loop() {
@@ -1367,6 +1580,33 @@ class SVGMPPINode : public rclcpp::Node {
       if (odom_frame_ != map_frame_)
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 10000, "odom frame '%s' != map_frame_id '%s'", odom_frame_.c_str(),
                              map_frame_.c_str());
+    }
+    if (!started_) {  // [12/08] start gate (see GuideCfg::map_wait)
+      const double tn = steady_sec();
+      if (ready_since_ < 0.0) ready_since_ = tn;
+      double wait_s, start_scans;
+      {
+        std::lock_guard<std::mutex> lk(cfg_mtx_);
+        wait_s = guide_cfg_.map_wait;
+        start_scans = guide_cfg_.start_scans;
+      }
+      if (!guide_ready_ && tn - ready_since_ < wait_s) {
+        if (start_scans > 0.0 && drive_publish_enabled_) {  // [12/09] start gate part 2: let the simulator step, car still
+          ackermann_msgs::msg::AckermannDriveStamped hold;
+          hold.header.stamp = now();
+          hold.header.frame_id = robot_frame_;
+          hold.drive.steering_angle = 0.0;
+          hold.drive.speed = 0.0;
+          pub_drive_->publish(hold);
+          sim_stepping_ = true;
+        }
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "start held until the guide has the static map %s (%.1f of %.1f s)",
+                             static_map_topic_.c_str(), tn - ready_since_, wait_s);
+        return;
+      }
+      if (!guide_ready_) RCLCPP_WARN(get_logger(), "starting without the guide: no static map after %.1f s", wait_s);
+      else if (tn - ready_since_ > 0.05) RCLCPP_INFO(get_logger(), "start held %.2f s until the guide had the static map", tn - ready_since_);
+      started_ = true;
     }
     const auto t_a = std::chrono::steady_clock::now();
     {
@@ -1750,6 +1990,9 @@ class SVGMPPINode : public rclcpp::Node {
   grid_map::GridMap reference_sdf_, cost_map_, sdf_work_, ref_snapshot_;
   std::mutex sdf_mtx_;
   std::atomic<bool> is_sdf_ok_{false};
+  std::atomic<bool> guide_ready_{false};  // [12/08] start gate
+  bool started_ = false;                  // control loop only
+  double ready_since_ = -1.0;             // control loop only (steady clock)
   std::atomic<double> sdf_ms_{0.0};
   double ref_update_rate_ = 0.025;
   rclcpp::CallbackGroup::SharedPtr cg_control_, cg_sdf_, cg_rebuild_;
@@ -1758,6 +2001,7 @@ class SVGMPPINode : public rclcpp::Node {
   int ref_backward_margin_num_ = 0;
   double ref_waypoint_interval_ = 0.1, ref_map_resolution_ = 0.1, ref_map_width_ = 20.0, ref_map_height_ = 20.0;
   std::atomic<double> ref_speed_scale_{1.0}, ref_max_speed_{100.0};
+  std::atomic<double> grip_alat_{0.0}, grip_accel_{6.0}, grip_decel_{8.0};  // [12/10] grip-limited speed profile
   std::atomic<bool> ref_local_search_{false};
   int ref_search_back_ = 10, ref_search_fwd_ = 40, ref_jump_warn_num_ = 30, last_nearest_ = -1, sdf_cycle_ = 0;
   bool cm_crop_robot_ = true;
@@ -1780,9 +2024,13 @@ class SVGMPPINode : public rclcpp::Node {
   };
   static constexpr int kMinHits = 3;
   long scan_id_ = 0;
+  int guide_scans_ = 0;  // sdf thread only: guide cycles run with the static map (start gate part 2)
+  std::atomic<bool> sim_stepping_{false};  // start gate part 2: a speed-0 hold command was published
+  double start_odo_ = -1.0, odo_x_ = 0.0, odo_y_ = 0.0;  // sdf thread only: distance driven since start (launch cap)
   std::unordered_map<long, ObsCell> obs_mem_;               // sdf thread only
   std::vector<std::pair<double, double>> prev_guide_;       // (abs s, offset), sdf thread only
   double prev_guide_track_len_ = 0.0, track_len_ = 0.0, track_len_snapshot_ = 0.0;
+  double al_dx_ = 0.0, al_dy_ = 0.0, al_dth_ = 0.0;  // [12/08] last scan alignment (guide.align_*)
   int guide_idx_ = -1;
 
   std::mutex mtx_;
