@@ -1,3 +1,6 @@
+> **[12/10 보관]** 저장소 정리 때 `members/`를 `archive/members/`로 옮겼습니다. 아래 본문과 하위 README의 경로(`members/...`)는 옮기기 전 기준이므로 앞에 `archive/`를 붙여 읽으면 됩니다.
+> MPCC(`berlin_mpcc`)는 후보가 되어 저장소 루트 `berlin_mpcc/`로 옮겼습니다.
+
 # 팀원별 조사 작업
 
 팀원이 SVG-MPPI 말고 다른 플래너·컨트롤러를 조사하거나 따로 실험한 결과를 모아 두는 폴더입니다.
@@ -17,4 +20,4 @@
 |---|---|---|---|---|---|
 | Daldami | [`graph_planner`](daldami/graph_planner/) | Berlin용 그래프 기반 플래너 기준선 (경로 선택, 조향·속도 계산, `/drive` 발행) | 장애물 5개, 속도 상한 7.0 m/s, 180초 무충돌 8랩, 평균 19.015 s, 최고 17.880 s (학교 PC) | 사용 안 함 (비교용) | #22 |
 | Daldami | [`pose_clock_fix`](daldami/pose_clock_fix/) | 시스템 시계 점프 시 차량 위치 외삽 오류 수정 (SVG-MPPI 노드 기준) | 시계 점프 재현 테스트에서 외삽 시간 400 ms → 18.54 ms | 사용 안 함 (작업 기록 보관) | #17 |
-| byeongdsu | [`berlin_mpcc`](../berlin_mpcc/) | Berlin용 MPCC(경로+제어 통합 최적화, CasADi/IPOPT) + LiDAR 장애물 회피, GT 미사용 | 장애물 1개 12 m/s: 시드 3개 10랩 무충돌, 최고 6.84 s / 장애물 3개 8 m/s: 시드 3개 10랩 무충돌, 최고 8.35 s / 장애물 5개는 아직 충돌 | 후보 (12/10 루트 `berlin_mpcc/`로 이동) | #25 |
+| byeongdsu | [`berlin_mpcc`](../../berlin_mpcc/) | Berlin용 MPCC(경로+제어 통합 최적화, CasADi/IPOPT) + LiDAR 장애물 회피, GT 미사용 | 장애물 1개 12 m/s: 시드 3개 10랩 무충돌, 최고 6.84 s / 장애물 3개 8 m/s: 시드 3개 10랩 무충돌, 최고 8.35 s / 장애물 5개는 아직 충돌 | 후보 (12/10 루트 `berlin_mpcc/`로 이동) | #25 |
