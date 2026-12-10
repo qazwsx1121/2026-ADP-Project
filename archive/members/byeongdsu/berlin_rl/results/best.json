@@ -1,0 +1,15 @@
+{
+  "path": "/home/misys/forza_ws/berlin-rl-runs/main/stage-2-best.zip",
+  "stage": 2,
+  "speed_limit": 6.5,
+  "score": [
+    1,
+    2,
+    0,
+    0,
+    0.0,
+    -42.5405,
+    -3.827558026956373
+  ],
+  "transitions": 262566
+}
