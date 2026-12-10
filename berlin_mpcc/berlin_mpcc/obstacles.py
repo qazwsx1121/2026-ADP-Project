@@ -46,6 +46,8 @@ CAP_DECEL = 6.0          # deceleration assumed ahead of a speed cap [m/s^2]
 SQUEEZE_SPEED = 3.0      # a side is passable if the margins fit at this speed [m/s]
 SQUEEZE_EXTRA = 0.02     # ... with this much to spare [m]
 WEAVE_SPEED_MIN = 2.5    # lowest speed cap for a tight weave [m/s]
+WEAVE_LAT_ACC = 6.0      # lateral acceleration allowed in the S-curve between two obstacles [m/s^2]
+WEAVE_CURVE_MIN = 1.5    # floor of the S-curve speed cap [m/s]
 DEFICIT_COST = 50.0      # per m of missing width on an infeasible side
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
@@ -302,6 +304,12 @@ class ObstacleField:
             distance = max(b[0] - a[1] - (self.front - self.rear), 0.0)
             v_weave = (distance / lateral - SWITCH_RATIO_BASE) / SWITCH_RATIO_PER_SPEED
             v_weave = max(v_weave, WEAVE_SPEED_MIN)
+            # S-curve between the two obstacles: a lateral change over the gap
+            # needs a curvature of about 4 * lateral / gap^2 (two arcs), so the
+            # speed must keep the lateral acceleration v^2 * kappa bounded.
+            gap = max(b[0] - a[1], 0.1)
+            v_curve = gap * math.sqrt(WEAVE_LAT_ACC / (4.0 * lateral))
+            v_weave = min(v_weave, max(v_curve, WEAVE_CURVE_MIN))
             if v_weave < car_v + 3.0:
                 self.weave_caps.append((a[0] - self.front - RAMP_BASE, b[1] - self.rear, v_weave))
         if DEBUG_SIDES and options:
