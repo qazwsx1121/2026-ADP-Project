@@ -11,7 +11,7 @@ C++로 옮긴 ROS 2 노드입니다. 12/10부터 SVG-MPPI(svg_mppi 패키지)를
 ## 실행
 ```bash
 cd ~/forza_ws/race_stack && colcon build --packages-select biased_mppi && source install/setup.bash
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=gt   # T1
+ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf   # T1 (pf 필수, gt는 감점. RViz 2D Pose Estimate 로 시작 위치 지정)
 ros2 launch biased_mppi biased_mppi_launch.xml                                      # T2 (설정: config/biased_mppi.yaml)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3   # T3
 ```
