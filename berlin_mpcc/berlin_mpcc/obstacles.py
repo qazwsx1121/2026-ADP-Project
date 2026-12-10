@@ -55,11 +55,6 @@ OBS_SPEED_MAX = 5.0      # ... and never above this: what lies behind an obstacl
                          # until the car is beside it, so keep enough time to react [m/s]
 POINT_GRID = 0.03         # obstacle point memory resolution [m]
 MAX_POINTS = 300
-MAP_BOUND_STEP = 0.05    # wall bounds from the map: station spacing [m]
-MAP_BOUND_RES = 0.01     # ... lateral search step [m]
-MAP_BOUND_MAX = 3.0      # ... search range [m]
-MAP_WALL_CLEAR = 0.03    # a box sample point is clear if this far from occupied cells [m]
-MAP_EXTRA_MAX = 0.6      # map bounds at most this much wider than the waypoint widths [m]
 FEASIBLE_EXTRA = 0.10    # a side is passable with this much room to spare
 LOCK_HITS = 5            # detections before a side can be locked
 ROOM_WEIGHT = 1.0        # side choice: metres of shift traded per metre of spare room ...
@@ -127,48 +122,6 @@ class ObstacleField:
         self.tree = cKDTree(self.dense_xy)
         self.obstacles = []
         self.weave_caps = []
-        self._build_wall_bounds()
-
-    def _build_wall_bounds(self):
-        """Lateral wall positions from the occupancy map, per raceline station:
-        the widest base_link offsets n (both ways from the raceline) at which the
-        collision box, aligned with the raceline, is clear of walls, plus the box
-        half width (the MPCC bounds are wall positions). This covers the body ahead
-        of base_link and is far less conservative than the waypoint track widths
-        in hairpins (where those widths can be 0.3-0.8 m narrower than the map)."""
-        track, L = self.track, self.track.length
-        s0 = np.arange(0.0, L, MAP_BOUND_STEP)
-        n = np.arange(0.0, MAP_BOUND_MAX + 1e-9, MAP_BOUND_RES)
-        along = np.arange(self.rear, self.front + 1e-9, 0.03)
-        across = np.linspace(-self.half_width, self.half_width, 5)
-        bx = np.repeat(along, len(across))
-        by = np.tile(across, len(along))
-        dl_track, dr_track = track.lateral_bounds(s0)
-        rows, cols = self.wall_distance.shape
-        wall_left, wall_right = np.empty(len(s0)), np.empty(len(s0))
-        for i, si in enumerate(s0):
-            x, y, psi = (np.interp(si, track.s, a) for a in (track.x, track.y, track.psi))
-            c, sn = math.cos(psi), math.sin(psi)
-            for sign, out in ((1.0, wall_left), (-1.0, wall_right)):
-                off = sign * n[:, None] + by[None, :]
-                px = x + c * bx[None, :] - sn * off
-                py = y + sn * bx[None, :] + c * off
-                col = np.clip(((px - self.origin[0]) / self.resolution).astype(int), 0, cols - 1)
-                row = np.clip(((py - self.origin[1]) / self.resolution).astype(int), 0, rows - 1)
-                free = np.all(self.wall_distance[row, col] > MAP_WALL_CLEAR, axis=1)
-                blocked = np.flatnonzero(~free)
-                d = n[blocked[0] - 1] if len(blocked) and blocked[0] > 0 else (0.0 if len(blocked) else n[-1])
-                out[i] = d + self.half_width
-        # Never trust the map far beyond the surveyed track (gaps in the walls).
-        self.map_s = s0
-        self.map_left = np.minimum(wall_left, dl_track + MAP_EXTRA_MAX)
-        self.map_right = np.minimum(wall_right, dr_track + MAP_EXTRA_MAX)
-
-    def wall_bounds(self, s):
-        """Lateral wall positions (left, right; both positive) for base_link at s."""
-        L = self.track.length
-        return (np.interp(s, self.map_s, self.map_left, period=L),
-                np.interp(s, self.map_s, self.map_right, period=L))
 
     # ------------------------------------------------------------ detection
     def to_path(self, xy):
@@ -277,7 +230,7 @@ class ObstacleField:
         options = []
         for s_lo, s_hi, o in active:
             # Track width over the whole stretch where the footprint is beside the obstacle.
-            dl, dr = self.wall_bounds(np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN,
+            dl, dr = self.track.lateral_bounds(np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN,
                                                            s_hi - self.rear + LONGITUDINAL_MARGIN, 9))
             # A partly seen obstacle may extend further on either side: assume the
             # hidden part (up to MIN_WIDTH in total) lies on the side being evaluated.
@@ -302,6 +255,9 @@ class ObstacleField:
             if (o.side != 0 and o.hits >= LOCK_HITS and room[o.side] >= width_min
                     and s_lo - self.front - car_s < RAMP_BASE + RAMP_PER_SPEED * car_v):
                 o.locked = True
+            elif o.locked and room[o.side] < width_min:
+                # More of the obstacle showed up and the committed side no longer fits.
+                o.locked = False
             options.append((s_lo, s_hi, o, n_pass, cost, fit_speed))
         # Choose all sides jointly: weaving between two close obstacles needs
         # enough longitudinal distance for the lateral change.
@@ -355,7 +311,7 @@ class ObstacleField:
                                                                        {k: round(v, 2) for k, v in opt[4].items()}, opt[2].locked))
 
         def corridor(s_bar, speeds=None):
-            d_left, d_right = self.wall_bounds(s_bar)
+            d_left, d_right = self.track.body_bounds(s_bar)
             low, high = -d_right.copy(), d_left.copy()
             n_ref = np.zeros_like(s_bar)
             v_cap = np.full(len(s_bar), np.inf)
