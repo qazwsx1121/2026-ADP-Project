@@ -1,4 +1,4 @@
-# Default = experiment B19 (svg_mppi_exp/configs/exp1210/B19_brakev3.yaml, results: svg_mppi_exp/results/1210_biased/README.md)
+# Default = experiment B20s17 (svg_mppi_exp/configs/exp1210/B20_speed17.yaml = B19 + cost.reference_speed_scale 1.7; results: svg_mppi_exp/results/1210_biased/README.md)
 # Biased-MPPI (C++ port of tud-amr/mppi_torch, mppi_mode "simple" + priors). Values are read at start only.
 biased_mppi:
   ros__parameters:
@@ -64,7 +64,7 @@ biased_mppi:
       heading: 1.0              # * (heading error)^2
       steer_rate: 0.05          # * (steer command change / dt)^2
       track_bound: 0.0          # * (outside raceline d_left/d_right)^2, 0 = off (the lidar sees the walls)
-      reference_speed_scale: 1.25   # [B6] x /global_waypoints_scaled speed (B5 10 laps took > 180 s)
+      reference_speed_scale: 1.7   # [B6] x /global_waypoints_scaled speed (B5 10 laps took > 180 s)
       speed_along: true             # [B7] speed cost on v cos(heading error)
       progress: 100.0               # [B16] + this x max(0, reference-speed distance - progress along the raceline) [per m]
 
