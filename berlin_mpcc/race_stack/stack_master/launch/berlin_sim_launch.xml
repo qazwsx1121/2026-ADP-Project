@@ -1,0 +1,23 @@
+<launch>
+  <arg name="use_ekf" default="false" />
+  <arg name="ekf_odom_topic" default="/evaluation/odom" />
+  <!-- PF motion prior: berlin_sensor_odom (fixed speed ramp) or berlin_model_odom (gym actuator model) -->
+  <arg name="odom_node" default="berlin_model_odom" />
+  <!-- IMU topic of the odometry node (a noisy relay can be substituted for robustness tests) -->
+  <arg name="imu_topic" default="/vesc/sensors/imu/raw" />
+  <include file="$(find-pkg-share stack_master)/launch/base_system_launch.xml">
+    <arg name="map_name" value="berlin" />
+    <arg name="sim" value="True" />
+    <arg name="pose_source" value="pf" />
+    <arg name="racecar_version" value="SIM" />
+    <arg name="use_ekf" value="$(var use_ekf)" />
+    <arg name="ekf_odom_topic" value="$(var ekf_odom_topic)" />
+  </include>
+
+  <node pkg="stack_master" exec="$(var odom_node)" output="screen" unless="$(var use_ekf)">
+    <remap from="/vesc/sensors/imu/raw" to="$(var imu_topic)" />
+  </node>
+
+  <node pkg="stack_master" exec="berlin_start" name="berlin_start" output="screen"
+    args="$(find-pkg-prefix stack_master)/../../stack_master/maps/berlin/global_waypoints.json --sim-config $(find-pkg-share stack_master)/config/SIM/sim.yaml" />
+</launch>

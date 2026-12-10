@@ -1,0 +1,21 @@
+[1/20] run=20261207_221347_L1s3_t4_o3_s101 end=time streak=3 best=12.48 hits=0 steer_flips_per100=44.87315010570825 pf_jumps=0 calc_p95=10.54
+[2/20] run=20261207_221459_L1s3_t6_o3_s101 end=time streak=3 best=12.53 hits=0 steer_flips_per100=46.7870419543282 pf_jumps=0 calc_p95=7.54
+[3/20] run=20261207_221611_L1s3_t8_o3_s101 end=time streak=3 best=12.531 hits=0 steer_flips_per100=44.28868120456905 pf_jumps=0 calc_p95=8.73
+[4/20] run=20261207_221725_L1s3_t8n8000_o3_s101 end=time streak=3 best=12.56 hits=0 steer_flips_per100=41.31926121372032 pf_jumps=0 calc_p95=17.5
+[5/20] run=20261207_221837_L1s3_h20_o3_s101 end=time streak=3 best=12.45 hits=0 steer_flips_per100=49.21956295525494 pf_jumps=0 calc_p95=13.87
+[6/20] run=20261207_221950_L1s3_t4_o3_s102 end=time streak=3 best=12.92 hits=0 steer_flips_per100=33.333333333333336 pf_jumps=0 calc_p95=10.35
+[7/20] run=20261207_222102_L1s3_t6_o3_s102 end=time streak=3 best=12.92 hits=0 steer_flips_per100=43.776595744680854 pf_jumps=0 calc_p95=7.59
+[8/20] run=20261207_222215_L1s3_t8_o3_s102 end=crash streak=1 best=13.06 hits=1 steer_flips_per100=46.095238095238095 pf_jumps=0 calc_p95=7.3
+[9/20] run=20261207_222307_L1s3_t8n8000_o3_s102 end=time streak=3 best=13.09 hits=0 steer_flips_per100=40.25423728813559 pf_jumps=1 calc_p95=16.26
+[10/20] run=20261207_222422_L1s3_h20_o3_s102 end=time streak=3 best=12.919 hits=0 steer_flips_per100=37.97071129707113 pf_jumps=0 calc_p95=13.83
+[11/20] run=20261207_222537_L1s3_t4_o3_s103 end=time streak=3 best=12.74 hits=0 steer_flips_per100=44.89051094890511 pf_jumps=0 calc_p95=10.4
+[12/20] run=20261207_222652_L1s3_t6_o3_s103 end=crash streak=2 best=12.77 hits=1 steer_flips_per100=44.69135802469136 pf_jumps=1 calc_p95=7.6
+[13/20] run=20261207_222800_L1s3_t8_o3_s103 end=time streak=3 best=12.681 hits=0 steer_flips_per100=44.01913875598086 pf_jumps=0 calc_p95=8.15
+[14/20] run=20261207_222912_L1s3_t8n8000_o3_s103 end=time streak=3 best=12.84 hits=0 steer_flips_per100=41.273209549071616 pf_jumps=0 calc_p95=15.77
+[15/20] run=20261207_223025_L1s3_h20_o3_s103 end=time streak=3 best=12.67 hits=0 steer_flips_per100=42.80383795309169 pf_jumps=0 calc_p95=13.72
+[16/20] run=20261207_223136_L1s3_t4_o3_s104 end=time streak=3 best=12.68 hits=0 steer_flips_per100=43.190249072602015 pf_jumps=0 calc_p95=10.43
+[17/20] run=20261207_223252_L1s3_t6_o3_s104 end=time streak=3 best=12.68 hits=0 steer_flips_per100=43.51464435146443 pf_jumps=0 calc_p95=7.65
+[18/20] run=20261207_223404_L1s3_t8_o3_s104 end=time streak=3 best=12.641 hits=0 steer_flips_per100=41.735966735966734 pf_jumps=0 calc_p95=8.04
+[19/20] run=20261207_223517_L1s3_t8n8000_o3_s104 end=time streak=3 best=12.68 hits=0 steer_flips_per100=42.00527704485488 pf_jumps=0 calc_p95=16.42
+[20/20] run=20261207_223630_L1s3_h20_o3_s104 end=time streak=3 best=12.65 hits=0 steer_flips_per100=49.97321906802357 pf_jumps=0 calc_p95=13.86
+=== done

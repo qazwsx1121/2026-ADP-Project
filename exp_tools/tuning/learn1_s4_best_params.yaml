@@ -1,0 +1,11 @@
+trial: 38
+score: 38.802137868079576
+params:
+  guide.enable: true
+  reference_sdf.reference_speed_scale: 1.2436036878691008
+  guide.speed_scale: 0.8345951875398016
+  guide.lookahead: 4.541282693927004
+  guide.max_curvature: 1.0751790058328448
+  common.collision_weight: 1.30519315341392
+  svg_mppi.steer_cov: 0.014395667961363682
+  common.prediction_step_size: 16

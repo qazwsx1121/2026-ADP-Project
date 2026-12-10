@@ -1,0 +1,37 @@
+== seed 2026 obs1
+laps 10 times [7.26, 7.27, 7.24, 7.32, 7.351, 7.469, 7.421, 7.399, 6.84, 7.46] best 6.84 coll 0 []
+solve ms med 13.1 p95 38.6 max 189 | fails 20/1481 | pose age med 5 ms max 19 | steer reversals 4.01/s | vmax cmd 10.8
+refined vs GT (GT shifted 0.00s): pos median 0.014 p95 0.038 max 0.287 m | yaw median 0.14 p95 0.76 deg | n=7628
+== seed 2026 obs3
+laps 4 times [7.75, 7.55, 8.25, 7.75] best 7.55 coll 1 [{'t': 32.2, 'lap': 4, 'kind': 'obstacle', 'x': 4.698, 'y': -17.627}]
+solve ms med 14.6 p95 51.2 max 195 | fails 15/661 | pose age med 6 ms max 11 | steer reversals 5.63/s | vmax cmd 11.2
+refined vs GT (GT shifted 0.00s): pos median 0.015 p95 0.036 max 0.282 m | yaw median 0.15 p95 0.69 deg | n=3497
+== seed 2026 obs5
+laps 1 times [8.01] best 8.01 coll 1 [{'t': 15.36, 'lap': 1, 'kind': 'obstacle', 'x': 6.372, 'y': -5.848}]
+solve ms med 15.5 p95 43.2 max 250 | fails 4/357 | pose age med 6 ms max 11 | steer reversals 6.00/s | vmax cmd 11.0
+refined vs GT (GT shifted 0.00s): pos median 0.016 p95 0.036 max 0.132 m | yaw median 0.14 p95 0.73 deg | n=1851
+== seed 7 obs1
+laps 10 times [7.15, 7.34, 7.0, 7.25, 7.19, 7.26, 7.61, 7.55, 7.15, 7.26] best 7.0 coll 0 []
+solve ms med 13.0 p95 37.4 max 204 | fails 15/1491 | pose age med 5 ms max 22 | steer reversals 4.61/s | vmax cmd 10.8
+refined vs GT (GT shifted 0.00s): pos median 0.014 p95 0.038 max 0.268 m | yaw median 0.14 p95 0.70 deg | n=7607
+== seed 7 obs3
+laps 7 times [7.61, 7.56, 7.19, 7.52, 7.4, 7.661, 8.09] best 7.19 coll 1 [{'t': 56.15, 'lap': 7, 'kind': 'wall', 'x': 4.177, 'y': -20.536}]
+solve ms med 13.3 p95 48.3 max 185 | fails 24/1118 | pose age med 6 ms max 11 | steer reversals 4.69/s | vmax cmd 10.8
+refined vs GT (GT shifted 0.00s): pos median 0.014 p95 0.038 max 0.132 m | yaw median 0.15 p95 0.68 deg | n=5895
+== seed 7 obs5
+laps 7 times [7.62, 7.61, 7.36, 7.35, 7.19, 7.69, 8.22] best 7.19 coll 1 [{'t': 55.94, 'lap': 7, 'kind': 'wall', 'x': 4.529, 'y': -20.4}]
+solve ms med 15.0 p95 48.5 max 208 | fails 22/1116 | pose age med 8 ms max 11 | steer reversals 4.78/s | vmax cmd 10.9
+refined vs GT (GT shifted 0.00s): pos median 0.014 p95 0.036 max 0.132 m | yaw median 0.14 p95 0.69 deg | n=5895
+== seed 42 obs1
+laps 10 times [7.431, 7.41, 7.01, 7.23, 7.45, 7.14, 7.031, 7.33, 6.97, 7.35] best 6.97 coll 0 []
+solve ms med 13.0 p95 40.6 max 192 | fails 13/1491 | pose age med 5 ms max 21 | steer reversals 4.71/s | vmax cmd 11.1
+refined vs GT (GT shifted 0.00s): pos median 0.017 p95 0.044 max 0.333 m | yaw median 0.13 p95 0.69 deg | n=7598
+== seed 42 obs3
+laps 4 times [7.78, 7.951, 8.049, 7.719] best 7.719 coll 1 [{'t': 35.41, 'lap': 4, 'kind': 'wall', 'x': -2.007, 'y': -3.56}]
+solve ms med 13.6 p95 36.0 max 165 | fails 10/751 | pose age med 5 ms max 11 | steer reversals 4.65/s | vmax cmd 10.9
+refined vs GT (GT shifted 0.00s): pos median 0.015 p95 0.033 max 0.131 m | yaw median 0.14 p95 0.68 deg | n=3850
+== seed 42 obs5
+laps 4 times [7.81, 7.64, 8.01, 8.01] best 7.64 coll 1 [{'t': 35.249, 'lap': 4, 'kind': 'wall', 'x': -1.824, 'y': -3.505}]
+solve ms med 14.1 p95 47.0 max 170 | fails 10/741 | pose age med 5 ms max 11 | steer reversals 5.03/s | vmax cmd 10.8
+refined vs GT (GT shifted 0.00s): pos median 0.014 p95 0.035 max 0.129 m | yaw median 0.13 p95 0.67 deg | n=3817
+DONE

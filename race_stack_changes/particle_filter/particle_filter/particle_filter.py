@@ -27,6 +27,7 @@ from rclpy.node import Node
 # libraries
 import numpy as np
 import range_libc
+import os
 import time
 from threading import Lock
 from particle_filter import utils as Utils
@@ -162,6 +163,17 @@ class ParticleFiler(Node):
         self.last_time = None
         self.last_stamp = None
         self.first_sensor_update = True
+        # [8조 12/09 C6b] stamp of the published pose. The pose comes out of update() ~30 ms (PF compute) after the
+        # newest data it used, but was stamped with the publish time, so consumers that compensate the pose age from
+        # its stamp (svg_mppi latency compensation, scan projection of its obstacle guide) under-estimated the delay:
+        # at speed the pose lagged ~0.25 m along the track and walls showed up as obstacles.
+        # 'update_start': stamp = time update() started (follows the PF compute time, also on a slower PC)
+        # 'publish'     : original behaviour
+        # Default 'publish'; PF_STAMP_SCAN=2 in the environment selects 'update_start' (the experiments used that).
+        self.POSE_STAMP = self.declare_parameter(
+            'pose_stamp', 'update_start' if os.environ.get('PF_STAMP_SCAN', '0') == '2' else 'publish').value
+        self.pose_stamp = None
+        self.get_logger().info(f'[C6b] pose stamp: {self.POSE_STAMP}')
         self.state_lock = Lock()
 
         # cache this to avoid memory allocation in motion model
@@ -321,7 +333,8 @@ class ParticleFiler(Node):
         if self.pose_pub.get_subscription_count() > 0 and isinstance(self.inferred_pose, np.ndarray):
             # Publish the inferred pose for visualization
             ps = PoseStamped()
-            ps.header.stamp = self.get_clock().now().to_msg()
+            ps.header.stamp = (self.pose_stamp if (self.POSE_STAMP == 'update_start' and self.pose_stamp is not None)
+                               else self.get_clock().now().to_msg())
             ps.header.frame_id = 'map'
             ps.pose.position.x = self.inferred_pose[0]
             ps.pose.position.y = self.inferred_pose[1]
@@ -817,6 +830,7 @@ class ParticleFiler(Node):
                 observation = np.copy(self.downsampled_ranges).astype(np.float32)
                 action = np.copy(self.odometry_data)
                 self.odometry_data = np.zeros(3)
+                self.pose_stamp = self.get_clock().now().to_msg()  # [12/09 C6b] time the update started
 
                 # run the MCL update algorithm
                 self.MCL(action, observation)

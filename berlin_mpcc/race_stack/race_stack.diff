@@ -1,0 +1,167 @@
+diff --git a/particle_filter/particle_filter/particle_filter.py b/particle_filter/particle_filter/particle_filter.py
+index 1b90f17..325cbf8 100755
+--- a/particle_filter/particle_filter/particle_filter.py
++++ b/particle_filter/particle_filter/particle_filter.py
+@@ -371,7 +371,9 @@ class ParticleFiler(Node):
+             delta = np.array([position - self.last_pose[0:2]]).transpose()
+             local_delta = (rot*delta).transpose()
+             
+-            self.odometry_data = np.array([local_delta[0,0], local_delta[0,1], orientation - self.last_pose[2]])
++            yaw_delta = orientation - self.last_pose[2]
++            yaw_delta = np.arctan2(np.sin(yaw_delta), np.cos(yaw_delta))
++            self.odometry_data = np.array([local_delta[0, 0], local_delta[0, 1], yaw_delta])
+             self.last_pose = pose
+             self.last_stamp = msg.header.stamp
+             self.odom_initialized = True
+@@ -414,9 +416,13 @@ class ParticleFiler(Node):
+         self.get_logger().info(str([pose.position.x, pose.position.y]))
+         self.state_lock.acquire()
+         self.weights = np.ones(self.MAX_PARTICLES) / float(self.MAX_PARTICLES)
+-        self.particles[:,0] = pose.position.x + np.random.normal(loc=0.0,scale=0.5,size=self.MAX_PARTICLES)
+-        self.particles[:,1] = pose.position.y + np.random.normal(loc=0.0,scale=0.5,size=self.MAX_PARTICLES)
+-        self.particles[:,2] = Utils.quaternion_to_angle(pose.orientation) + np.random.normal(loc=0.0,scale=0.4,size=self.MAX_PARTICLES)
++        yaw = Utils.quaternion_to_angle(pose.orientation)
++        self.particles[:, 2] = yaw + np.random.normal(0.0, 0.4, self.MAX_PARTICLES)
++        # Range matching propagates the LiDAR pose, while /initialpose names the vehicle pose.
++        self.particles[:, 0] = (pose.position.x + 0.27 * np.cos(self.particles[:, 2])
++                                + np.random.normal(0.0, 0.5, self.MAX_PARTICLES))
++        self.particles[:, 1] = (pose.position.y + 0.27 * np.sin(self.particles[:, 2])
++                                + np.random.normal(0.0, 0.5, self.MAX_PARTICLES))
+         self.state_lock.release()
+ 
+     def initialize_global(self):
+@@ -692,8 +698,10 @@ class ParticleFiler(Node):
+         self.particles = proposal_distribution
+     
+     def expected_pose(self):
+-        # returns the expected value of the pose given the particle distribution
+-        return np.dot(self.particles.transpose(), self.weights)
++        position = self.weights @ self.particles[:, :2]
++        yaw = self.particles[:, 2]
++        heading = np.arctan2(self.weights @ np.sin(yaw), self.weights @ np.cos(yaw))
++        return np.array([position[0], position[1], heading])
+ 
+     def update(self):
+         '''
+diff --git a/stack_master/launch/base_system_launch.xml b/stack_master/launch/base_system_launch.xml
+index 015c941..ed8c72d 100755
+--- a/stack_master/launch/base_system_launch.xml
++++ b/stack_master/launch/base_system_launch.xml
+@@ -4,6 +4,8 @@
+   <arg name="map_name" description="Map folder and file name in stack_master/maps" />
+   <arg name="sim" default="True" description="True/False if you want to run simulation" />
+   <arg name="pose_source" default="pf" description="sim only: drive on pf (particle filter) or gt (ground truth) pose" />
++  <arg name="use_ekf" default="true" />
++  <arg name="ekf_odom_topic" default="/car_state/odom_GT" />
+   <arg name="loc_algorithm" default="slam" description="'slam' / 'synpf' to switch localisation algorithm" />
+ 
+   <let name="sensors_config" value="$(find-pkg-share stack_master)/config/sensors.yaml" />
+@@ -34,6 +36,8 @@
+       <arg name="map_path" value="$(var map_path)" />
+       <arg name="map_name" value="$(var map_name)" />
+       <arg name="pose_source" value="$(var pose_source)" />
++      <arg name="use_ekf" value="$(var use_ekf)" />
++      <arg name="ekf_odom_topic" value="$(var ekf_odom_topic)" />
+     </include>
+   </group>
+ 
+diff --git a/stack_master/package.xml b/stack_master/package.xml
+index 016919a..c063f84 100755
+--- a/stack_master/package.xml
++++ b/stack_master/package.xml
+@@ -9,6 +9,10 @@
+ 
+   <exec_depend>ros2launch</exec_depend>
+   <depend>rclpy</depend>
++  <exec_depend>geometry_msgs</exec_depend>
++  <exec_depend>ackermann_msgs</exec_depend>
++  <exec_depend>nav_msgs</exec_depend>
++  <exec_depend>sensor_msgs</exec_depend>
+ 
+   <test_depend>python3-pytest</test_depend>
+ 
+diff --git a/stack_master/setup.py b/stack_master/setup.py
+index d26f617..fe4abe8 100755
+--- a/stack_master/setup.py
++++ b/stack_master/setup.py
+@@ -45,6 +45,9 @@ setup(
+     entry_points={
+         'console_scripts': [
+             'global_parameter_node = stack_master.global_parameter_node:main',
++            'berlin_start = stack_master.berlin_start:main',
++            'berlin_sensor_odom = stack_master.berlin_sensor_odom:main',
++            'berlin_model_odom = stack_master.berlin_model_odom:main',
+         ],
+     },
+ )
+diff --git a/state_estimation/launch/ekf_launch.py b/state_estimation/launch/ekf_launch.py
+index e220efd..003dac1 100755
+--- a/state_estimation/launch/ekf_launch.py
++++ b/state_estimation/launch/ekf_launch.py
+@@ -13,27 +13,28 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
+-from launch import LaunchDescription
++from pathlib import Path
++
+ from ament_index_python.packages import get_package_share_directory
+-import launch_ros.actions
+-import os
+-import yaml
+-from launch.substitutions import EnvironmentVariable
+-import pathlib
+-import launch.actions
++from launch import LaunchDescription
+ from launch.actions import DeclareLaunchArgument
++from launch.substitutions import LaunchConfiguration
++from launch_ros.actions import Node
++
+ 
+ def generate_launch_description():
++    config = Path(get_package_share_directory("state_estimation")) / "config" / "ekf_sim.yaml"
+     return LaunchDescription([
+-        launch_ros.actions.Node(
++        DeclareLaunchArgument(
++            'ekf_odom_topic', default_value='/car_state/odom_GT',
++            description='Odometry measurement topic. Supply the noisy sensor topic for evaluation.',
++        ),
++        Node(
+             package='robot_localization',
+             executable='ekf_node',
+             name='ekf_filter_node',
+             output='screen',
+-            #parameters=[os.path.join(get_package_share_directory("state_estimation"), 'config', 'ekf.yaml')
+-            parameters=[os.path.join(get_package_share_directory("state_estimation"), 'config', 'ekf_sim.yaml')
+-            # , {'use_sim_time': True}
+-            ],
+-            remappings=[('/odometry/filtered', '/early_fusion/odom'),]
+-           ),
+-])
++            parameters=[str(config), {'odom0': LaunchConfiguration('ekf_odom_topic')}],
++            remappings=[('/odometry/filtered', '/early_fusion/odom')],
++        ),
++    ])
+diff --git a/utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml b/utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml
+index 50a8848..0fa4bb1 100755
+--- a/utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml
++++ b/utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml
+@@ -1,13 +1,16 @@
+ <launch>
+   <arg name="map_path" default="" />
+   <arg name="map_name" default="" />
++  <arg name="use_ekf" default="true" />
++  <arg name="ekf_odom_topic" default="/car_state/odom_GT" />
+   <arg name="pose_source" default="pf" />   <!-- pf | gt: which pose the car drives on -->
+   <let name="pose_topic" value="$(eval '&quot;/car_state/pose_GT&quot; if &quot;$(var pose_source)&quot; == &quot;gt&quot; else &quot;/pf/viz/inferred_pose&quot;')" />
+ 
+   <!-- 1. EKF 필터 노드(state_estimation/ekf_launch.py) -->
+-  <include file="$(find-pkg-share state_estimation)/launch/ekf_launch.py"> 
++  <include file="$(find-pkg-share state_estimation)/launch/ekf_launch.py" if="$(var use_ekf)">
+     <!--인자 전달 -->
+-    <arg name="use_sim_time" value="true"/> 
++    <arg name="use_sim_time" value="true"/>
++    <arg name="ekf_odom_topic" value="$(var ekf_odom_topic)" />
+   </include>
+ 
+   <!-- 2. 파티클 필터 노드(particle_filter/localize_launch.py) -->

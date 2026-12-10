@@ -1,0 +1,30 @@
+# [1207_학습1] 4단계 Optuna 탐색 공간 (tune_eval.py). 기준 설정: configs/learn1/s2_best_guide.yaml
+# 트랙 전체에 같이 쓰는 값과, guide 가 장애물을 피하는 동안만 쓰는 값(guide.speed_scale)만 학습한다.
+# 트랙 구간·좌표별 값은 넣지 않는다 (11/22 공지, 교수님 확인 전까지 보류).
+#
+#   reference_sdf.reference_speed_scale  전체 속도 배율 (1단계: 1.25 까지 안정, 1.3 부터 PF 위치 튐)
+#   obstacle.guide.speed_scale           guide 가 기준 경로를 옮긴 곳(장애물 회피 중)의 속도 배율 = 장애물 접근 시 감속
+#   guide.lookahead                      장애물을 보고 회피 경로를 짜기 시작하는 거리 = 감속·회피 시작 조건 (max_range 6.5 m 이하)
+#   guide.max_curvature                  레이스라인 곡률이 이보다 큰 곳에서는 guide 를 쉼 (헤어핀 일반 규칙)
+#   common.collision_weight              충돌 비용
+#   svg_mppi.steer_cov                   조향 샘플링 공분산 초기값 (공분산 적응은 켜져 있음: min 0.001 ~ max 0.1)
+#   common.prediction_step_size          예측 길이 (x 0.05 s). 3단계: 20 까지 주기 초과 없음
+fixed:
+  default: {guide.enable: true}
+space:
+  default.reference_sdf.reference_speed_scale: [1.10, 1.35]
+  obstacle.guide.speed_scale: [0.70, 1.00]
+  default.guide.lookahead: [4.0, 6.5]
+  default.guide.max_curvature: [0.40, 1.20]
+  default.common.collision_weight: [0.5, 3.0, log]
+  default.svg_mppi.steer_cov: [0.005, 0.05, log]
+  default.common.prediction_step_size: [15, 22]
+# 첫 trial = 2·3단계 기준 설정
+baseline:
+  default.reference_sdf.reference_speed_scale: 1.25
+  obstacle.guide.speed_scale: 1.0
+  default.guide.lookahead: 6.0
+  default.guide.max_curvature: 0.65
+  default.common.collision_weight: 1.0
+  default.svg_mppi.steer_cov: 0.01
+  default.common.prediction_step_size: 15

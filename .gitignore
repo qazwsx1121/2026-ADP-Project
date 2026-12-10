@@ -1,11 +1,18 @@
 # 실험 결과와 자동 생성 파일은 올리지 않음 (크고, 다시 만들 수 있음)
+exp_tools/runs/
+exp_tools/configs/generated/
+exp_tools/analysis/out/
+exp_tools/backup/
+exp_tools/backup_*/
+__pycache__/
+*.pyc
+*.zip
+# 학습 로그는 크므로 제외 (tuning 의 .db, _trials.csv, _best_schedule.yaml 만 올리면 됨)
+exp_tools/tuning/*.log
+# [12/10] 예전 이름 (각자 PC에 남은 결과 폴더가 올라가지 않게)
 svg_mppi_exp/runs/
 svg_mppi_exp/configs/generated/
 svg_mppi_exp/analysis/out/
 svg_mppi_exp/backup/
 svg_mppi_exp/backup_*/
-__pycache__/
-*.pyc
-*.zip
-# 학습 로그는 크므로 제외 (tuning 의 .db, _trials.csv, _best_schedule.yaml 만 올리면 됨)
 svg_mppi_exp/tuning/*.log
