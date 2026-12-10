@@ -4,7 +4,8 @@ Liniger et al.(2015) 방식의 Model Predictive Contouring Control(MPCC)을 Forz
 플래너와 제어기를 하나의 최적화 문제로 풀며, LiDAR로 장애물을 검출해 회피 통로를 만듭니다.
 CasADi 3.8.2 + IPOPT로 풀고, NLP는 C 코드로 미리 컴파일해서 씁니다.
 
-이 폴더는 `apply_to_pc.sh`가 복사하지 않으므로 현재 주행 코드(`svg_mppi/`)에는 영향이 없습니다.
+이 폴더는 `apply_to_pc.sh`가 복사하지 않습니다 (`apply_to_pc.sh`는 Biased-MPPI만 설치).
+[12/10] 저장소 정리 때 `members/byeongdsu/berlin_mpcc/`에서 루트 `berlin_mpcc/`로 옮겼습니다 (`biased_mppi/`와 같은 높이).
 
 ## 폴더 구성
 
@@ -34,10 +35,10 @@ CasADi 3.8.2 + IPOPT로 풀고, NLP는 C 코드로 미리 컴파일해서 씁니
 ```bash
 # 1) 파일 복사 (이 저장소 루트에서)
 RS=~/forza_ws/race_stack
-cp -r members/byeongdsu/berlin_mpcc/berlin_mpcc $RS/planner/local_planners/
-cp members/byeongdsu/berlin_mpcc/race_stack/stack_master/launch/*.xml $RS/stack_master/launch/
-cp members/byeongdsu/berlin_mpcc/race_stack/stack_master/stack_master/*.py $RS/stack_master/stack_master/
-cd $RS && git apply /path/to/members/byeongdsu/berlin_mpcc/race_stack/race_stack.diff
+cp -r berlin_mpcc/berlin_mpcc $RS/planner/local_planners/
+cp berlin_mpcc/race_stack/stack_master/launch/*.xml $RS/stack_master/launch/
+cp berlin_mpcc/race_stack/stack_master/stack_master/*.py $RS/stack_master/stack_master/
+cd $RS && git apply /path/to/berlin_mpcc/race_stack/race_stack.diff
 
 # 2) 의존성: CasADi 3.8.2 (개발 PC에는 pip --user로 설치되어 있었음)
 pip3 install --user casadi==3.8.2
