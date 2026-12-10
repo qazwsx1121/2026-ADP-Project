@@ -1,4 +1,4 @@
-# Default = experiment B20s185 (svg_mppi_exp/configs/exp1210/B20_speed185.yaml = B19 + cost.reference_speed_scale 1.85; results: svg_mppi_exp/results/1210_biased/README.md)
+# Default = experiment B20s185 (exp_tools/configs/exp1210/B20_speed185.yaml = B19 + cost.reference_speed_scale 1.85; results: exp_tools/results/1210_biased/README.md)
 # Biased-MPPI (C++ port of tud-amr/mppi_torch, mppi_mode "simple" + priors). Values are read at start only.
 biased_mppi:
   ros__parameters:

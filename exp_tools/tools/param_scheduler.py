@@ -12,7 +12,7 @@
 구간 차이가 필요하면 노드 안의 일반 규칙(예: guide.max_curvature, 레이스라인 곡률 기준)으로 처리한다.
 
 사용 (컨테이너):
-  python3 param_scheduler.py --ros-args -p table:=$HOME/shared_dir/svg_mppi_exp/tuning/<study>_best_schedule.yaml
+  python3 param_scheduler.py --ros-args -p table:=$HOME/shared_dir/exp_tools/tuning/<study>_best_schedule.yaml
 
 표 형식:
   default:  {reference_sdf.reference_speed_scale: 1.1, guide.max_curvature: 0.65}

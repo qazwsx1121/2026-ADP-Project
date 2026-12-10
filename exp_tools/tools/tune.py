@@ -12,7 +12,7 @@
 가장 좋은 표는 <out>/best_schedule.yaml 로 저장 -> param_scheduler.py 에 그대로 넣어 주행 중 자동 적용.
 
 사용 (컨테이너, optuna 가 있는 venv 에서):
-  보통은 train.sh 가 대신 실행한다 (PYTHONPATH 에 svg_mppi_exp/pylib 필요: optuna 설치 위치)
+  보통은 train.sh 가 대신 실행한다 (PYTHONPATH 에 exp_tools/pylib 필요: optuna 설치 위치)
 """
 import argparse
 import glob
@@ -76,7 +76,7 @@ def main():
     ap.add_argument("--teleport-penalty", type=float, default=15.0)
     ap.add_argument("--lap-timeout", type=float, default=60.0)
     ap.add_argument("--max-fail", type=int, default=3, help="랩 기록이 연속으로 이만큼 안 들어오면 학습을 멈춘다")
-    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/tuning"))
+    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/exp_tools/tuning"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     space = yaml.safe_load(open(a.space))

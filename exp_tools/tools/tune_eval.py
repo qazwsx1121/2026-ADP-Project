@@ -128,8 +128,8 @@ def main():
     ap.add_argument("--count-penalty", type=float, default=20.0)
     ap.add_argument("--zero-lap-time", type=float, default=30.0)
     ap.add_argument("--max-fail", type=int, default=3)
-    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/tuning"))
-    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/runs"))
+    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/exp_tools/tuning"))
+    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/exp_tools/runs"))
     # [1207_학습1] 추가 옵션. 주지 않으면 예전과 같다.
     ap.add_argument("--seeds", default="", help="trial 마다 이 seed 들을 모두 달린다 (장애물 k 개는 seed+k). 비우면 --seed 하나")
     ap.add_argument("--flip-ref", type=float, default=0.0, help=">0 이면 조향 진동(steer_flips_per100)이 이 값을 넘는 만큼 벌점")

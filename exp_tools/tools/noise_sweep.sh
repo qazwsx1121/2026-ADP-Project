@@ -2,7 +2,7 @@
 # 노이즈 강건성 실험: 설정 x 노이즈 종류 x seed 를 모두 돌리고 조건별 합계를 출력한다.
 #
 # 사용 (컨테이너 터미널, misys@):
-#   bash ~/shared_dir/svg_mppi_exp/tools/noise_sweep.sh [key=value ...]
+#   bash ~/shared_dir/exp_tools/tools/noise_sweep.sh [key=value ...]
 # key:
 #   cfgs="G GF"                구성 (gen_cfg.py: A, C, G, CF, GF)
 #   levels="N2 N3 N4"          노이즈 (아래 표)
@@ -25,7 +25,7 @@
 
 cfgs="G GF"; levels="N2 N3 N4"; seeds="2026 11 7 42 5"; dur=240; tag=ns; base=""; pose=pf; curv=0.65
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
-EXP=~/shared_dir/svg_mppi_exp
+EXP=~/shared_dir/exp_tools
 C=$EXP/configs
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash

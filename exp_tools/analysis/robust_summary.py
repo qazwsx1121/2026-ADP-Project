@@ -130,7 +130,7 @@ def main():
     global WALL
     ap = argparse.ArgumentParser()
     ap.add_argument("tags", nargs="+")
-    ap.add_argument("--runs", default=os.path.join(ROOT, "svg_mppi_exp", "runs"))
+    ap.add_argument("--runs", default=os.path.join(ROOT, "exp_tools", "runs"))
     ap.add_argument("--seeds", nargs="*", default=None)
     ap.add_argument("--obs", nargs="*", default=None)
     ap.add_argument("--csv", default="")

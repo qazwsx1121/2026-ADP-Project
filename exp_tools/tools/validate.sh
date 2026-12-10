@@ -2,7 +2,7 @@
 # 학습한 표를 학습에 안 쓴 seed 들로 검증하고, 표 없이(기본 설정) 돌린 결과와 비교한다.
 #
 # 사용 (컨테이너 터미널, misys@):
-#   bash ~/shared_dir/svg_mppi_exp/tools/validate.sh <표.yaml> [key=value ...]
+#   bash ~/shared_dir/exp_tools/tools/validate.sh <표.yaml> [key=value ...]
 # key:
 #   seeds="2026 11 7 42 5"   검증 seed (학습 seed 와 겹치지 않게)
 #   dur=240                   seed 하나당 주행 시간 [s]
@@ -16,7 +16,7 @@
 TABLE=${1:?usage: validate.sh <schedule.yaml> [seeds=... dur=240 params=... base=1 tag=v]}; shift
 seeds="2026 11 7 42 5"; dur=240; params=""; base=1; tag=v; noise=""; pose=pf
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
-EXP=~/shared_dir/svg_mppi_exp
+EXP=~/shared_dir/exp_tools
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
 [ -z "$params" ] && params=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml

@@ -2,7 +2,7 @@
 # 실험 1회 실행 (컨테이너 안에서): 시뮬 + svg_mppi + race_manager + 기록/복구 -> DUR 초 후 종료 -> 전광판 PNG
 #
 # 사용 (컨테이너 터미널, misys@):
-#   bash ~/shared_dir/svg_mppi_exp/tools/run_exp.sh <tag> [key=value ...]
+#   bash ~/shared_dir/exp_tools/tools/run_exp.sh <tag> [key=value ...]
 # key:
 #   dur=120            주행 시간 [s] (svg_mppi 가 /drive 를 내기 시작한 뒤부터)
 #   params=<yaml>      svg_mppi 파라미터 파일 (기본: 패키지 svg_mppi_light.yaml)
@@ -24,7 +24,7 @@
 #   [라이다 노이즈] snoise=0.03 거리 σ[m]  sdrop=0.02 빔 누락 확률  sghost=0.005 허상 점 확률 (컨트롤러만 봄)
 #   [IMU/odom 노이즈] vnoise=0.05 odom 속도 σ[m/s]  vscale=0.03 속도 스케일 오차  gnoise=0.02 각속도 σ[rad/s]  gbias=0.01 각속도 바이어스[rad/s]
 #                     ynoise=0.01 IMU 방향 σ[rad]  ydrift=0.002 IMU 방향 드리프트[rad/s]  (EKF 입력에 섞음: odom_imu_noise.py, nseed 공유)
-# 결과: ~/shared_dir/svg_mppi_exp/runs/<날짜_시간>_<tag>/  (race_result_*.json/png, trace.csv, events.csv, *.log)
+# 결과: ~/shared_dir/exp_tools/runs/<날짜_시간>_<tag>/  (race_result_*.json/png, trace.csv, events.csv, *.log)
 
 TAG=${1:-run}; shift
 dur=120; params=""; mode=biased_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
@@ -52,7 +52,7 @@ fi
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
 [ -z "$params" ] && params=$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml  # [12/10] svg_mppi removed
-EXP=~/shared_dir/svg_mppi_exp
+EXP=~/shared_dir/exp_tools
 OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
 WPNTS=~/forza_ws/race_stack/stack_master/maps/berlin/global_waypoints.json

@@ -2,7 +2,7 @@
 """berlin 헤어핀에서 svg_mppi 노드가 만드는 기준 경로 지도(ref SDF)를 그대로 재현해 그린다.
 
 사용 (컨테이너):
-  python3 ref_sdf_check.py --s 20 22 24 --out ~/shared_dir/svg_mppi_exp/analysis/out
+  python3 ref_sdf_check.py --s 20 22 24 --out ~/shared_dir/exp_tools/analysis/out
 노드의 calc_waypoints + build_reference_sdf 를 파이썬으로 옮긴 것 (num_waypoints 0.1 m 간격, 최근접점 거리).
 """
 import argparse
@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--num", type=int, nargs="+", default=[80])
     ap.add_argument("--xlim", type=float, nargs=2, default=[-6.0, 2.0])
     ap.add_argument("--ylim", type=float, nargs=2, default=[-9.0, 1.0])
-    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/analysis/out"))
+    ap.add_argument("--out", default=os.path.expanduser("~/shared_dir/exp_tools/analysis/out"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 

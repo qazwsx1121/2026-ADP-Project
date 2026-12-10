@@ -17,7 +17,7 @@ from summarize import summarize  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("groups", nargs="+")
-    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/runs"))
+    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/exp_tools/runs"))
     a = ap.parse_args()
     print("group | seeds | laps | clean | clean% | obs_hits | wall_hits | recovers | clean_mean | best | calc_mean | loc_err | per-seed (laps/clean/hits)")
     for g in a.groups:

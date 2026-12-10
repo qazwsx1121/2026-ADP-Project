@@ -1,7 +1,7 @@
 #!/bin/bash
 # 저장소 내용을 이 PC(수업 컨테이너)에 적용한다. 처음 설치와 업데이트 모두 이 스크립트 하나로.
 #
-#   1) ~/shared_dir/svg_mppi_exp 의 코드 폴더(tools, configs, analysis, report, pylib)와 안내서를 저장소 것으로 갱신
+#   1) ~/shared_dir/exp_tools 의 코드 폴더(tools, configs, analysis, report, pylib)와 안내서를 저장소 것으로 갱신
 #      -> runs/, tuning/ 같은 실험·학습 결과는 건드리지 않음
 #   2) (12/10 삭제) SVG-MPPI 공식 코드 — 더 이상 쓰지 않음
 #   3) ~/forza_ws/race_stack/biased_mppi 를 저장소 것으로 교체 (기존 것은 백업) 후 빌드. 예전 svg_mppi 폴더는 백업으로 옮김
@@ -32,38 +32,43 @@ fi
 [ -d "$WS/src" ] || [ -d "$WS/stack_master" ] || { echo "race_stack 을 찾을 수 없습니다: $WS"; exit 1; }
 
 same() { [ "$(realpath -m "$1")" = "$(realpath -m "$2")" ]; }
+# [12/10] svg_mppi_exp -> exp_tools 이름 변경: 예전 폴더의 race_stack 원본 백업이 있으면 새 폴더로 가져옴
+if [ -d "$SHARED/svg_mppi_exp/backup/race_stack_orig" ] && [ ! -d "$SHARED/exp_tools/backup/race_stack_orig" ]; then
+  mkdir -p "$SHARED/exp_tools/backup" && cp -r "$SHARED/svg_mppi_exp/backup/race_stack_orig" "$SHARED/exp_tools/backup/"
+  echo "      예전 백업 $SHARED/svg_mppi_exp/backup/race_stack_orig -> $SHARED/exp_tools/backup/"
+fi
 
 # 실행 권한(chmod +x) 변경을 git 이 "수정됨"으로 보지 않게: 안 그러면 다음 git pull 이 막힐 수 있다
 git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 && git -C "$REPO" config core.fileMode false
 
-# 1) svg_mppi_exp: 코드 폴더만 (결과 폴더 runs/ tuning/ 등은 그대로)
+# 1) exp_tools: 코드 폴더만 (결과 폴더 runs/ tuning/ 등은 그대로)
 mkdir -p "$SHARED"
-if same "$REPO/svg_mppi_exp" "$SHARED/svg_mppi_exp"; then
-  echo "[1/4] svg_mppi_exp 는 저장소 폴더 그대로 사용 (링크) — 복사 생략"
+if same "$REPO/exp_tools" "$SHARED/exp_tools"; then
+  echo "[1/4] exp_tools 는 저장소 폴더 그대로 사용 (링크) — 복사 생략"
 else
-  mkdir -p "$SHARED/svg_mppi_exp"
+  mkdir -p "$SHARED/exp_tools"
   for d in tools configs analysis report pylib; do
-    [ -d "$REPO/svg_mppi_exp/$d" ] || continue
-    mkdir -p "$SHARED/svg_mppi_exp/$d"
-    cp -r "$REPO/svg_mppi_exp/$d/." "$SHARED/svg_mppi_exp/$d/"
+    [ -d "$REPO/exp_tools/$d" ] || continue
+    mkdir -p "$SHARED/exp_tools/$d"
+    cp -r "$REPO/exp_tools/$d/." "$SHARED/exp_tools/$d/"
   done
-  cp "$REPO"/svg_mppi_exp/*.md "$SHARED/svg_mppi_exp/" 2>/dev/null || true
-  echo "[1/4] $SHARED/svg_mppi_exp 의 tools/configs/analysis/report/pylib 갱신 (runs, tuning 은 그대로)"
+  cp "$REPO"/exp_tools/*.md "$SHARED/exp_tools/" 2>/dev/null || true
+  echo "[1/4] $SHARED/exp_tools 의 tools/configs/analysis/report/pylib 갱신 (runs, tuning 은 그대로)"
 fi
-chmod +x "$SHARED"/svg_mppi_exp/tools/*.sh 2>/dev/null || true
+chmod +x "$SHARED"/exp_tools/tools/*.sh 2>/dev/null || true
 
 # 2)~3) [12/10] SVG-MPPI 제거: race_stack 의 svg_mppi 는 백업으로 옮기고, biased_mppi 를 저장소 것으로 교체 + 빌드
 if [ -d "$WS/svg_mppi" ] && ! same "$REPO/svg_mppi" "$WS/svg_mppi"; then
-  mkdir -p "$SHARED/svg_mppi_exp/backup"
-  mv "$WS/svg_mppi" "$SHARED/svg_mppi_exp/backup/race_stack_svg_mppi_$STAMP"
-  echo "      기존 $WS/svg_mppi -> $SHARED/svg_mppi_exp/backup/race_stack_svg_mppi_$STAMP (더 이상 쓰지 않음)"
+  mkdir -p "$SHARED/exp_tools/backup"
+  mv "$WS/svg_mppi" "$SHARED/exp_tools/backup/race_stack_svg_mppi_$STAMP"
+  echo "      기존 $WS/svg_mppi -> $SHARED/exp_tools/backup/race_stack_svg_mppi_$STAMP (더 이상 쓰지 않음)"
 fi
 if same "$REPO/biased_mppi" "$WS/biased_mppi"; then
   echo "[3/4] biased_mppi 는 저장소 폴더 그대로 사용 — 복사 생략"
 else
   if [ -d "$WS/biased_mppi" ]; then
-    mkdir -p "$SHARED/svg_mppi_exp/backup"
-    mv "$WS/biased_mppi" "$SHARED/svg_mppi_exp/backup/race_stack_biased_mppi_$STAMP"
+    mkdir -p "$SHARED/exp_tools/backup"
+    mv "$WS/biased_mppi" "$SHARED/exp_tools/backup/race_stack_biased_mppi_$STAMP"
   fi
   cp -r "$REPO/biased_mppi" "$WS/biased_mppi"
   echo "[3/4] $WS/biased_mppi 교체"
@@ -76,14 +81,14 @@ if [ -d "$REPO/race_stack_changes" ]; then
     rel=${f#$REPO/race_stack_changes/}
     dst="$WS/$rel"
     if [ -f "$dst" ] && ! cmp -s "$f" "$dst"; then
-      mkdir -p "$SHARED/svg_mppi_exp/backup/race_stack_orig/$(dirname "$rel")"
-      [ -f "$SHARED/svg_mppi_exp/backup/race_stack_orig/$rel" ] || cp "$dst" "$SHARED/svg_mppi_exp/backup/race_stack_orig/$rel"
+      mkdir -p "$SHARED/exp_tools/backup/race_stack_orig/$(dirname "$rel")"
+      [ -f "$SHARED/exp_tools/backup/race_stack_orig/$rel" ] || cp "$dst" "$SHARED/exp_tools/backup/race_stack_orig/$rel"
     fi
     mkdir -p "$(dirname "$dst")"; cp "$f" "$dst"
     CHANGED_PKGS="$CHANGED_PKGS ${rel%%/*}"
   done < <(find "$REPO/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff")
   CHANGED_PKGS=$(echo $CHANGED_PKGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
-  echo "[4/4] race_stack 에 반영: $CHANGED_PKGS (원본은 $SHARED/svg_mppi_exp/backup/race_stack_orig/)"
+  echo "[4/4] race_stack 에 반영: $CHANGED_PKGS (원본은 $SHARED/exp_tools/backup/race_stack_orig/)"
 fi
 
 if [ $BUILD = 1 ]; then

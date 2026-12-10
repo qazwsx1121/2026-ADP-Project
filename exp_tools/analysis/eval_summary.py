@@ -20,7 +20,7 @@ from summarize import summarize  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cfgs", nargs="+")
-    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/svg_mppi_exp/runs"))
+    ap.add_argument("--runs", default=os.path.expanduser("~/shared_dir/exp_tools/runs"))
     a = ap.parse_args()
     obs_list = (1, 3, 5)
     print("설정 | " + " | ".join(f"장애물 {n}: 연속랩 평균 / 10바퀴 run / 최고랩 평균" for n in obs_list) + " | 충돌 위치(s)")

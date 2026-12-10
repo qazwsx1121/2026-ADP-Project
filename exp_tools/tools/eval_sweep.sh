@@ -2,7 +2,7 @@
 # 최종 평가 방식 실험: 구성 x 장애물 1/3/5 개 x seed. 자동 복구 없이, 첫 충돌 / 10바퀴 / 3분 중 먼저 오는 것에서 끝낸다.
 #
 # 사용 (컨테이너 터미널, misys@):
-#   bash ~/shared_dir/svg_mppi_exp/tools/eval_sweep.sh [key=value ...]
+#   bash ~/shared_dir/exp_tools/tools/eval_sweep.sh [key=value ...]
 # key:
 #   cfgs="C G"            구성 (gen_cfg.py 참고: A, C, G, CF, GF)
 #   obs="1 3 5"           장애물 수 (평가와 같음)
@@ -18,7 +18,7 @@
 
 cfgs="C G"; obs="1 3 5"; seeds="2026 11 7 42 5"; dur=180; maxlaps=10; curv=0.65; base=""; pose=pf; tag=ev; noise=""
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
-EXP=~/shared_dir/svg_mppi_exp
+EXP=~/shared_dir/exp_tools
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
 [ -z "$base" ] && base=$(ros2 pkg prefix svg_mppi)/share/svg_mppi/config/svg_mppi_light.yaml

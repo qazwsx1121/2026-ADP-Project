@@ -13,7 +13,7 @@ import glob
 import os
 import subprocess
 
-EXP = os.path.expanduser("~/shared_dir/svg_mppi_exp")
+EXP = os.path.expanduser("~/shared_dir/exp_tools")
 START = ["init_x=0.5", "init_y=1.25", "init_yaw=-0.7"]  # stack_master/config/SIM/sim.yaml sx, sy, stheta
 
 

@@ -2,7 +2,7 @@
 # 최종 평가 방식으로 학습 (설정 하나로 장애물 1/3/5 개, 충돌하면 그 run 끝, pf).
 #
 # 사용 (컨테이너 터미널, misys@):
-#   bash ~/shared_dir/svg_mppi_exp/tools/train_eval.sh <study> [key=value ...]
+#   bash ~/shared_dir/exp_tools/tools/train_eval.sh <study> [key=value ...]
 # key:
 #   trials=100      trial 수. trial 1개 = 장애물 1/3/5 x 최대 laps 바퀴 ≈ 4~5분 -> 하룻밤 100개 정도
 #   laps=4          조건마다 최대 바퀴 (평가는 10바퀴, 학습은 시간 때문에 4)
@@ -14,12 +14,12 @@
 # 결과: tuning/<study>_trials.csv, tuning/<study>_best.yaml (최종 설정 파일 형태), tuning/<study>.db
 # 멈추기: Ctrl-C (또는 pkill -INT -f tune_eval.py). 같은 이름으로 다시 실행하면 이어서.
 # 밤새 돌리기:
-#   nohup bash ~/shared_dir/svg_mppi_exp/tools/train_eval.sh berlin_e1 trials=100 > ~/shared_dir/svg_mppi_exp/tuning/berlin_e1_train.log 2>&1 &
+#   nohup bash ~/shared_dir/exp_tools/tools/train_eval.sh berlin_e1 trials=100 > ~/shared_dir/exp_tools/tuning/berlin_e1_train.log 2>&1 &
 
 STUDY=${1:?usage: train_eval.sh <study> [key=value ...]}; shift
 trials=100; laps=4; seed=100; base=""; space=""; pose=pf; extra=""
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
-EXP=~/shared_dir/svg_mppi_exp
+EXP=~/shared_dir/exp_tools
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
 [ -z "$base" ] && base=$EXP/configs/school_orig_t8.yaml
