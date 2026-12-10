@@ -124,6 +124,10 @@ class BiasedMPPINode : public rclcpp::Node {
     latency_comp_ = declare_parameter<bool>("pose_latency_comp", true);
     latency_max_ = declare_parameter<double>("pose_latency_max", 0.4);
     laser_offset_x_ = declare_parameter<double>("laser_offset_x", 0.275);
+    // [12/11 B31] lidar shadow [m] (0 = off): the lidar sees only the near faces of an obstacle, so the gap between its far
+    // side and the wall looks wider than it is. Seed 306 lap 10 (hairpin, obstacles s22.6 / s25.1): the right gap of the
+    // second obstacle (0.35~0.41 m, too narrow for the 0.31 x 0.58 car) was taken every time (B20s185 stopped, B25/B28 hit).
+    shadow_depth_ = declare_parameter<double>("obstacle_field.shadow_depth", 0.0);
     threads_ = declare_parameter<int>("thread_num", 4);
     viz_priors_ = declare_parameter<bool>("visualize_priors", false);
     costmap_every_ = declare_parameter<int>("publish_costmap_every", 0);
@@ -197,6 +201,17 @@ class BiasedMPPINode : public rclcpp::Node {
     // 0 = off. Seed 302 lap 8 (B15 dump): stopped at the outer wall of the hairpin for 25 s,
     // standing still cost 155 (speed term only) while the only free prior (follow the gap) cost 620~730 (clearance near walls).
     w_prog_ = declare_parameter<double>("cost.progress", 0.0);
+    // [12/11 B36] + progress_slow while |v| < progress_slow_v (0 = off). B34dbg seed 304 lap 7 (hairpin, obstacles 1 m apart):
+    // stopped 100+ s, the follow-the-gap priors were free (cost ~3,000) but standing still cost ~1,500 (progress 100 x 13 m).
+    // B35 (progress 250 everywhere): 3 crashes at s43~46, braking for an obstacle at 7 m/s also looked like a deficit.
+    w_prog_slow_ = declare_parameter<double>("cost.progress_slow", 0.0);
+    prog_slow_v_ = declare_parameter<double>("cost.progress_slow_v", 1.0);
+    // [12/11 B24] reference speed <= sqrt(ref_lat_accel / |raceline curvature|) (0 = off), then a backward pass so it is reached
+    // braking at <= ref_decel (0 = no pass). B20s20 (scale 2.0): 5 of 6 crashes at s40~45, a long gentle bend (R ~7 m) whose
+    // reference (8.7~9 m/s) needs 11 m/s^2 > max_lat_accel 8: the car drifted to the outside (d +0.2 -> +0.8), where the
+    // obstacles stood, with no curvature left to dodge.
+    ref_lat_accel_ = declare_parameter<double>("cost.ref_lat_accel", 0.0);
+    ref_decel_ = declare_parameter<double>("cost.ref_decel", 0.0);
     // [12/10 B17] every sample's speed command <= sqrt(2 * brake_decel * (free length straight ahead - brake_margin)) at the
     // predicted state (0 = off). Seed 999 lap 4: four obstacles 1 m apart, 97% of the samples collided and the survivors
     // accelerated to 5.5 m/s inside the cluster.
@@ -205,6 +220,10 @@ class BiasedMPPINode : public rclcpp::Node {
     // [12/10 B18] the cap never goes below brake_vmin (slow manoeuvring is left to the collision cost). B17 seed 42 lap 1:
     // between two obstacles of an S every arc was short, speeds were capped to ~0 and the car dithered for 155 s.
     brake_vmin_ = declare_parameter<double>("mppi.brake_vmin", 0.0);
+    // [12/11 B26] free length = max(along the steered arc, along the raceline shifted to the sample's lateral offset). The arc
+    // alone runs into the outer wall of every bend ahead: B20s185/B25 both top out at ~8 m/s = sqrt(2 * 5 * (6.7 - 0.3)), with the
+    // same speed per 2 m bin whatever the reference (scale 1.85 or 2.0 + curvature cap).
+    brake_lane_ = declare_parameter<bool>("mppi.brake_lane", false);
     // [12/10 B12] speed command <= speed_cap * reference speed + speed_cap_add at the predicted position (0 = off), for every
     // sample before it is rolled out (the update then averages capped actions). B10 seed 42: while dodging, a sample at
     // 5.4 m/s (reference 3.0) won and the car reached the hairpin at 4.1 m/s (reference 2.3): beyond the 4 m horizon.
@@ -326,9 +345,23 @@ class BiasedMPPINode : public rclcpp::Node {
   void on_waypoints(const f110_msgs::msg::WpntArray& msg) {
     if (msg.wpnts.size() < 3) return;
     std::vector<Wp> w;
-    for (const auto& p : msg.wpnts) w.push_back({p.x_m, p.y_m, 0.0, p.vx_mps, p.d_left, p.d_right});
+    std::vector<double> kap;
+    for (const auto& p : msg.wpnts) {
+      w.push_back({p.x_m, p.y_m, 0.0, p.vx_mps * speed_scale_, p.d_left, p.d_right});
+      kap.push_back(p.kappa_radpm);
+    }
     while (w.size() > 3 && std::hypot(w.back().x - w.front().x, w.back().y - w.front().y) < 1e-3) w.pop_back();  // closing duplicate
     const size_t n = w.size();
+    if (ref_lat_accel_ > 0.0) {  // [12/11 B24] curvature cap + braking pass on the (scaled) reference speed
+      for (size_t i = 0; i < n; ++i) w[i].v = std::min(w[i].v, std::sqrt(ref_lat_accel_ / std::max(1e-3, std::abs(kap[i]))));
+      if (ref_decel_ > 0.0)
+        for (int pass = 0; pass < 2; ++pass)  // closed loop: twice around covers the wrap
+          for (int i = static_cast<int>(n) - 1; i >= 0; --i) {
+            const Wp& b = w[(i + 1) % n];
+            const double ds = std::hypot(b.x - w[i].x, b.y - w[i].y);
+            w[i].v = std::min(w[i].v, std::sqrt(b.v * b.v + 2.0 * ref_decel_ * ds));
+          }
+    }
     for (size_t i = 0; i < n; ++i) {
       const auto& b = w[(i + 1) % n];
       w[i].psi = std::atan2(b.y - w[i].y, b.x - w[i].x);
@@ -372,7 +405,7 @@ class BiasedMPPINode : public rclcpp::Node {
     for (int k = -nb; k <= na && static_cast<int>(loc_.size()) < n; ++k) {
       const Wp& w = raceline_[((best + k) % n + n) % n];
       const double dx = w.x - X, dy = w.y - Y;
-      loc_.push_back({c * dx + s * dy, -s * dx + c * dy, wrap(w.psi - yaw), w.v * speed_scale_, w.dl, w.dr});
+      loc_.push_back({c * dx + s * dy, -s * dx + c * dy, wrap(w.psi - yaw), w.v, w.dl, w.dr});  // w.v already scaled
     }
     loc_start_ = nb;  // index of the nearest point in loc_
   }
@@ -402,6 +435,13 @@ class BiasedMPPINode : public rclcpp::Node {
       const int iy = static_cast<int>(std::floor((py - grid_y0_) / grid_res_));
       if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) continue;
       f[static_cast<size_t>(ix) * ny + iy] = 0.0f;
+      // [12/11 B31] the unseen back of what the beam hit: mark the ray behind the hit up to shadow_depth as occupied too
+      for (double b = grid_res_; b <= shadow_depth_ + 1e-9; b += grid_res_) {
+        const int jx = static_cast<int>(std::floor((lx + (r + b) * std::cos(a) - grid_x0_) / grid_res_));
+        const int jy = static_cast<int>(std::floor((ly + (r + b) * std::sin(a) - grid_y0_) / grid_res_));
+        if (jx < 0 || jy < 0 || jx >= nx || jy >= ny) break;
+        f[static_cast<size_t>(jx) * ny + jy] = 0.0f;
+      }
     }
     // 2-D EDT: along y (contiguous), then along x
     const int m = std::max(nx, ny);
@@ -508,6 +548,30 @@ class BiasedMPPINode : public rclcpp::Node {
     return L;
   }
 
+  // [12/11 B26] free length along the local raceline shifted sideways by the offset of (x, y) from loc_[hint], up to L, keeping
+  // clearance r (sphere tracing along the polyline; past the end of the window = free)
+  double lane_free(double x, double y, int hint, double L, double r) const {
+    const int n = static_cast<int>(loc_.size());
+    int k = std::clamp(hint, 0, n - 1);
+    const Wp& w0 = loc_[k];
+    const double e = -std::sin(w0.psi) * (x - w0.x) + std::cos(w0.psi) * (y - w0.y);
+    double t = 0.0;
+    while (t < L) {
+      if (k >= n - 1) return L;
+      const Wp& w = loc_[k];
+      const double d = obstacle_dist(w.x - std::sin(w.psi) * e, w.y + std::cos(w.psi) * e) - r;
+      if (d <= 0.0) return t;
+      double adv = std::max(d, 0.5 * grid_res_);
+      while (adv > 0.0 && k < n - 1) {
+        const double seg = std::hypot(loc_[k + 1].x - loc_[k].x, loc_[k + 1].y - loc_[k].y);
+        adv -= seg;
+        t += seg;
+        ++k;
+      }
+    }
+    return L;
+  }
+
   double ray_free(double x, double y, double th, double L, double r) const {
     const double c = std::cos(th), sn = std::sin(th);
     double t = 0.0;
@@ -604,6 +668,8 @@ class BiasedMPPINode : public rclcpp::Node {
     // steering state: the simulator moves the wheels toward the last command at max_steer_vel
     steer_est_ += std::clamp(last_u_[STEER] - steer_est_, -max_steer_vel_ * dt_ctrl_, max_steer_vel_ * dt_ctrl_);
     const State x0{0.0, 0.0, 0.0, v, steer_est_};
+    // [12/11 B36] extra progress weight while the car is (almost) stopped
+    const double w_prog_eff = w_prog_ + (std::abs(v) < prog_slow_v_ ? w_prog_slow_ : 0.0);
 
     // --- shift U (warm start) ---
     if (horizon_dist_ > 0.0) {
@@ -667,7 +733,8 @@ class BiasedMPPINode : public rclcpp::Node {
           if (speed_cap_ > 0.0) u[SPEED] = std::min(u[SPEED], speed_cap_ * loc_[nearest_loc(s.x, s.y, hint)].v + speed_cap_add_);
           if (brake_decel_ > 0.0 && u[SPEED] > 0.0) {  // [12/10 B17] can stop within the free length along the steered arc
             const double L = u[SPEED] * u[SPEED] / (2.0 * brake_decel_) + brake_margin_;
-            const double f = arc_free(s.x, s.y, s.yaw, std::tan(u[STEER]) / wheelbase_, L, body_radius_);
+            double f = arc_free(s.x, s.y, s.yaw, std::tan(u[STEER]) / wheelbase_, L, body_radius_);
+            if (brake_lane_ && f < L) f = std::max(f, lane_free(s.x, s.y, hint, L, body_radius_));
             if (f < L) u[SPEED] = std::min(u[SPEED], std::max(brake_vmin_, std::sqrt(2.0 * brake_decel_ * std::max(0.0, f - brake_margin_))));
           }
           if (!(coll_freeze_ && hit)) step(s, u);
@@ -681,7 +748,7 @@ class BiasedMPPINode : public rclcpp::Node {
         }
         // [12/10 B16] progress deficit: distance the reference speed would cover minus the progress along the raceline (no
         // reward beyond the reference: a plain progress reward drove the car to 9 m/s into the first corner)
-        if (w_prog_ > 0.0) c += w_prog_ * std::max(0.0, ref_dist - (hint - loc_start_) * wp_spacing_);
+        if (w_prog_eff > 0.0) c += w_prog_eff * std::max(0.0, ref_dist - (hint - loc_start_) * wp_spacing_);
         cost_[k] = c;
         coll_[k] = hit;
       }
@@ -839,7 +906,7 @@ class BiasedMPPINode : public rclcpp::Node {
   // ==================================================================== members
   std::string scan_topic_, odom_topic_, wpnts_topic_, drive_topic_, robot_frame_param_, robot_frame_, map_frame_;
   bool drive_enabled_, latency_comp_, viz_priors_;
-  double dt_ctrl_, latency_max_, laser_offset_x_;
+  double dt_ctrl_, latency_max_, laser_offset_x_, shadow_depth_;
   int threads_, costmap_every_, cycle_ = 0;
   std::FILE* dump_ = nullptr;
 
@@ -847,12 +914,12 @@ class BiasedMPPINode : public rclcpp::Node {
   double dt_, lambda_, eta_u_, eta_l_, lambda_min_, lambda_max_;
   bool update_lambda_, sample_null_, sample_prev_, sample_priors_, filter_u_;
   double noise_std_[NU];
-  double rev_speed_, speed_cap_, speed_cap_add_, w_prog_, brake_decel_, brake_margin_, brake_vmin_;
+  double rev_speed_, speed_cap_, speed_cap_add_, w_prog_, brake_decel_, brake_margin_, brake_vmin_, ref_lat_accel_, ref_decel_, w_prog_slow_, prog_slow_v_;
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
   bool coll_latch_;
   bool coll_freeze_;
-  bool speed_along_;
+  bool speed_along_, brake_lane_;
   double max_lat_accel_;
   int gap_rays_;
   double gap_fov_, gap_margin_, gap_align_, gap_rmin_, gap_rtime_, gap_rmax_, gap_decel_;
