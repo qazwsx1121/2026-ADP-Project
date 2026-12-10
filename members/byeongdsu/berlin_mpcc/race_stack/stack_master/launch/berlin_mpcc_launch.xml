@@ -1,0 +1,7 @@
+<launch>
+  <!-- Berlin MPCC driver (planner/local_planners/berlin_mpcc). Start after berlin_sim_launch.xml.
+       Inputs: /pf/pose/odom, /scan, /vesc/sensors/imu/raw. Output: /drive. No ground-truth topics. -->
+  <arg name="speed" default="8.0" />
+  <executable cmd="python3 -u $(find-pkg-prefix stack_master)/../../planner/local_planners/berlin_mpcc/mpcc_node.py --drive --speed $(var speed)"
+              output="screen" name="berlin_mpcc" />
+</launch>
