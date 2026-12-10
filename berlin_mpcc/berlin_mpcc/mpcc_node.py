@@ -107,7 +107,8 @@ class MpccNode(Node):
         self.pf_lag = 0.0
         self.pf_pose = None
         self.refined_time = -math.inf
-        self.refine_ok = self.refine_fail = 0
+        self.refine_ok = self.refine_fail = self.refine_retry = 0
+        self.last_refined = None
         self.lag_score = None
         self.lag_samples = 0
         self.yaw_rate = 0.0
@@ -154,6 +155,9 @@ class MpccNode(Node):
         pf = (pose.position.x, pose.position.y, yaw_of(pose.orientation), now - age)
         with self.lock:
             self.pf_pose = pf
+            if self.last_refined is None:
+                # Before the first scan match: the PF pose (initialised at the start pose).
+                self.last_refined = pf[:3]
             # The PF is the fallback anchor when scan refinement is not available.
             if self.pose is None or now - self.refined_time > REFINE_TIMEOUT:
                 self.pose = (pf[0], pf[1], pf[2], pf[3] - self.pf_lag)
@@ -181,10 +185,20 @@ class MpccNode(Node):
         # Accept the refined pose on its own alignment quality: the PF can lag
         # or diverge at speed, so it must not veto a good scan match.
         good = refined is not None and info.get('residual', 1.0) < REFINE_MAX_RESIDUAL
+        if not good and self.last_refined is not None:
+            # The prediction assumes the car follows the commands. If it did not
+            # (e.g. held at the start), the prediction runs away and no longer
+            # converges: retry from the last matched pose (car not moved).
+            retry, retry_info = self.refiner.refine(msg.ranges, msg.angle_min, msg.angle_increment,
+                                                    np.array(self.last_refined))
+            if retry is not None and retry_info.get('residual', 1.0) < REFINE_MAX_RESIDUAL:
+                refined, info, good = retry, retry_info, True
+                self.refine_retry += 1
         if good:
             with self.lock:
                 self.pose = (refined[0], refined[1], refined[2], self.scan_time)
             self.refined_time = self.scan_time
+            self.last_refined = tuple(refined[:3])
             self.refine_ok += 1
             pose = refined
             log("RPOSE", self.scan_time, *refined, info['residual'], info['inliers'])
@@ -303,7 +317,7 @@ class MpccNode(Node):
         # run_trial.py and summarize_run.py read PLAN lines (10 fields).
         log("PLAN", time.monotonic(), *state[[0, 1, 4, 3]], solve_time,
             0.0 if ok else -1.0, float(X[vm.NX, -1] - X[vm.NX, 0]) if ok else -1.0, self.s)
-        log("AGE", time.monotonic(), self.pose_age, self.pf_lag, self.refine_ok, self.refine_fail)
+        log("AGE", time.monotonic(), self.pose_age, self.pf_lag, self.refine_ok, self.refine_fail, self.refine_retry)
         if obstacles:
             log("OBS", time.monotonic(), obstacles)
         if not ok:
