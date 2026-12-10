@@ -1,0 +1,56 @@
+{
+  "seed": 90837,
+  "domain": 76,
+  "control_period": 0.1,
+  "sensor_timeout": 2.5,
+  "max_steering": 0.4189,
+  "limits": [
+    6.2,
+    6.2,
+    6.2,
+    6.2,
+    6.2,
+    6.2
+  ],
+  "history": 3,
+  "scan_beams": 108,
+  "lookahead_stations": [
+    0.4,
+    0.8,
+    1.2,
+    1.8,
+    2.5,
+    3.2,
+    4.2,
+    5.4,
+    6.8,
+    8.0
+  ],
+  "reward": {
+    "progress": 2.0,
+    "time": 0.5,
+    "lap": 10.0,
+    "collision": 50.0,
+    "stall": 15.0,
+    "steering": 0.03,
+    "danger": 0.0
+  },
+  "learning_starts": 64,
+  "buffer_size": 100000,
+  "batch_size": 64,
+  "checkpoint_s": 900,
+  "evaluation_s": 1800,
+  "stop_after_restarts": 4,
+  "min_disk_gib": 5,
+  "min_ram_mib": 850,
+  "validation_seeds": [
+    751701,
+    751703
+  ],
+  "test_seeds": [
+    853801,
+    853803,
+    853809
+  ],
+  "residual": true
+}
