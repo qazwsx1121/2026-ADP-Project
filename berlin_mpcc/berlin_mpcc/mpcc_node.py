@@ -59,6 +59,13 @@ LAG_MIN_SPEED = 2.0         # latency is unobservable when slow
 STOP_DURATION = 2.0         # braking time after a stop request before exiting
 REFINE_TIMEOUT = 0.15       # fall back to the PF pose if no refined pose for this long
 REFINE_MAX_RESIDUAL = 0.05  # median |distance to wall| of inlier scan points [m]
+# Start-up gate [s] (env BERLIN_START_SETTLE, default 1.5; 0 = off = behaviour before 12/11).
+# Planning starts only after the PF pose, the scan and the IMU have all been arriving for this
+# long; until then the node commands speed 0. Right after this node starts, the simulator may not
+# have discovered it yet (0.6-0.8 s measured): its first /drive commands are then dropped while
+# this node's actuator copy and the PF's command-based odometry assume they were applied, so the
+# car started with the PF 1.3-1.5 m off (12/11: 8 of 21 runs, 5 crashed right after the start).
+START_SETTLE = float(os.environ.get('BERLIN_START_SETTLE') or 1.5)
 
 
 LOG_LOCK = threading.Lock()
@@ -105,6 +112,8 @@ class MpccNode(Node):
         self.lag_samples = 0
         self.yaw_rate = 0.0
         self.imu_time = -math.inf
+        self.started = START_SETTLE <= 0.0
+        self.inputs_since = None
         # Copies of the gym actuators, advanced in the 100 Hz loop.
         self.speed = 0.0
         self.steer = 0.0
@@ -236,13 +245,31 @@ class MpccNode(Node):
         next_time = time.monotonic()
         while self.running:
             next_time += period
-            if self.pose is not None and time.monotonic() - self.pose[3] < SENSOR_TIMEOUT:
+            if self.pose is not None and time.monotonic() - self.pose[3] < SENSOR_TIMEOUT \
+                    and self.inputs_ready(time.monotonic()):
                 self.solve_once()
             delay = next_time - time.monotonic()
             if delay > 0:
                 time.sleep(delay)
             else:
                 next_time = time.monotonic()
+
+    def inputs_ready(self, now):
+        """Start-up gate: True once all inputs have been fresh for START_SETTLE seconds."""
+        if self.started:
+            return True
+        fresh = (now - self.pose[3] < SENSOR_TIMEOUT and now - self.scan_time < SENSOR_TIMEOUT
+                 and now - self.imu_time < SENSOR_TIMEOUT)
+        if not fresh:
+            self.inputs_since = None
+            return False
+        if self.inputs_since is None:
+            self.inputs_since = now
+            log("WAIT", now, START_SETTLE)
+        if now - self.inputs_since >= START_SETTLE:
+            self.started = True
+            log("START", now)
+        return self.started
 
     def solve_once(self):
         # The plan takes effect after the solve: start it from the state

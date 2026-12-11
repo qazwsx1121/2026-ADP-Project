@@ -6,7 +6,11 @@
 # key:
 #   dur=120            주행 시간 [s] (svg_mppi 가 /drive 를 내기 시작한 뒤부터)
 #   params=<yaml>      svg_mppi 파라미터 파일 (기본: 패키지 svg_mppi_light.yaml)
-#   mode=svg_mppi      svg_mppi | forward_mppi
+#   mode=biased_mppi   biased_mppi | mpcc ([12/11] MPCC: berlin_sim_launch(EKF 끔, 명령·IMU odom) + berlin_mpcc_launch. pose=pf 만,
+#                      출발 위치는 berlin_start(sim.yaml) 가 정함. 노이즈는 MPCC 입력 토픽으로 연결: IMU -> imu_topic/BERLIN_IMU_TOPIC,
+#                      라이다 -> BERLIN_SCAN_TOPIC. odom 노이즈(vnoise/vscale)는 MPCC 가 시뮬 odom 을 안 써서 영향 없음)
+#   mspeed=8.0         mode=mpcc 의 최고 속도 [m/s] (berlin_mpcc_launch speed)
+#   stall=0            [12/11] eval=1 에서 이 시간[s] 동안 0.10 m 도 못 움직이면 "정지"로 끝냄 (0 = 끔, 출발 후 10 s 부터)
 #   obs=0 seed=2026    race_manager 장애물 수 / seed
 #   gui=0              1이면 RViz + 전광판 창을 띄움 (WSLg)
 #   recover=1          충돌/정지 시 자동 복구
@@ -30,9 +34,15 @@ TAG=${1:-run}; shift
 dur=120; params=""; mode=biased_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
 onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
 vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
-init_source=gt; init_x=""; init_y=""; init_yaw=""
+init_source=gt; init_x=""; init_y=""; init_yaw=""; mspeed=8.0; stall=0
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
 [ "$eval" = 1 ] && recover=0   # 평가 방식: 충돌하면 그 run 은 끝 (사람이 옮기지 않음)
+[ "$mode" = biased_mppi ] || [ "$mode" = mpcc ] || { echo "mode must be biased_mppi or mpcc" >&2; exit 2; }
+if [ "$mode" = mpcc ]; then
+  [ "$pose" = pf ] || { echo "mode=mpcc 는 pose=pf 만 지원합니다 (MPCC 는 파티클 필터 위치를 씀)" >&2; exit 2; }
+  [ "$init_source" = gt ] || { echo "mode=mpcc: 출발 위치는 berlin_start(sim.yaml) 가 정하므로 init_source 는 쓰지 않습니다" >&2; exit 2; }
+  recover=0  # MPCC 실행은 자동 복구(/initialpose 로 옮기기) 없이
+fi
 
 if [ "$init_source" != gt ] && [ "$init_source" != map ]; then
   echo "init_source must be gt or map" >&2
@@ -51,16 +61,16 @@ fi
 
 source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
-[ -z "$params" ] && params=$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml  # [12/10] svg_mppi removed
+[ "$mode" = biased_mppi ] && [ -z "$params" ] && params=$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml  # [12/10] svg_mppi removed
 EXP=~/shared_dir/exp_tools
 OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
 WPNTS=~/forza_ws/race_stack/stack_master/maps/berlin/global_waypoints.json
-echo "tag=$TAG dur=$dur params=$params mode=$mode obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug dbgp=$dbgp onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost vnoise=$vnoise vscale=$vscale gnoise=$gnoise gbias=$gbias ynoise=$ynoise ydrift=$ydrift pose=$pose race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
+echo "tag=$TAG dur=$dur params=$params mode=$mode mspeed=$mspeed stall=$stall obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug dbgp=$dbgp onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost vnoise=$vnoise vscale=$vscale gnoise=$gnoise gbias=$gbias ynoise=$ynoise ydrift=$ydrift pose=$pose race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
 if [ "$init_source" = map ]; then
   printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
 fi
-cp "$params" "$OUT/params.yaml"
+[ -n "$params" ] && cp "$params" "$OUT/params.yaml"
 if [ "$debug" = 1 ]; then printf '    debug:\n      dump_dir: "%s"\n      period: %s\n      num_candidates: %s\n' "$OUT" "$dbgp" "$dbgn" >> "$OUT/params.yaml"; fi
 # [진단 12/09] EXP_GUIDE_DUMP=1: guide 가 본 장애물 점·고른 경로를 OUT/guide_*.json 으로 저장 (debug.guide_dump_dir)
 if [ "${EXP_GUIDE_DUMP:-0}" = 1 ]; then
@@ -73,7 +83,11 @@ SCAN_NOISE=0; OBS_NOISE=0; ODOM_NOISE=0
 { nz $snoise || nz $sdrop || nz $sghost; } && SCAN_NOISE=1
 { nz $onoise || nz $orot || nz $odyn; } && OBS_NOISE=1
 { nz $vnoise || nz $vscale || nz $gnoise || nz $gbias || nz $ynoise || nz $ydrift; } && ODOM_NOISE=1
-if [ $SCAN_NOISE = 1 ]; then  # controller sees /scan_noisy, the simulator keeps the true scan
+# mode=mpcc: MPCC 와 그 odom 노드가 읽는 토픽 (노이즈가 켜지면 노이즈 토픽)
+IMU_T=/vesc/sensors/imu/raw; [ $ODOM_NOISE = 1 ] && IMU_T=/vesc/sensors/imu/raw_noisy
+SCAN_T=/scan; [ $SCAN_NOISE = 1 ] && SCAN_T=/scan_noisy
+[ "$mode" = mpcc ] && echo "mpcc: imu=$IMU_T scan=$SCAN_T 출발대기=${BERLIN_START_SETTLE:-1.5(기본)} s (odom 노이즈 vnoise/vscale 는 MPCC 에 영향 없음)" >> "$OUT/config.txt"
+if [ $SCAN_NOISE = 1 ] && [ "$mode" = biased_mppi ]; then  # controller sees /scan_noisy, the simulator keeps the true scan
   sed -i 's#^\(\s*scan_topic:\s*\)/scan\b#\1/scan_noisy#' "$OUT/params.yaml"
   grep -q "scan_topic: /scan_noisy" "$OUT/params.yaml" || { echo "could not switch scan_topic"; exit 1; }
 fi
@@ -99,10 +113,15 @@ start() {  # start <name> <cmd...> : new process group so it can be stopped as a
 pkill -f "ros2 launch" 2>/dev/null; pkill -f rviz2 2>/dev/null; pkill -f gym_bridge 2>/dev/null; pkill -f svg_mppi_node 2>/dev/null; pkill -f biased_mppi_node 2>/dev/null
 pkill -f exp_monitor.py 2>/dev/null; pkill -f race_manager 2>/dev/null; pkill -f param_scheduler.py 2>/dev/null
 pkill -f obstacle_noise.py 2>/dev/null; pkill -f scan_noise.py 2>/dev/null; pkill -f odom_imu_noise.py 2>/dev/null
-pkill -f "lib/robot_localization/ekf_node" 2>/dev/null; sleep 2
+pkill -f "lib/robot_localization/ekf_node" 2>/dev/null
+pkill -f mpcc_node.py 2>/dev/null; pkill -f berlin_model_odom 2>/dev/null; pkill -f berlin_start 2>/dev/null; sleep 2
 
 [ "$pose" = gt ] || [ "$pose" = pf ] || { echo "pose must be gt or pf"; exit 1; }
-start base ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=$pose
+if [ "$mode" = mpcc ]; then
+  start base ros2 launch stack_master berlin_sim_launch.xml imu_topic:=$IMU_T   # base_system(pf, EKF 끔) + 명령·IMU odom + berlin_start
+else
+  start base ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=$pose
+fi
 if [ "$gui" != "1" ]; then
   for i in $(seq 1 20); do pgrep -f "rviz2/rviz2" >/dev/null && break; sleep 0.5; done
   sleep 1; pkill -f "rviz2/rviz2"   # GUI 없이: RViz만 끔 (나머지 노드는 그대로)
@@ -110,7 +129,12 @@ fi
 # 시뮬 준비 대기
 for i in $(seq 1 60); do ros2 topic list 2>/dev/null | grep -q /global_waypoints_scaled && break; sleep 1; done
 sleep 3
-if [ $ODOM_NOISE = 1 ]; then
+if [ $ODOM_NOISE = 1 ] && [ "$mode" = mpcc ]; then
+  # MPCC: EKF 없음. 노이즈 노드가 /vesc/sensors/imu/raw_noisy 를 내고, berlin_model_odom(imu_topic)·MPCC(BERLIN_IMU_TOPIC)가 그것을 읽음
+  start odomnoise python3 $EXP/tools/odom_imu_noise.py --ros-args -p vsig:=$vnoise -p vscale:=$vscale -p gsig:=$gnoise \
+    -p gbias:=$gbias -p ysig:=$ynoise -p ydrift:=$ydrift -p seed:=$nseed
+  sleep 2
+elif [ $ODOM_NOISE = 1 ]; then
   # IMU/odom 노이즈: 스택의 EKF 를 끄고, 입력 토픽만 노이즈 토픽으로 바꾼 같은 EKF(ekf_sim.yaml)를 다시 띄운다 (스택 파일은 그대로)
   start odomnoise python3 $EXP/tools/odom_imu_noise.py --ros-args -p vsig:=$vnoise -p vscale:=$vscale -p gsig:=$gnoise \
     -p gbias:=$gbias -p ysig:=$ynoise -p ydrift:=$ydrift -p seed:=$nseed
@@ -125,7 +149,12 @@ if [ $ODOM_NOISE = 1 ]; then
   sleep 2
   pgrep -f "lib/robot_localization/ekf_node" >/dev/null || { echo "ERROR: noisy EKF did not start (see $OUT/ekf.log)"; exit 1; }
 fi
-if [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치를 particle filter 에 알려줌
+if [ "$mode" = mpcc ]; then  # berlin_sim_launch 의 berlin_start 가 시뮬·PF 를 sim.yaml 출발 자세로 맞춤 -> 끝날 때까지 대기
+  for i in $(seq 1 80); do grep -q "berlin_start.*process has finished cleanly" "$OUT/base.log" && break; sleep 0.5; done  # berlin_start 자체 제한 30 s 보다 길게
+  grep -q "berlin_start.*process has finished cleanly" "$OUT/base.log" || { echo "ERROR: berlin_start did not finish (see $OUT/base.log)"; exit 1; }
+  grep -o "Berlin start pose: .*" "$OUT/base.log" | head -1 >> "$OUT/config.txt"
+  sleep 2
+elif [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치를 particle filter 에 알려줌
   if [ "$init_source" = map ]; then
     if ! timeout 60 python3 "$init_script" "${init_args[@]}" > "$OUT/init_pose.log" 2>&1; then
       echo "Map pose initialization failed; see $OUT/init_pose.log" >&2
@@ -138,10 +167,17 @@ if [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치
 fi
 
 STOP_ARG=""; [ "$eval" = 1 ] && STOP_ARG="-p stop_file:=$OUT/STOP"   # 빈 값(-p stop_file:=)은 rcl 이 거부해 기록 노드가 죽음
+EST_ARG=""; [ "$mode" = mpcc ] && EST_ARG="-p est_topic:=/pf/pose/odom"   # trace 의 est_*/loc_err 를 MPCC 가 쓰는 위치로
 start monitor python3 $EXP/tools/exp_monitor.py --ros-args -p out_dir:=$OUT -p waypoints_file:=$WPNTS -p recover:=$([ "$recover" = 1 ] && echo true || echo false) \
-  $STOP_ARG
+  $STOP_ARG $EST_ARG
 [ $SCAN_NOISE = 1 ] && start scannoise python3 $EXP/tools/scan_noise.py --ros-args -p sigma:=$snoise -p drop:=$sdrop -p ghost:=$sghost -p seed:=$nseed
 start_mppi() {
+  if [ "$mode" = mpcc ]; then  # 로그 이름은 다른 도구와 맞춰 mppi.log
+    start mppi env BERLIN_IMU_TOPIC=$IMU_T BERLIN_SCAN_TOPIC=$SCAN_T ros2 launch stack_master berlin_mpcc_launch.xml speed:=$mspeed
+    for i in $(seq 1 60); do grep -q "LIMITS" "$OUT/mppi.log" && break; sleep 1; done
+    grep -q "LIMITS" "$OUT/mppi.log" || echo "warning: MPCC did not report LIMITS in 60 s (see $OUT/mppi.log)"
+    return
+  fi
   start mppi ros2 launch biased_mppi biased_mppi_launch.xml params:=$OUT/params.yaml
   # MPPI 가 주행을 시작할 때까지 대기
   for i in $(seq 1 60); do grep -q "Biased-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done
@@ -163,13 +199,16 @@ if [ $OBS_NOISE = 1 ]; then
   grep -q "new layout" "$OUT/onoise.log" || { echo "ERROR: obstacle_noise did not publish obstacles (see $OUT/onoise.log)"; exit 1; }
 else
   start race ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=$seed num_obstacles:=$obs \
-    log_dir:=$OUT plot:=$([ "$gui" = 1 ] && echo true || echo false)
+    log_dir:=$OUT plot:=false   # [12/11] 전광판은 아래 board 가 띄움 (plot 창은 현재 폴더의 ./race_result 를 봄)
   RACE_PID=$!
   if [ "$race_first" = 1 ] && [ "$obs" != 0 ]; then  # 첫 장애물 배치(obstacle_spawner "lap 0 [")가 끝날 때까지 대기
     for i in $(seq 1 60); do grep -q "lap 0 \[" "$OUT/race.log" && break; sleep 0.5; done
     grep -q "lap 0 \[" "$OUT/race.log" || echo "warning: first obstacle layout not seen in 30 s (see $OUT/race.log)"
   fi
 fi
+# [12/11] 전광판: 이 실행의 기록 파일을 직접 지정해 띄움 (gui=1 일 때만)
+[ "$gui" = 1 ] && start board env PYTHONUNBUFFERED=1 bash -c "for i in \$(seq 1 300); do J0=\$(ls -t '$OUT'/race_result_*.json 2>/dev/null | head -1); \
+  [ -n \"\$J0\" ] && exec ros2 run race_manager report \"\$J0\" --watch 1; sleep 0.2; done"
 [ "$race_first" = 1 ] && start_mppi
 
 echo "running $dur s ... ($OUT)"
@@ -179,6 +218,10 @@ while [ $(date +%s) -lt $t_end ]; do
   sleep 1
   [ "$eval" = 1 ] || continue
   if [ -f "$OUT/STOP" ]; then echo "stopped: $(cat "$OUT/STOP")"; sleep 2; break; fi
+  if [ "$stall" != 0 ] && [ -f "$OUT/trace.csv" ] && python3 "$EXP/tools/stall_check.py" "$OUT/trace.csv" "$stall" > "$OUT/.stall" 2>/dev/null \
+     && mv "$OUT/.stall" "$OUT/STALL"; then
+    echo "stopped: $(cat "$OUT/STALL")"; break
+  fi
   J=$(ls -t "$OUT"/race_result_*.json 2>/dev/null | head -1)
   if [ -n "$J" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$J'))['laps_completed'] >= $maxlaps else 1)" 2>/dev/null; then
     echo "stopped: $maxlaps laps done"; sleep 1; break
@@ -202,5 +245,20 @@ print("laps=%d best=%s total_hits=%d (obs %d, wall %d) teleports=%d" % (
 print("lap times:", " ".join("%.2f%s" % (l["time"], "*" if l["total"] or l["partial"] else "") for l in laps))
 EOF
 fi
-grep -c "control loop" "$OUT/mppi.log" | xargs echo "overrun warnings:"
+if [ "$mode" = mpcc ]; then
+  python3 - "$OUT/mppi.log" <<'EOF'
+import sys
+plan = []
+for l in open(sys.argv[1], errors="replace"):
+    f = l.split("] ", 1)[-1].split()
+    if len(f) == 10 and f[0] == "PLAN":
+        plan.append(f)
+if plan:
+    ms = sorted(float(p[6]) * 1e3 for p in plan)
+    q = lambda x: ms[min(len(ms) - 1, int(x * len(ms)))]
+    print("mpcc solve ms: median %.1f p95 %.1f max %.0f, fails %d/%d" % (q(0.5), q(0.95), ms[-1], sum(p[7] == "-1.0" for p in plan), len(plan)))
+EOF
+else
+  grep -c "control loop" "$OUT/mppi.log" | xargs echo "overrun warnings:"
+fi
 echo "OUT=$OUT"
