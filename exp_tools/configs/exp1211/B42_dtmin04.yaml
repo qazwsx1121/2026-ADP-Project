@@ -1,0 +1,90 @@
+# [12/11 B42_dtmin04] B40 + mppi.dt_min 0.03 -> 0.04 (only change)
+# Biased-MPPI (C++ port of tud-amr/mppi_torch, mppi_mode "simple" + priors). Values are read at start only.
+biased_mppi:
+  ros__parameters:
+    scan_topic: /scan
+    odom_topic: /car_state/odom                 # pose_source:=gt|pf
+    waypoints_topic: /global_waypoints_scaled   # raceline (speed_scaling applied)
+    drive_topic: /drive
+    robot_frame_id: ""                          # empty: child_frame_id of /car_state/odom
+    drive_publish_enabled: true
+    control_sampling_time: 0.025                # 40 Hz
+    pose_latency_comp: true                     # predict the pose by its age (PF latency)
+    pose_latency_max: 0.4
+    laser_offset_x: 0.275                       # used only if TF base_link <- laser is missing
+    thread_num: 4
+    visualize_priors: false                     # /mppi/candidate_paths = the priors' rollouts (green free, red collide)
+    publish_costmap_every: 0
+
+    mppi:                       # mppi_torch MPPIConfig
+      brake_decel: 7.0              # [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
+      brake_margin: 0.3
+      brake_vmin: 3.0               # [B19] cap floor (B18: 1.0)
+      num_samples: 1000         # K
+      horizon: 30               # T
+      dt: 0.05                  # 30 x 0.05 = 1.5 s
+      horizon_dist: 6.0         # [B3] dt = clamp(4.0 / (30 max(v, 0.5)), 0.03, 0.15): 4 m ahead (>= 1.5 s at 0.5 m/s ... 0.9 s at 4.4 m/s)
+      dt_min: 0.04                # [B42] horizon >= 1.2 s at high speed (0.9 s: 7.7 m at 8.6 m/s)
+      dt_max: 0.15
+      lambda: 1.0               # initial inverse temperature (adapted below)
+      update_lambda: true
+      eta_u_bound: 50.0         # effective samples > this -> lambda *= 0.9
+      eta_l_bound: 10.0         # effective samples < this -> lambda *= 1.2
+      lambda_max: 50.0          # [B8] when (almost) all samples collide the adaptation raised lambda to 6e4 = plain averaging (seed 42)
+      noise_sigma: [0.04, 1.0]  # variance of [steer (rad^2), speed ((m/s)^2)]
+      sample_null_action: true  # one sample = [0 steer, 0 speed] (brake straight)
+      sample_previous_plan: true
+      sample_other_priors: true # the Biased-MPPI part: ancillary controllers below
+      filter_u: true            # Savitzky-Golay (9, 2)
+      seed_val: 0
+
+    vehicle:                    # f1tenth_gym defaults
+      wheelbase: 0.3302
+      max_steer: 0.4189
+      max_steer_vel: 3.2
+      speed_gain: 4.755         # gym pid: kp = 10 a_max / v_max
+      max_accel: 9.51
+      max_decel: 9.51
+      max_speed: 10.0
+      min_speed: -0.4           # [B9] reverse allowed (B8 seed 42 o5 stopped at the outer wall for 180 s); [B12] |v| < 0.5: f1tenth_gym
+                                #   switches to its single-track model at |v| >= 0.5, which spins the car in reverse (B11 o3 s42: yaw +1.2 -> -2.5 -> +2.9 in 0.15 s)
+      collision_offsets: [-0.19, 0.0, 0.19]   # circle centres along the body (body 0.58 x 0.31, centred on the pose)
+      collision_radius: 0.17
+      max_lat_accel: 8.0        # [B5] curvature <= 8 / v^2 (tyre friction, sim mu 1.05)
+
+    cost:
+      collision: 10000.0        # per step in collision with a lidar point
+      collision_latch: true     # [B1] after the first hit, every remaining step costs `collision`
+      collision_freeze: true    # [B10] the predicted car stays where it hit
+      penetration: 100000.0     # [B2] + this x overlap depth [m] per step in collision
+      clearance_margin: 0.30    # [m] soft margin beyond the body circles
+      clearance: 100.0          # * (margin - clearance)^2
+      lateral: 2.0              # * (offset from the raceline)^2
+      speed: 1.0                # * (v - raceline v)^2
+      heading: 1.0              # * (heading error)^2
+      steer_rate: 0.05          # * (steer command change / dt)^2
+      track_bound: 0.0          # * (outside raceline d_left/d_right)^2, 0 = off (the lidar sees the walls)
+      reference_speed_scale: 2.0    # [B6] x /global_waypoints_scaled speed (B5 10 laps took > 180 s)
+      speed_along: true             # [B7] speed cost on v cos(heading error)
+      progress: 100.0               # [B16] + this x max(0, reference-speed distance - progress along the raceline) [per m]
+      ref_lat_accel: 8.0            # [B24] reference <= sqrt(this / abs(raceline curvature))
+      ref_decel: 6.0                # [B24] backward braking pass on the reference [m/s^2]
+
+    priors:                     # ancillary controllers: pure pursuit on the raceline shifted sideways
+      offsets: [0.0, 0.4, -0.4, 0.0, 0.2, -0.2]     # [m], + = left; [B13] +-0.2: seed 7 lap 5, obstacle on the raceline at the hairpin exit
+                                              #   with 0.58 m to the inner wall: 0 / +-0.4 all collided, the car crept and stopped for 110 s
+      speed_scales: [1.0, 1.0, 1.0, 0.5, 1.0, 1.0]  # x raceline speed
+      gap_speed_scales: [1.0, 0.6]            # [B4] follow-the-gap priors on the lidar distance field
+      reverse_times: [0.6, 1.2]    # [B11] reverse with full left / right steer, then pure pursuit
+      reverse_speed: -0.4
+      reverse_speed_scale: 0.6
+      lookahead_offset: 0.5
+      lookahead_time: 0.25
+      lookahead_min: 0.6
+      lookahead_max: 3.0
+
+    obstacle_field:             # lidar distance field, car frame
+      resolution: 0.05
+      x_min: -3.0
+      x_max: 11.0
+      half_width: 6.0

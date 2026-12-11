@@ -1,4 +1,4 @@
-# Default = experiment B20s185 (exp_tools/configs/exp1210/B20_speed185.yaml = B19 + cost.reference_speed_scale 1.85; results: exp_tools/results/1210_biased/README.md)
+# Default = experiment B46 (exp_tools/configs/exp1211/B46_b6.yaml = B20s185 + brake_decel 6 + horizon_dist 6 + ref_lat_accel 8 / ref_decel 6 + reference_speed_scale 2.0 + clearance 100 + clearance_margin_v 0.08 + stall_weight 1000; results: exp_tools/results/1211_biased/README.md)
 # Biased-MPPI (C++ port of tud-amr/mppi_torch, mppi_mode "simple" + priors). Values are read at start only.
 biased_mppi:
   ros__parameters:
@@ -17,13 +17,13 @@ biased_mppi:
     publish_costmap_every: 0
 
     mppi:                       # mppi_torch MPPIConfig
-      brake_decel: 5.0              # [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
+      brake_decel: 6.0              # [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
       brake_margin: 0.3
       brake_vmin: 3.0               # [B19] cap floor (B18: 1.0)
       num_samples: 1000         # K
       horizon: 30               # T
       dt: 0.05                  # 30 x 0.05 = 1.5 s
-      horizon_dist: 4.0         # [B3] dt = clamp(4.0 / (30 max(v, 0.5)), 0.03, 0.15): 4 m ahead (>= 1.5 s at 0.5 m/s ... 0.9 s at 4.4 m/s)
+      horizon_dist: 6.0         # [B3] dt = clamp(4.0 / (30 max(v, 0.5)), 0.03, 0.15): 4 m ahead (>= 1.5 s at 0.5 m/s ... 0.9 s at 4.4 m/s)
       dt_min: 0.03
       dt_max: 0.15
       lambda: 1.0               # initial inverse temperature (adapted below)
@@ -58,15 +58,21 @@ biased_mppi:
       collision_freeze: true    # [B10] the predicted car stays where it hit
       penetration: 100000.0     # [B2] + this x overlap depth [m] per step in collision
       clearance_margin: 0.30    # [m] soft margin beyond the body circles
-      clearance: 300.0          # * (margin - clearance)^2
+      clearance: 100.0          # * (margin - clearance)^2
+      clearance_margin_v: 0.08      # [B44] margin + 0.08 * (v - 4) above 4 m/s
+      clearance_margin_v0: 4.0
+      stall_weight: 1000.0          # [B45] stopped > stall_after s: samples ending < 0.5 m ahead pay this per extra s
+      stall_after: 1.5
       lateral: 2.0              # * (offset from the raceline)^2
       speed: 1.0                # * (v - raceline v)^2
       heading: 1.0              # * (heading error)^2
       steer_rate: 0.05          # * (steer command change / dt)^2
       track_bound: 0.0          # * (outside raceline d_left/d_right)^2, 0 = off (the lidar sees the walls)
-      reference_speed_scale: 1.85   # [B6] x /global_waypoints_scaled speed (B5 10 laps took > 180 s)
+      reference_speed_scale: 2.0    # [B6] x /global_waypoints_scaled speed (B5 10 laps took > 180 s)
       speed_along: true             # [B7] speed cost on v cos(heading error)
       progress: 100.0               # [B16] + this x max(0, reference-speed distance - progress along the raceline) [per m]
+      ref_lat_accel: 8.0            # [B24] reference <= sqrt(this / abs(raceline curvature))
+      ref_decel: 6.0                # [B24] backward braking pass on the reference [m/s^2]
 
     priors:                     # ancillary controllers: pure pursuit on the raceline shifted sideways
       offsets: [0.0, 0.4, -0.4, 0.0, 0.2, -0.2]     # [m], + = left; [B13] +-0.2: seed 7 lap 5, obstacle on the raceline at the hairpin exit
