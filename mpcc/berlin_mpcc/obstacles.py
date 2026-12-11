@@ -29,7 +29,7 @@ SCAN_OFFSET = 0.27       # LiDAR ahead of base_link (sim.yaml scan_distance_to_b
 MAX_RANGE = 8.0          # ignore farther points (sparse, noisy)
 CLUSTER_GAP = 0.25       # points closer than this along the boundary belong together
 MIN_POINTS = 3
-MIN_WIDTH = 0.30         # assumed lateral extent of a partly seen obstacle (0.3 m box)
+MIN_WIDTH = 0.30         # assumed lateral extent of a partly seen obstacle (0.3 m box; at 45 deg yaw it spans 0.42)
 MIN_DEPTH = 0.45         # hidden side of an obstacle: assumed depth along s (0.3 m box, any yaw)
 MEMORY = 1.0             # seconds an unseen obstacle is kept
 MATCH_DISTANCE = 0.5     # same obstacle across scans if centers are closer
@@ -68,6 +68,58 @@ RAMP_PER_SPEED = 0.25    # metres (in s) before the obstacle zone, and returns a
 # curvature of whatever map is loaded; 0 disables.
 MIN_TURN_RADIUS = 0.0      # 0.85 tried: offline 13/16 but ROS 3/16 (5 obstacles), so off by default
 CURVATURE_WINDOW = 0.25  # +- metres of s the curvature is averaged over
+# [1211_mpcc] kinematic weave speed: an S-shaped lateral change d over a distance D is two arcs of
+# radius R = (D^2 + d^2) / (4 d). The car must hold R >= WEAVE_RADIUS_MIN (minimum turning radius
+# 0.74 m plus margin) and v^2 / R <= WEAVE_LAT_ACC. The switch-ratio rule alone allowed e.g. 0.4 m
+# of lateral change in 0.72 m at 3.9 m/s (R = 0.42 m), which the car cannot drive. 0 disables.
+WEAVE_LAT_ACC = 0.0      # [m/s^2], e.g. 5 (about half the tyre limit); ROS O1 9/16, off by default
+WEAVE_RADIUS_MIN = 0.85  # [m]
+WEAVE_SPEED_TIGHT = 1.2  # speed cap when even R >= WEAVE_RADIUS_MIN does not fit [m/s]
+# [1211_mpcc] approach cap: the same arc check from the car's current offset to the passing limit of
+# each obstacle ahead (one arc, R = (D^2 + d^2) / (2 d)). When the shift no longer fits, brake now:
+# with soft corridor constraints the optimizer otherwise tends to rush through the violation.
+APPROACH_CAP = 0
+APPROACH_SPEED_MIN = 0.8  # [m/s]
+# [1211_mpcc] the corridor uses the same MIN_WIDTH edges as the side choice (was: seen extent only)
+CORRIDOR_MIN_WIDTH = 0
+# [1211_mpcc] inside-line speed: where the lateral reference moves to the inside of a curve, the
+# path radius shrinks from 1/kappa to 1/kappa - n; cap the speed so the lateral acceleration stays
+# that of the raceline profile: v <= v_raceline * sqrt(r / r_raceline).
+INSIDE_SPEED = 0
+# [1211_mpcc] side choice: penalty for a passing side whose path radius (1/kappa - n along the reference
+# ramp) drops below INSIDE_RADIUS [m] (minimum turning radius 0.74 m plus margin); 0 disables.
+INSIDE_RADIUS = 0.0
+INSIDE_COST = 5.0        # per metre of missing radius (side costs are metres of shift)
+# [1211_mpcc] lateral reference only (not the bounds): on the inside of a curve keep n_ref <= 1/kappa - REF_RADIUS.
+# The return ramp after an obstacle otherwise holds the reference inside a hairpin apex, where the car cannot
+# turn at speed, and the solver slows to a crawl to track it. 0 disables.
+REF_RADIUS = 0.0
+# [1211_mpcc] start: the reference rejoins the raceline from the start offset over this many metres; 0 disables.
+START_MERGE = 0.0
+# [1211_mpcc] sight cap: an obstacle can hide behind a wall (e.g. the inside of a hairpin) until it is
+# SIGHT distance ahead. From the map, the distance along the raceline to which points SIGHT_OFFSET
+# beside it stay in view of the LiDAR; the speed must allow a SIGHT_SHIFT swerve (one arc, lateral
+# acceleration SIGHT_LAT_ACC) within that distance minus SIGHT_LAG (front overhang plus detection).
+SIGHT_CAP = 0
+# [1211_mpcc] a passing side must stay open for EXIT_LOOKAHEAD metres after the obstacle: the car
+# cannot leave it at once (e.g. passing on the inside just before a hairpin apex led into the wall).
+EXIT_LOOKAHEAD = 0.0   # 0.6 tried (Q-series)
+# [1211_mpcc] side freeze: an obstacle's side is kept whatever the costs say once switching can no
+# longer be driven: the car is beside it, or reaching the other side's passing limit before it needs
+# an arc (R = (D^2 + d^2) / (2 d)) tighter than v^2 / FREEZE_LAT_ACC. A late flip (when a second
+# obstacle or more of this one came into view) caused several collisions. 0 disables.
+FREEZE_LAT_ACC = 0.0   # 6 tried (Q4, Q5)
+FREEZE_COST = 1000.0
+# [1211_mpcc] side room is measured where the obstacle is (its s range +- LONGITUDINAL_MARGIN), not over
+# the base_link positions from s_lo - front on: a track funnelling towards an obstacle made a side
+# look closed that was 0.6 m wide beside the obstacle. 0 restores the old range.
+ROOM_AT_OBSTACLE = 0
+LOCK_ONLY_FEASIBLE = 0
+SIGHT_OFFSET = 0.4
+SIGHT_SHIFT = 0.45
+SIGHT_LAG = 0.6
+SIGHT_MAX = 6.0
+SIGHT_LAT_ACC = 5.0     # [m/s^2]
 # [1211_mpcc] map bounds: where the occupancy map leaves more room beside the raceline than the
 # waypoint d_left/d_right (e.g. the hairpin entry, up to 0.8 m more), use the map's free distance
 # along the normal minus MAP_MARGIN. On the inside of a curve it is capped at MAP_INNER_FRACTION of
@@ -144,6 +196,7 @@ class ObstacleField:
         self.tree = cKDTree(self.dense_xy)
         self.obstacles = []
         self.weave_caps = []
+        self.merge = None
 
     # ------------------------------------------------------------ detection
     def to_path(self, xy):
@@ -258,6 +311,36 @@ class ObstacleField:
             self._map_cache = (dl, dr, dl[idx].min(axis=1), dr[idx].min(axis=1))
         return self._map_cache
 
+    def _sight_arrays(self):
+        """[1211_mpcc] speed limit on track.s from map sight distance (see SIGHT_CAP)."""
+        if getattr(self, '_sight_cache', None) is None:
+            tr = self.track
+            L = tr.length
+            H, W = self.wall_distance.shape
+            d = np.arange(0.2, SIGHT_MAX, 0.05)
+            t = np.linspace(0.0, 1.0, 60)
+            vis = np.full(len(tr.s), SIGHT_MAX)
+            for i in range(len(tr.s)):
+                x0 = tr.x[i] + 0.27 * math.cos(tr.psi[i])
+                y0 = tr.y[i] + 0.27 * math.sin(tr.psi[i])
+                s1 = (tr.s[i] + d) % L
+                x1, y1, p1 = (np.interp(s1, tr.s, a) for a in (tr.x, tr.y, tr.psi))
+                blocked = np.zeros(len(d), dtype=bool)
+                for n in (-SIGHT_OFFSET, 0.0, SIGHT_OFFSET):
+                    xe, ye = x1 - n * np.sin(p1), y1 + n * np.cos(p1)
+                    px = x0 + t[None, :] * (xe - x0)[:, None]
+                    py = y0 + t[None, :] * (ye - y0)[:, None]
+                    c = np.clip(((px - self.origin[0]) / self.resolution).astype(int), 0, W - 1)
+                    r = np.clip(((py - self.origin[1]) / self.resolution).astype(int), 0, H - 1)
+                    blocked |= (self.wall_distance[r, c] < 0.03).any(axis=1)
+                hit = np.nonzero(blocked)[0]
+                if len(hit):
+                    vis[i] = d[hit[0]]
+            D = np.maximum(vis - SIGHT_LAG, 0.05)
+            radius = (D ** 2 + SIGHT_SHIFT ** 2) / (2 * SIGHT_SHIFT)
+            self._sight_cache = np.sqrt(SIGHT_LAT_ACC * radius)
+        return self._sight_cache
+
     def side_bounds(self, s):
         if not MAP_BOUNDS:
             return self.track.lateral_bounds(s)
@@ -315,7 +398,11 @@ class ObstacleField:
         options = []
         for s_lo, s_hi, o in active:
             # Track width over the whole stretch where the footprint is beside the obstacle.
-            s_side = np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN, s_hi - self.rear + LONGITUDINAL_MARGIN, 9)
+            if ROOM_AT_OBSTACLE:
+                s_side = np.linspace(s_lo - LONGITUDINAL_MARGIN, s_hi + LONGITUDINAL_MARGIN + EXIT_LOOKAHEAD, 9)
+            else:
+                s_side = np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN,
+                                     s_hi - self.rear + LONGITUDINAL_MARGIN + EXIT_LOOKAHEAD, 9)
             dl, dr = self.reach_bounds(s_side, *self.side_bounds(s_side))
             # A partly seen obstacle may extend further on either side: assume the
             # hidden part (up to MIN_WIDTH in total) lies on the side being evaluated.
@@ -334,13 +421,28 @@ class ObstacleField:
                 # Highest speed at which the MPCC margins still fit beside the obstacle.
                 fit_speed[side] = (room[side] - fixed_width - SQUEEZE_EXTRA) / (2 * self.margin_speed) \
                     if self.margin_speed > 0 else math.inf
+            if INSIDE_RADIUS > 0:
+                # [1211_mpcc] inside of a tight curve: passing at n_pass and ramping back over the
+                # reference ramp, the car's path radius near the curve is 1/kappa - n. Below the turning
+                # limit the car crawls (or stalls) at the apex with its heading lagging and then runs
+                # wide into the outer wall, so such a side costs INSIDE_COST per metre of missing radius.
+                ramp = RAMP_BASE + RAMP_PER_SPEED * OBS_SPEED_MAX
+                z_lo, z_hi = s_lo - self.front, s_hi - self.rear
+                s_path = np.linspace(z_lo - ramp, z_hi + ramp, 31)
+                w = np.clip(1.0 - np.maximum(np.maximum(z_lo - s_path, s_path - z_hi), 0.0) / ramp, 0.0, 1.0)
+                kap = self._curvature(s_path)
+                r0 = 1.0 / np.maximum(np.abs(kap), 1e-3)
+                for side in (1, -1):
+                    r_eff = r0 - np.sign(kap) * n_pass[side] * w
+                    cost[side] += INSIDE_COST * max(0.0, INSIDE_RADIUS - float(np.min(r_eff)))
             # Commit to the side once the reference has started to shift:
             # switching sides close to an obstacle cannot be completed in time.
             # Never lock a side that does not fit (yet): more of the obstacle may show up.
             if (o.side != 0 and o.hits >= LOCK_HITS and room[o.side] >= width_min
                     and s_lo - self.front - car_s < RAMP_BASE + RAMP_PER_SPEED * car_v):
                 o.locked = True
-            options.append((s_lo, s_hi, o, n_pass, cost, fit_speed))
+            options.append((s_lo, s_hi, o, n_pass, cost, fit_speed,
+                            {sd: room[sd] >= width_min for sd in (1, -1)}))
         # Choose all sides jointly: weaving between two close obstacles needs
         # enough longitudinal distance for the lateral change.
         # The MPCC can brake for a weave, so judge it at a moderate speed.
@@ -349,7 +451,16 @@ class ObstacleField:
         # best combination is found by dynamic programming in O(n) instead of trying all 2^n combinations
         # (the brute force took tens of seconds with many remembered obstacles and froze the node). Same result.
         def unary(opt, side):
-            return opt[4][side] + (LOCK_BREAK_COST if opt[2].locked and opt[2].side != side else 0.0)
+            o = opt[2]
+            if FREEZE_LAT_ACC > 0 and o.side != 0 and o.side != side:
+                gap = opt[0] - self.front - car_s
+                shift = side * (opt[3][side] - car_n)
+                if gap <= 0.0 or (shift > 0.0 and car_v ** 2 * 2 * shift > FREEZE_LAT_ACC * (gap ** 2 + shift ** 2)):
+                    return opt[4][side] + FREEZE_COST
+            # [1211_mpcc] the lock protects a side only while it still fits: once more of the obstacle
+            # showed that it does not, the lock cost (15) kept the car on it (a deficit costs ~12).
+            keep = o.locked and o.side != side and (opt[6][o.side] or not LOCK_ONLY_FEASIBLE)
+            return opt[4][side] + (LOCK_BREAK_COST if keep else 0.0)
 
         def pair(a, sa, b, sb):
             if sa == sb:
@@ -398,13 +509,32 @@ class ObstacleField:
             distance = max(b[0] - a[1] - (self.front - self.rear), 0.0)
             v_weave = (distance / lateral - SWITCH_RATIO_BASE) / SWITCH_RATIO_PER_SPEED
             v_weave = max(v_weave, WEAVE_SPEED_MIN)
+            if WEAVE_LAT_ACC > 0:
+                radius = (distance ** 2 + lateral ** 2) / (4 * lateral)
+                v_weave = min(v_weave, math.sqrt(WEAVE_LAT_ACC * radius) if radius >= WEAVE_RADIUS_MIN
+                              else WEAVE_SPEED_TIGHT)
             if v_weave < car_v + 3.0:
                 self.weave_caps.append((a[0] - self.front - RAMP_BASE, b[1] - self.rear, v_weave))
+        if APPROACH_CAP and WEAVE_LAT_ACC > 0:
+            for opt, side in zip(options, best or ()):
+                shift = side * (opt[3][side] - car_n)
+                gap = opt[0] - self.front - car_s
+                if shift <= 0.0 or gap <= 0.0:
+                    continue
+                radius = (gap ** 2 + shift ** 2) / (2 * shift)
+                v_app = math.sqrt(WEAVE_LAT_ACC * radius) if radius >= WEAVE_RADIUS_MIN else APPROACH_SPEED_MIN
+                if v_app < car_v + 1.0:
+                    self.weave_caps.append((car_s, opt[1] - self.rear, max(v_app, APPROACH_SPEED_MIN)))
         if DEBUG_SIDES and options:
             print('   sides car_s %.2f n %.2f v %.1f best %s cost %.2f' % (car_s, car_n, car_v, best, best_cost))
             for opt in options:
                 print('      s %.2f..%.2f pass %s cost %s locked %s' % (opt[0], opt[1], {k: round(v, 2) for k, v in opt[3].items()},
                                                                        {k: round(v, 2) for k, v in opt[4].items()}, opt[2].locked))
+
+        if CORRIDOR_MIN_WIDTH:
+            edge = {id(o): (max(o.n_max, o.n_min + MIN_WIDTH), min(o.n_min, o.n_max - MIN_WIDTH)) for _, _, o in active}
+        else:
+            edge = {id(o): (o.n_max, o.n_min) for _, _, o in active}
 
         def corridor(s_bar, speeds=None):
             d_left, d_right = self.body_bounds(s_bar)
@@ -442,9 +572,9 @@ class ObstacleField:
                         v_cap[k] = min(v_cap[k], math.sqrt(OBS_SPEED_MAX**2 + 2.0 * CAP_DECEL * (zone_lo - ramp - s)))
                     if zone_lo <= s <= zone_hi:
                         if o.side > 0:
-                            low[k] = max(low[k], o.n_max + LATERAL_MARGIN)
+                            low[k] = max(low[k], edge[id(o)][0] + LATERAL_MARGIN)
                         else:
-                            high[k] = min(high[k], o.n_min - LATERAL_MARGIN)
+                            high[k] = min(high[k], edge[id(o)][1] - LATERAL_MARGIN)
                     # Lateral reference: shift early and smoothly to the passing side.
                     before = zone_lo - s
                     after = s - zone_hi
@@ -453,15 +583,38 @@ class ObstacleField:
                         continue
                     offset = self.half_width + LATERAL_MARGIN + REF_BUFFER
                     if o.side > 0:
-                        n_ref[k] = max(n_ref[k], weight * max(o.n_max + offset, 0.0))
+                        n_ref[k] = max(n_ref[k], weight * max(edge[id(o)][0] + offset, 0.0))
                     else:
-                        n_ref[k] = min(n_ref[k], weight * min(o.n_min - offset, 0.0))
+                        n_ref[k] = min(n_ref[k], weight * min(edge[id(o)][1] - offset, 0.0))
+            if self.merge is not None:
+                # [1211_mpcc] rejoin: from a start pose off the raceline, the reference returns to it
+                # linearly over START_MERGE metres instead of at once (the car turned in up to 0.9 rad).
+                s0, n0, dist = self.merge
+                prog = (s_bar - s0) % self.track.length
+                w = np.clip(1.0 - prog / dist, 0.0, 1.0)
+                w[prog > self.track.length / 2] = 0.0
+                n_ref = n_ref + n0 * w
+            if REF_RADIUS > 0:
+                # [1211_mpcc] keep the lateral reference where the car can still follow the curve:
+                # path radius 1/kappa - n >= REF_RADIUS on the inside (never past the raceline).
+                kappa = self._curvature(s_bar)
+                lim = np.maximum(1.0 / np.maximum(np.abs(kappa), 1e-3) - REF_RADIUS, 0.0)
+                n_ref = np.where(kappa > 0, np.minimum(n_ref, lim), np.maximum(n_ref, -lim))
             # Never hand the solver an empty corridor; the slack handles the rest.
             bad = low > high - 2 * self.half_width
             mid = 0.5 * (low + high)
             low[bad] = mid[bad] - self.half_width
             high[bad] = mid[bad] + self.half_width
             n_ref = np.clip(n_ref, low + self.half_width, high - self.half_width)
+            if SIGHT_CAP:
+                v_cap = np.minimum(v_cap, np.interp(s_bar % self.track.length, self.track.s, self._sight_arrays()))
+            if INSIDE_SPEED:
+                kappa = self._curvature(s_bar)
+                r0 = 1.0 / np.maximum(np.abs(kappa), 1e-3)
+                inside = np.maximum(np.sign(kappa) * n_ref, 0.0)
+                factor = np.sqrt(np.clip(r0 - inside, 0.2, None) / r0)
+                v_race = np.interp(s_bar, self.track.s, self.track.speed)
+                v_cap = np.where(inside > 0.0, np.minimum(v_cap, v_race * factor), v_cap)
             return low, high, n_ref, v_cap
         return corridor
 

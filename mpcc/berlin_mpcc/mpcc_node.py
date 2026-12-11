@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vehicle_model as vm  # noqa: E402
 from mpcc import MPCC, MpccConfig, Track  # noqa: E402
 from obstacles import ObstacleField  # noqa: E402
+import obstacles as obstacles_mod  # noqa: E402
 from scan_refine import ScanRefiner  # noqa: E402
 
 ROOT = vm.stack_root()
@@ -273,6 +274,9 @@ class MpccNode(Node):
         self.s = self.track.project(state[0], state[1], self.s)
         _, car_n = self.field.to_path(state[None, :2])
         with self.field_lock:
+            if self.first_solve is None and obstacles_mod.START_MERGE > 0:
+                # [1211_mpcc] rejoin the raceline gradually from the start pose (see obstacles_mod.START_MERGE)
+                self.field.merge = (self.s, float(car_n[0]), obstacles_mod.START_MERGE)
             corridor = self.field.corridor_function(self.s, float(car_n[0]), float(state[3]))
             if self.first_solve is None:
                 self.first_solve = time.monotonic()

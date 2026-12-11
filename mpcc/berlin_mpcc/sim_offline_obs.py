@@ -21,6 +21,7 @@ from PIL import Image
 import vehicle_model as vm
 from mpcc import MPCC, MpccConfig, Track
 from obstacles import ObstacleField
+import obstacles
 from sim_offline import gym_step, speed_command
 
 ROOT = vm.stack_root()
@@ -166,6 +167,8 @@ def run(layout, laps, cfg, schedule=None):
                 x_pred = gym_step(x_pred, sc, vc)
             s = track.project(x_pred[0], x_pred[1], s)
             _, car_n = field.to_path(x_pred[None, :2])
+            if t == 0.0 and obstacles.START_MERGE > 0:
+                field.merge = (s, float(car_n[0]), obstacles.START_MERGE)
             corridor = field.corridor_function(s, float(car_n[0]), float(x_pred[3]))
             start = time.perf_counter()
             signature = field.signature()

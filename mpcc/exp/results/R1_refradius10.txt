@@ -1,0 +1,16 @@
+obs=5 seed=2026 laps=4 end=coll:obstacle@(-0.90,-5.13) best=12.07 times=[13.27, 13.49, 12.11, 12.07] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=7 laps=10 end=ok best=11.767 times=[12.63, 12.47, 12.35, 11.77, 14.14, 12.35, 13.06, 24.24, 12.26, 12.7] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=42 laps=6 end=coll:wall@(-2.82,-3.53) best=11.71 times=[12.64, 12.47, 12.83, 12.21, 12.51, 11.71] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=4001 laps=3 end=coll:obstacle@(-1.01,-4.56) best=11.77 times=[12.98, 11.77, 12.15] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=4002 laps=0 end=coll:wall@(6.13,-11.57) best=None times=[] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=4003 laps=10 end=ok best=11.85 times=[12.61, 7.82, 12.26, 12.2, 12.49, 12.06, 11.85, 11.89, 12.66, 13.57] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=11 laps=10 end=ok best=11.52 times=[12.71, 12.06, 12.0, 12.36, 11.81, 12.94, 11.52, 10.77, 10.4, 12.61] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=100 laps=10 end=ok best=11.76 times=[12.64, 13.32, 12.27, 12.49, 9.38, 12.27, 12.02, 12.27, 11.76, 12.28] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=5 laps=4 end=coll:wall@(-0.40,-5.81) best=11.85 times=[12.4, 12.1, 11.85, 12.01] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=13 laps=10 end=ok best=11.62 times=[12.35, 12.38, 13.22, 11.2, 12.4, 11.9, 11.77, 11.62, 12.0, 12.34] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=21 laps=0 end=coll:wall@(6.11,-11.79) best=None times=[] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=33 laps=10 end=ok best=11.729 times=[12.6, 11.73, 12.37, 12.15, 12.03, 12.02, 12.35, 12.39, 12.63, 13.49] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=123 laps=4 end=coll:obstacle@(2.00,-17.23) best=11.51 times=[12.97, 11.58, 11.51, 12.34] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=555 laps=10 end=ok best=11.7 times=[13.87, 10.43, 12.05, 11.06, 12.08, 11.93, 5.78, 11.7, 12.47, 13.76] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=999 laps=10 end=ok best=11.679 times=[12.54, 8.53, 11.68, 12.98, 11.78, 11.96, 12.02, 11.78, 11.95, 12.36] BMPCC_REF_RADIUS=1.0 
+obs=5 seed=77 laps=4 end=coll:wall@(1.29,-16.81) best=11.99 times=[13.08, 12.08, 12.41, 11.99] BMPCC_REF_RADIUS=1.0 

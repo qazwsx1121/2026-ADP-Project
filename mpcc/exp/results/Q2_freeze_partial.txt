@@ -1,0 +1,2 @@
+obs=5 seed=2026 laps=4 end=coll:obstacle@(-0.84,-5.14) best=12.3 times=[13.65, 13.54, 12.3, 7.15] 
+obs=5 seed=123 laps=0 end=coll:wall@(-0.28,-6.42) best=None times=[] 

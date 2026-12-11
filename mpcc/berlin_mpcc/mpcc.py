@@ -66,6 +66,7 @@ class MpccConfig:
     max_relinearizations: int = 2
     relinearize_tolerance: float = 1.0
     relinearize_budget: float = 0.035   # no further re-linearization after this solve time [s]
+    max_iter: int = 100                 # [1211_mpcc] IPOPT iteration limit (a failed solve took up to 0.2 s)
     compiled: bool = True     # ahead-of-time C code for the NLP functions (cached .so)
     solver: str = 'ipopt'
     solver_options: dict = field(default_factory=dict)
@@ -258,7 +259,7 @@ class MPCC:
         self.ubg = np.concatenate([np.atleast_1d(v) for v in ubg]).astype(float)
         if c.solver == 'ipopt':
             base = {'ipopt.print_level': 0, 'print_time': 0, 'ipopt.sb': 'yes',
-                    'ipopt.max_iter': 100, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2}
+                    'ipopt.max_iter': c.max_iter, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2}
             # A cold start needs the default barrier (mu_init 0.1): with a small
             # barrier IPOPT settles on the standstill local optimum. Warm starts
             # from the shifted previous solution use a small barrier.
@@ -495,7 +496,7 @@ class MPCCStagewise(MPCC):
             cold = warm = opts
         else:
             base = {'ipopt.print_level': 0, 'print_time': 0, 'ipopt.sb': 'yes',
-                    'ipopt.max_iter': 100, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2}
+                    'ipopt.max_iter': c.max_iter, 'ipopt.tol': 1e-4, 'ipopt.acceptable_tol': 1e-2}
             warm = dict(base, **{'ipopt.mu_init': 1e-3, 'ipopt.warm_start_init_point': 'yes',
                                  'ipopt.warm_start_bound_push': 1e-6,
                                  'ipopt.warm_start_mult_bound_push': 1e-6}, **c.solver_options)

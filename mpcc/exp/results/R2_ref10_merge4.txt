@@ -1,0 +1,2 @@
+obs=5 seed=2026 laps=5 end=coll:obstacle@(0.47,-10.37) best=12.29 times=[13.52, 13.37, 7.6, 12.29, 11.38] BMPCC_REF_RADIUS=1.0 BMPCC_START_MERGE=4.0 
+obs=5 seed=7 laps=10 end=stop best=11.88 times=[12.58, 12.38, 12.71, 12.16, 12.82, 12.33, 14.03, 9.09, 12.34, 11.88] BMPCC_REF_RADIUS=1.0 BMPCC_START_MERGE=4.0 

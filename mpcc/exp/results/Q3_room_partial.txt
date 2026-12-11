@@ -1,0 +1,1 @@
+obs=5 seed=123 laps=4 end=coll:obstacle@(2.88,-18.20) best=11.99 times=[14.43, 11.99, 7.21, 12.68] 

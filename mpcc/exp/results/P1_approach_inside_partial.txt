@@ -1,0 +1,4 @@
+obs=5 seed=5 laps=4 end=coll:obstacle@(-0.86,-7.11) best=11.93 times=[12.35, 12.11, 11.93, 12.95] 
+obs=5 seed=4002 laps=0 end=coll:obstacle@(-1.83,-3.85) best=None times=[] 
+obs=5 seed=13 laps=10 end=ok best=11.88 times=[13.22, 12.34, 14.14, 11.88, 7.23, 11.91, 10.01, 15.55, 12.85, 12.32] 
+obs=5 seed=33 laps=3 end=coll:obstacle@(-4.36,-3.12) best=11.76 times=[12.61, 11.76, 14.54] 
