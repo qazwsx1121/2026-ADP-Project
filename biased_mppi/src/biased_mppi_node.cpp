@@ -190,6 +190,14 @@ class BiasedMPPINode : public rclcpp::Node {
     // already touching the wall in the model gives every sample the same cost and nothing steers it away (seed 301).
     w_pen_ = declare_parameter<double>("cost.penetration", 0.0);
     clear_margin_ = declare_parameter<double>("cost.clearance_margin", 0.30);
+    // [12/11 B44] margin + clearance_margin_v * (v - clearance_margin_v0) above that speed (0 = off). B40dbg seed 304 lap 1: at
+    // 7~8 m/s the raceline prior (best, cost ~70) passed an obstacle at d +0.9 from d +0.5, a graze; the same lap crashed in B40.
+    clear_margin_v_ = declare_parameter<double>("cost.clearance_margin_v", 0.0);
+    // [12/11 B45] stall escape (0 = off). B44 seeds 304 lap 7 / 306 lap 10: stopped at the hairpin s24.3 for the rest of the run
+    // (B34dbg: standing still ~1,500 < free follow-the-gap ~3,000). The extra cost grows while the car stays stopped.
+    stall_w_ = declare_parameter<double>("cost.stall_weight", 0.0);
+    stall_after_ = declare_parameter<double>("cost.stall_after", 1.5);
+    clear_margin_v0_ = declare_parameter<double>("cost.clearance_margin_v0", 4.0);
     w_clear_ = declare_parameter<double>("cost.clearance", 300.0);
     w_lat_ = declare_parameter<double>("cost.lateral", 2.0);
     w_speed_ = declare_parameter<double>("cost.speed", 1.0);
@@ -205,6 +213,18 @@ class BiasedMPPINode : public rclcpp::Node {
     // stopped 100+ s, the follow-the-gap priors were free (cost ~3,000) but standing still cost ~1,500 (progress 100 x 13 m).
     // B35 (progress 250 everywhere): 3 crashes at s43~46, braking for an obstacle at 7 m/s also looked like a deficit.
     w_prog_slow_ = declare_parameter<double>("cost.progress_slow", 0.0);
+    // [12/11 B38] clearance weight while |v| < clearance_slow_v (< 0 = off). B37 (clearance 100 everywhere) got the car out of
+    // the hairpin deadlock (seed 304 lap 7) but hit the wall inside a 4-obstacle cluster at 2~3 m/s (seed 4 lap 2), which B20s185
+    // (300) passed: lower the weight only where the deadlock happens (standing still).
+    clear_slow_ = declare_parameter<double>("cost.clearance_slow", -1.0);
+    // [12/11 B41] brake cap: limit the steered arc's curvature to max_lat_accel / speed^2, like step() does (false = commanded
+    // steer). B40 seeds 304/306: right-hand bend s42~46 at 7~8 m/s, the model can only turn 8/v^2 < road curvature, so the car
+    // drifted outside onto an obstacle at d +0.6~0.9 while the cap checked the tighter (free) commanded arc and kept accelerating.
+    brake_arc_lat_ = declare_parameter<bool>("mppi.brake_arc_latlimit", false);
+    // [12/11 B43] B40 seeds 304/306 (and B39/B42): bend s42~46, obstacle at d +0.6~0.9 with room on both sides; 50~70 % of the
+    // samples collided for ~1 s while the output kept accelerating straight at it (left- and right-passing samples averaged)
+    avg_check_ = declare_parameter<bool>("mppi.avg_check", false);
+    clear_slow_v_ = declare_parameter<double>("cost.clearance_slow_v", 1.0);
     prog_slow_v_ = declare_parameter<double>("cost.progress_slow_v", 1.0);
     // [12/11 B24] reference speed <= sqrt(ref_lat_accel / |raceline curvature|) (0 = off), then a backward pass so it is reached
     // braking at <= ref_decel (0 = no pass). B20s20 (scale 2.0): 5 of 6 crashes at s40~45, a long gentle bend (R ~7 m) whose
@@ -510,8 +530,9 @@ class BiasedMPPINode : public rclcpp::Node {
     if (clear < 0.0) {
       c += w_coll_ + w_pen_ * (-clear);
       hit = true;
-    } else if (clear < clear_margin_) {
-      c += w_clear_ * (clear_margin_ - clear) * (clear_margin_ - clear);
+    } else {
+      const double m = clear_margin_ + clear_margin_v_ * std::max(0.0, s.v - clear_margin_v0_);  // [12/11 B44]
+      if (clear < m) c += w_clear_eff_ * (m - clear) * (m - clear);
     }
     hint = nearest_loc(s.x, s.y, hint);
     const Wp& w = loc_[hint];
@@ -670,6 +691,15 @@ class BiasedMPPINode : public rclcpp::Node {
     const State x0{0.0, 0.0, 0.0, v, steer_est_};
     // [12/11 B36] extra progress weight while the car is (almost) stopped
     const double w_prog_eff = w_prog_ + (std::abs(v) < prog_slow_v_ ? w_prog_slow_ : 0.0);
+    // [12/11 B45] stall escape: after stall_after s below 0.3 m/s, samples that end < 0.5 m ahead pay stall_weight per extra s
+    {
+      const double tnow = now().seconds();
+      if (std::abs(v) > 0.3 || stall_since_ <= 0.0) stall_since_ = tnow;
+    }
+    const double stall_t = now().seconds() - stall_since_;
+    const double stall_pen = (stall_w_ > 0.0 && stall_t > stall_after_) ? stall_w_ * (stall_t - stall_after_) : 0.0;
+    // [12/11 B38] clearance weight while the car is (almost) stopped (< 0 = same as cost.clearance)
+    w_clear_eff_ = (clear_slow_ >= 0.0 && std::abs(v) < clear_slow_v_) ? clear_slow_ : w_clear_;
 
     // --- shift U (warm start) ---
     if (horizon_dist_ > 0.0) {
@@ -733,7 +763,12 @@ class BiasedMPPINode : public rclcpp::Node {
           if (speed_cap_ > 0.0) u[SPEED] = std::min(u[SPEED], speed_cap_ * loc_[nearest_loc(s.x, s.y, hint)].v + speed_cap_add_);
           if (brake_decel_ > 0.0 && u[SPEED] > 0.0) {  // [12/10 B17] can stop within the free length along the steered arc
             const double L = u[SPEED] * u[SPEED] / (2.0 * brake_decel_) + brake_margin_;
-            double f = arc_free(s.x, s.y, s.yaw, std::tan(u[STEER]) / wheelbase_, L, body_radius_);
+            double karc = std::tan(u[STEER]) / wheelbase_;
+            if (brake_arc_lat_ && max_lat_accel_ > 0.0) {  // [12/11 B41] the arc the model can actually drive at this speed
+              const double kmax = max_lat_accel_ / std::max(1e-3, u[SPEED] * u[SPEED]);
+              karc = std::clamp(karc, -kmax, kmax);
+            }
+            double f = arc_free(s.x, s.y, s.yaw, karc, L, body_radius_);
             if (brake_lane_ && f < L) f = std::max(f, lane_free(s.x, s.y, hint, L, body_radius_));
             if (f < L) u[SPEED] = std::min(u[SPEED], std::max(brake_vmin_, std::sqrt(2.0 * brake_decel_ * std::max(0.0, f - brake_margin_))));
           }
@@ -749,6 +784,7 @@ class BiasedMPPINode : public rclcpp::Node {
         // [12/10 B16] progress deficit: distance the reference speed would cover minus the progress along the raceline (no
         // reward beyond the reference: a plain progress reward drove the car to 9 m/s into the first corner)
         if (w_prog_eff > 0.0) c += w_prog_eff * std::max(0.0, ref_dist - (hint - loc_start_) * wp_spacing_);
+        if (stall_pen > 0.0 && (hint - loc_start_) * wp_spacing_ < 0.5) c += stall_pen;
         cost_[k] = c;
         coll_[k] = hit;
       }
@@ -775,6 +811,18 @@ class BiasedMPPINode : public rclcpp::Node {
     }
     for (int t = 0; t < T; ++t)
       for (int j = 0; j < NU; ++j) U_[t * NU + j] = std::clamp(U_[t * NU + j] + dU[t * NU + j], umin[j], umax[j]);
+    // [12/11 B43] the weighted average of two ways around an obstacle can go through it: if the averaged sequence collides
+    // and the best sample does not, use the best sample
+    n_avg_swap_ = 0;
+    if (avg_check_ && !coll_[best]) {
+      bool avg_hit = false;
+      for (const State& p : rollout(x0, U_.data()))
+        if (penetration(p) > 0.0) { avg_hit = true; break; }
+      if (avg_hit) {
+        std::copy(&pert_[static_cast<size_t>(best) * T * NU], &pert_[static_cast<size_t>(best + 1) * T * NU], U_.begin());
+        n_avg_swap_ = 1, ++n_avg_total_;
+      }
+    }
     if (update_lambda_) {
       if (eta > eta_u_) lambda_ *= 0.9;
       else if (eta < eta_l_) lambda_ *= 1.2;
@@ -821,8 +869,8 @@ class BiasedMPPINode : public rclcpp::Node {
       RCLCPP_WARN(get_logger(), "cycle %.1f ms > %.0f ms: pose+raceline %.1f, field %.1f, rollouts %.1f, rest %.1f (dt %.3f, v %.2f)", calc_ms,
                   dt_ctrl_ * 1e3, std::chrono::duration<double, std::milli>(t_a - t0).count(), std::chrono::duration<double, std::milli>(t_b - t_a).count(), std::chrono::duration<double, std::milli>(t_c - t_b).count(),
                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_c).count(), dt_, v);
-    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 5000, "calc %.1f ms, dt %.3f, lambda %.3g, eta %.1f, prior weight %.2f, collide %.0f%%, v_cmd %.2f",
-                         calc_ms, dt_, lambda_, eta, prior_w, 100.0 * n_coll / K, u_out[SPEED]);
+    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 5000, "calc %.1f ms, dt %.3f, lambda %.3g, eta %.1f, prior weight %.2f, collide %.0f%%, v_cmd %.2f, avg swaps %ld",
+                         calc_ms, dt_, lambda_, eta, prior_w, 100.0 * n_coll / K, u_out[SPEED], n_avg_total_);
   }
 
   // ==================================================================== visualization
@@ -914,7 +962,11 @@ class BiasedMPPINode : public rclcpp::Node {
   double dt_, lambda_, eta_u_, eta_l_, lambda_min_, lambda_max_;
   bool update_lambda_, sample_null_, sample_prev_, sample_priors_, filter_u_;
   double noise_std_[NU];
-  double rev_speed_, speed_cap_, speed_cap_add_, w_prog_, brake_decel_, brake_margin_, brake_vmin_, ref_lat_accel_, ref_decel_, w_prog_slow_, prog_slow_v_;
+  bool brake_arc_lat_ = false, avg_check_ = false;
+  double clear_margin_v_ = 0.0, clear_margin_v0_ = 4.0, stall_w_ = 0.0, stall_after_ = 1.5, stall_since_ = -1.0;
+  int n_avg_swap_ = 0;
+  long n_avg_total_ = 0;
+  double rev_speed_, speed_cap_, speed_cap_add_, w_prog_, brake_decel_, brake_margin_, brake_vmin_, ref_lat_accel_, ref_decel_, w_prog_slow_, prog_slow_v_, clear_slow_, clear_slow_v_, w_clear_eff_ = 0.0;
   double wheelbase_, max_steer_, max_steer_vel_, speed_gain_, max_accel_, max_decel_, v_max_, v_min_, body_radius_;
   std::vector<double> body_offsets_;
   bool coll_latch_;
