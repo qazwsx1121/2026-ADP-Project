@@ -1,0 +1,7 @@
+== v32 seed 301 obs3
+laps 2 times [8.28, 9.039] best 8.28 coll 1 [{'t': 22.13, 'lap': 2, 'kind': 'obstacle', 'x': -1.441, 'y': -3.546}]
+solve ms med 15.5 p95 31.6 max 203 | fails 7/483 | pose age med 5 ms max 11 | steer reversals 4.78/s | vmax cmd 8.5
+== v32 seed 305 obs3
+laps 1 times [8.62] best 8.62 coll 1 [{'t': 14.07, 'lap': 1, 'kind': 'obstacle', 'x': -0.917, 'y': -3.651}]
+solve ms med 16.6 p95 49.6 max 201 | fails 7/326 | pose age med 6 ms max 11 | steer reversals 5.14/s | vmax cmd 7.9
+DONE

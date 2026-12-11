@@ -11,22 +11,51 @@ lap_limit = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 root = pathlib.Path(sys.argv[2])
 root.mkdir()
 def stop(p):
-    if p is not None and p.poll() is None:
-        p.send_signal(signal.SIGINT)
+    """Stop a child and its process group; never raise, escalate to SIGKILL."""
+    if p is None:
+        return
+    for sig, wait in ((signal.SIGINT, 8), (signal.SIGTERM, 4), (signal.SIGKILL, 4)):
+        if p.poll() is not None:
+            break
         try:
-            p.wait(timeout=8)
+            os.killpg(p.pid, sig)
+        except ProcessLookupError:
+            break
+        try:
+            p.wait(timeout=wait)
         except subprocess.TimeoutExpired:
-            p.terminate()
-            p.wait(timeout=6)
+            print(f'pid {p.pid} ignored signal {sig}', flush=True)
+    try:
+        os.killpg(p.pid, signal.SIGKILL)   # leftovers of the group (launch children)
+    except ProcessLookupError:
+        pass
+
+import os
+# The trial wrapper's timeout sends SIGTERM: turn it into a normal exit so the
+# finally block below stops the children instead of orphaning them.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 
 import os
 start_args = ['--sim-config', os.environ['START_CFG']] if os.environ.get('START_CFG') else []
+# Test harness only: put the simulated car back at the start between trials
+# (the simulator bridge teleports on /initialpose). The driving stack itself
+# only publishes the configured start pose there (berlin_start), so the car is not moved.
+if os.environ.get('START_CFG'):
+    import yaml
+    sp = yaml.safe_load(open(os.environ['START_CFG']))['bridge']['ros__parameters']
+    q = f"{{z: {math.sin(sp['stheta'] / 2)}, w: {math.cos(sp['stheta'] / 2)}}}"
+    subprocess.run(['ros2', 'topic', 'pub', '--once', '-w', '1', '/initialpose', 'geometry_msgs/msg/PoseWithCovarianceStamped',
+                    f"{{header: {{frame_id: map}}, pose: {{pose: {{position: {{x: {sp['sx']}, y: {sp['sy']}}}, orientation: {q}}}}}}}"],
+                   check=True, stdout=subprocess.DEVNULL)
+    time.sleep(0.5)
 subprocess.run(['ros2', 'run', 'stack_master', 'berlin_start',
-                'stack_master/maps/berlin/global_waypoints.json'] + start_args, check=True)
+                'stack_master/maps/berlin/global_waypoints.json'] + start_args
+               , check=True)
 with (root/'manager.log').open('w') as manager_out, (root/'drive.log').open('w') as drive_out:
     manager = subprocess.Popen(['ros2', 'launch', 'race_manager', 'race_manager_launch.xml',
                                 'map_name:=berlin', f'seed:={sys.argv[5]}', f'num_obstacles:={count}',
-                                'plot:=false', f'log_dir:={root}'], stdout=manager_out, stderr=subprocess.STDOUT)
+                                'plot:=false', f'log_dir:={root}'], stdout=manager_out, stderr=subprocess.STDOUT,
+                               start_new_session=True)
     drive = None
     try:
         for _ in range(150):
@@ -38,9 +67,10 @@ with (root/'manager.log').open('w') as manager_out, (root/'drive.log').open('w')
         else:
             raise RuntimeError('Race Manager placement did not finish')
         drive = subprocess.Popen(['python3', '-u', sys.argv[6],
-                                  '--solver', sys.argv[7], '--drive', '--speed', sys.argv[3] if len(sys.argv) > 3 else '1.0'], stdout=drive_out, stderr=subprocess.STDOUT)
+                                  '--solver', sys.argv[7], '--drive', '--speed', sys.argv[3] if len(sys.argv) > 3 else '1.0'], stdout=drive_out, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
         path = next(root.glob('race_result*.json'))
-        deadline = time.monotonic()+180
+        deadline = time.monotonic() + float(os.environ.get("RUN_SECONDS", 180))
         stationary_since = None
         while time.monotonic() < deadline:
             with (root/'drive.log').open('rb') as log:
@@ -66,6 +96,8 @@ with (root/'manager.log').open('w') as manager_out, (root/'drive.log').open('w')
         if drive.poll() not in (None, 0):
             raise RuntimeError(f'driver exited with status {drive.returncode}')
     finally:
-        stop(drive)
-        stop(manager)
+        try:
+            stop(drive)
+        finally:
+            stop(manager)
 print(path.read_text(),flush=True)

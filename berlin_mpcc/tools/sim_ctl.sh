@@ -5,7 +5,7 @@ PIDF=/tmp/claude-1000/s/224132243118/scratchpad/sim.pid
 LOG=/tmp/claude-1000/s/224132243118/scratchpad/sim_ctl.log
 stop() { if [ -f $PIDF ]; then kill -INT -- -$(cat $PIDF) 2>/dev/null; sleep 5; kill -9 -- -$(cat $PIDF) 2>/dev/null; rm -f $PIDF; fi; }
 start() {
-  setsid ros2 launch stack_master berlin_sim_launch.xml odom_node:=berlin_model_odom > $LOG 2>&1 < /dev/null &
+  setsid ros2 launch stack_master berlin_sim_launch.xml odom_node:=berlin_model_odom imu_topic:=${IMU_TOPIC:-/vesc/sensors/imu/raw} > $LOG 2>&1 < /dev/null &
   echo $! > $PIDF
   for i in $(seq 60); do timeout 3 ros2 topic list 2>/dev/null | grep -q /pf/pose/odom && break; sleep 1; done
   sleep 4
