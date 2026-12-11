@@ -88,6 +88,7 @@ bash ~/shared_dir/exp_tools/tools/run_exp.sh first mode=mpcc obs=3 seed=2026 eva
 bash ~/shared_dir/exp_tools/tools/run_cases.sh tag=mB mode=mpcc extra="stall=10"
 ```
 - `mode=mpcc`는 `berlin_sim_launch.xml`(시뮬 + 파티클 필터, EKF 끔, 명령·IMU odom, 출발 위치 `berlin_start`)과 `berlin_mpcc_launch.xml`을 띄웁니다. 노이즈는 MPCC 입력 토픽으로 연결됩니다 (IMU, 라이다). odom 노이즈는 MPCC가 시뮬레이터 odom을 쓰지 않아서 영향이 없습니다
+- MPCC 노드는 켜진 뒤 PF 위치·라이다·IMU가 1.5초 동안 계속 들어온 다음 출발합니다 (환경변수 `BERLIN_START_SETTLE`, 0이면 끔). 시뮬레이터가 새 노드를 늦게(0.6~0.8초) 인식해 첫 명령이 버려지면 PF가 1.3~1.5 m 틀어진 채 출발하던 문제 때문입니다 (12/11: 21경우 중 5경우 출발 직후 충돌 -> 0)
 - 손으로 띄울 때는 터미널 3개: `berlin_sim_launch.xml`, `berlin_mpcc_launch.xml`, race_manager ([`berlin_mpcc/README.md`](berlin_mpcc/README.md)의 "실행")
 - 12/10까지의 결과(`berlin_mpcc/results/`)는 작성자 PC의 도구로 잰 값입니다. 앞으로 비교용 숫자는 `exp_tools`로 잽니다
 - 빠른 개발용 오프라인 시뮬레이터(`berlin_mpcc/berlin_mpcc/sim_offline*.py`, `batch_offline.py`)와 장애물 배치 생성(`berlin_mpcc/tools/gen_layouts.py`, `sched_dev20.json`)은 그대로 씁니다
