@@ -15,6 +15,8 @@ ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
 ros2 launch biased_mppi biased_mppi_launch.xml                                      # T2 (설정: config/biased_mppi.yaml)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3   # T3
 ```
+기본 설정 (12/11~): 실험 B46 (장애물 5개 10랩 18 seed 18/18 무충돌, 10랩 약 105 s; 결과 `svg_mppi_exp/results/1211_biased/README.md`)
+
 실험 스크립트: `bash svg_mppi_exp/tools/run_exp.sh <tag> obs=3 seed=301 eval=1 maxlaps=10 pose=pf` (기본으로 이 노드를 띄움)
 
 ## 알고리즘 (mppi_torch `mppi_mode: simple` + `sample_other_priors: True` 그대로)
