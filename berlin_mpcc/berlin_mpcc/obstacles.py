@@ -49,6 +49,8 @@ WEAVE_SPEED_MIN = 2.5    # lowest speed cap for a tight weave [m/s]
 WEAVE_LAT_ACC = 6.0      # lateral acceleration allowed in the S-curve between two obstacles [m/s^2]
 WEAVE_CURVE_MIN = 1.5    # floor of the S-curve speed cap [m/s]
 DEFICIT_COST = 50.0      # per m of missing width on an infeasible side
+WEAVE_FAIL_STREAK = 2    # consecutive MPCC failures while weaving mark the weave as not executable
+WEAVE_FAIL_COST = 10.0   # cost added to a weave the MPCC failed to execute
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
 OBS_SPEED_GAIN = 1.2     # speed cap near obstacles: gain * raceline speed + offset
@@ -124,6 +126,20 @@ class ObstacleField:
         self.tree = cKDTree(self.dense_xy)
         self.obstacles = []
         self.weave_caps = []
+        # Solver feedback: weaves (pairs of obstacles passed on opposite sides)
+        # the MPCC could not execute. The side choice only approximates the
+        # vehicle's limits (turning radius in a curved track); a weave the
+        # optimiser finds infeasible is given up for the other combinations.
+        self.active_weaves = []
+        self.failed_weaves = set()
+        self.fail_streak = 0
+
+    def solver_result(self, ok):
+        """Report whether the last MPCC solve succeeded."""
+        self.fail_streak = 0 if ok else self.fail_streak + 1
+        if self.fail_streak >= WEAVE_FAIL_STREAK and self.active_weaves:
+            # The nearest weave is the one being executed.
+            self.failed_weaves.add(self.active_weaves[0])
 
     # ------------------------------------------------------------ detection
     def to_path(self, xy):
@@ -275,6 +291,8 @@ class ObstacleField:
             for (a, sa), (b, sb) in zip(zip(options, combo), zip(options[1:], combo[1:])):
                 if sa == sb:
                     continue
+                if (id(a[2]), id(b[2])) in self.failed_weaves:
+                    total += WEAVE_FAIL_COST
                 # Lateral change forced by the two limits (none if they overlap).
                 lateral = max(0.0, sa * (a[3][sa] - b[3][sb]))
                 distance = b[0] - a[1] - (self.front - self.rear)
@@ -289,6 +307,11 @@ class ObstacleField:
                 best, best_cost = combo, total
         for opt, side in zip(options, best or ()):
             opt[2].side = side
+        self.active_weaves = [(id(a[2]), id(b[2]))
+                              for (a, sa), (b, sb) in zip(zip(options, best or ()), zip(options[1:], (best or ())[1:]))
+                              if sa != sb]
+        alive = {id(o) for o in self.obstacles}
+        self.failed_weaves = {w for w in self.failed_weaves if w[0] in alive and w[1] in alive}
         # A weave between two close obstacles is only possible slowly: cap the
         # speed from before the first to the second obstacle accordingly.
         self.weave_caps = []

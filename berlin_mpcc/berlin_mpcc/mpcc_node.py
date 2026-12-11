@@ -311,6 +311,7 @@ class MpccNode(Node):
         self.solve_times.append(solve_time)
         del self.solve_times[:-50]
         ok = info['ok'] and np.all(np.isfinite(U)) and np.all(np.isfinite(X))
+        self.field.solver_result(bool(ok))
         if ok:
             with self.lock:
                 self.plan = (start + lead, X, U)
