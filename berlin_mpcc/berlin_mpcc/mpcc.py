@@ -109,7 +109,8 @@ class Track:
         if s_guess is not None:
             ds = (s - s_guess + self.length / 2) % self.length - self.length / 2
             mask = np.abs(ds) < window
-            if np.any(mask):
+            # Near the guess unless the car is no longer there (moved by hand).
+            if np.any(mask) and np.min(np.sum((pts[mask] - (x, y))**2, axis=1)) < 1.0:
                 pts, s = pts[mask], s[mask]
         i = int(np.argmin(np.sum((pts - (x, y))**2, axis=1)))
         # Refine on the segment to the next point.
