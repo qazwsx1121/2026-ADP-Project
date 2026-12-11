@@ -82,7 +82,8 @@ class ExpMonitor(Node):
         self.log_sides = os.environ.get("EXP_GUIDE_SIDES", "0") == "1"
 
         self.create_subscription(Odometry, "/car_state/odom_GT", self.on_odom, 10)
-        self.create_subscription(Odometry, "/car_state/odom", self.on_est, 10)
+        # [12/11] 위치 추정 토픽 (mode=mpcc: MPCC 구성은 EKF 를 꺼서 /car_state/odom 이 파티클 필터 위치가 아님 -> /pf/pose/odom)
+        self.create_subscription(Odometry, self.declare_parameter("est_topic", "/car_state/odom").value, self.on_est, 10)
         self.create_subscription(Odometry, "/early_fusion/odom", lambda m: setattr(
             self, "ekf", (m.pose.pose.position.x, m.pose.pose.position.y, m.twist.twist.linear.x)), 10)
         self.create_subscription(AckermannDriveStamped, "/drive", self.on_drive, 10)

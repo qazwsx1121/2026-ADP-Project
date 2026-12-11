@@ -44,7 +44,8 @@ cd $RS && git apply /path/to/berlin_mpcc/race_stack/race_stack.diff
 pip3 install --user casadi==3.8.2
 
 # 3) 빌드와 솔버 사전 컴파일
-cd $RS && source /opt/ros/humble/setup.bash && colcon build --symlink-install --packages-select stack_master
+# [12/11] 수업 컨테이너는 복사 방식 설치라, 패치가 고친 4개를 모두 다시 빌드해야 EKF 끄기·파티클 필터 수정이 반영됨 (루트 README 참고)
+cd $RS && source /opt/ros/humble/setup.bash && colcon build --packages-select stack_master particle_filter frenet_odom_republisher state_estimation
 cd $RS/planner/local_planners/berlin_mpcc && python3 build_solver.py
 ```
 
@@ -67,6 +68,7 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=<SEED> n
 ```
 
 `berlin_mpcc_launch.xml`은 아직 직접 실행해 보지 않았습니다. 아래 결과는 같은 노드를 `tools/mpcc_trial.sh`로 실행해 측정했습니다 (`python3 -u mpcc_node.py --drive --speed 8`).
+[12/11] 공용 측정 도구 `exp_tools/tools/run_exp.sh mode=mpcc`가 `berlin_sim_launch.xml`과 이 launch 파일로 실행합니다 (루트 README의 MPCC 담당 절).
 
 ## 노드 입출력 (`mpcc_node.py`)
 
