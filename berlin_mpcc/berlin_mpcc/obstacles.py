@@ -49,7 +49,8 @@ WEAVE_SPEED_MIN = 2.5    # lowest speed cap for a tight weave [m/s]
 WEAVE_LAT_ACC = 6.0      # lateral acceleration allowed in the S-curve between two obstacles [m/s^2]
 WEAVE_CURVE_MIN = 1.5    # floor of the S-curve speed cap [m/s]
 DEFICIT_COST = 50.0      # per m of missing width on an infeasible side
-WEAVE_FAIL_STREAK = 2    # consecutive MPCC failures while weaving mark the weave as not executable
+WEAVE_FAIL_COUNT = 2     # MPCC failures among the last WEAVE_FAIL_WINDOW solves while weaving ...
+WEAVE_FAIL_WINDOW = 5    # ... mark the weave as not executable
 WEAVE_FAIL_COST = 10.0   # cost added to a weave the MPCC failed to execute
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
@@ -132,12 +133,14 @@ class ObstacleField:
         # optimiser finds infeasible is given up for the other combinations.
         self.active_weaves = []
         self.failed_weaves = set()
-        self.fail_streak = 0
+        self.recent_results = []
 
     def solver_result(self, ok):
         """Report whether the last MPCC solve succeeded."""
-        self.fail_streak = 0 if ok else self.fail_streak + 1
-        if self.fail_streak >= WEAVE_FAIL_STREAK and self.active_weaves:
+        # Failures need not be consecutive: a weave at the edge of what the
+        # car can do alternates between failed and barely solved plans.
+        self.recent_results = (self.recent_results + [ok])[-WEAVE_FAIL_WINDOW:]
+        if not ok and self.recent_results.count(False) >= WEAVE_FAIL_COUNT and self.active_weaves:
             # The nearest weave is the one being executed.
             self.failed_weaves.add(self.active_weaves[0])
 
