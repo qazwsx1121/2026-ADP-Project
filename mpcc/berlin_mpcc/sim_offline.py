@@ -14,7 +14,7 @@ from f110_gym.envs.dynamic_models import pid, vehicle_dynamics_st
 import vehicle_model as vm
 from mpcc import MPCC, MpccConfig, Track
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = vm.stack_root()
 p = vm.load_params()
 ARGS = tuple(p[k] for k in ('mu', 'C_Sf', 'C_Sr', 'lf', 'lr', 'h', 'm', 'I', 's_min', 's_max',
                             'sv_min', 'sv_max', 'v_switch', 'a_max', 'v_min', 'v_max'))

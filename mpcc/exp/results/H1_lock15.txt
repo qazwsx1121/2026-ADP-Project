@@ -1,0 +1,16 @@
+obs=5 seed=2026 laps=4 end=coll:obstacle@(-0.93,-5.12) best=11.361 times=[12.18, 12.7, 11.36, 11.8] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=7 laps=10 end=ok best=11.34 times=[11.7, 12.13, 12.11, 11.6, 11.7, 11.72, 12.24, 11.6, 11.73, 11.34] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=42 laps=6 end=coll:obstacle@(-2.95,-3.53) best=11.15 times=[11.31, 12.19, 12.3, 11.78, 12.3, 11.15] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=4001 laps=3 end=coll:obstacle@(-0.88,-4.61) best=11.2 times=[11.2, 11.35, 11.47] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=4002 laps=0 end=coll:wall@(-3.83,-3.16) best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=4003 laps=10 end=ok best=11.32 times=[12.14, 11.62, 11.68, 11.83, 11.92, 11.42, 11.32, 8.76, 12.24, 8.81] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=11 laps=10 end=ok best=10.28 times=[11.23, 11.6, 11.46, 11.92, 11.61, 14.1, 10.88, 12.12, 10.28, 11.92] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=100 laps=10 end=ok best=11.16 times=[11.98, 9.63, 12.2, 11.38, 11.73, 7.95, 11.26, 23.87, 11.16, 11.72] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=5 laps=4 end=coll:wall@(-0.47,-5.99) best=11.28 times=[11.75, 11.75, 11.28, 11.28] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=13 laps=3 end=coll:wall@(3.79,-14.98) best=11.78 times=[11.78, 12.13, 5.42] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=21 laps=5 end=coll:wall@(-1.19,-3.16) best=11.32 times=[12.25, 8.9, 11.32, 12.32, 11.63] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=33 laps=10 end=ok best=11.12 times=[11.64, 11.19, 11.35, 11.3, 11.4, 11.12, 11.72, 11.62, 12.35, 12.03] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=77 laps=10 end=ok best=10.659 times=[12.25, 11.73, 12.04, 11.62, 11.79, 12.02, 11.43, 7.88, 12.05, 10.66] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=123 laps=0 end=coll:wall@(-1.08,-5.12) best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=555 laps=9 end=coll:wall@(-2.14,-4.46) best=10.74 times=[12.64, 13.7, 11.77, 11.72, 11.73, 9.31, 10.74, 11.06, 8.93] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 
+obs=5 seed=999 laps=7 end=coll:obstacle@(2.65,-18.29) best=10.859 times=[11.67, 11.07, 11.1, 8.58, 11.17, 10.86, 11.67] BMPCC_OBS_SPEED_MAX=3.5 BMPCC_LOCK_BREAK_COST=15 

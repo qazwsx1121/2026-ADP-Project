@@ -7,7 +7,7 @@ import vehicle_model as vm
 from mpcc import BUILD_DIR, MPCC, MpccConfig, Track
 
 if __name__ == '__main__':
-    root = Path(__file__).resolve().parents[3]
+    root = vm.stack_root()
     start = time.time()
     MPCC(Track(root / 'stack_master/maps/berlin/global_waypoints.json'), vm.load_params(), MpccConfig())
     print(f'solver library ready in {BUILD_DIR} ({time.time() - start:.0f} s)')

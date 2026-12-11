@@ -41,17 +41,17 @@ SWITCH_RATIO_BASE = 1.2  # weaving between obstacles needs this many m per m of 
 SWITCH_RATIO_PER_SPEED = 0.15
 INFEASIBLE_COST = 10.0
 WEAVE_DEFICIT_COST = 100.0  # per m of lateral change that does not fit between two obstacles
-LOCK_BREAK_COST = 3.0    # cost of giving up an already committed side
+LOCK_BREAK_COST = 15.0   # cost of giving up an already committed side
 CAP_DECEL = 6.0          # deceleration assumed ahead of a speed cap [m/s^2]
 SQUEEZE_SPEED = 3.0      # a side is passable if the margins fit at this speed [m/s]
 SQUEEZE_EXTRA = 0.02     # ... with this much to spare [m]
-WEAVE_SPEED_MIN = 2.5    # lowest speed cap for a tight weave [m/s]
+WEAVE_SPEED_MIN = 2.0    # lowest speed cap for a tight weave [m/s]
 DEFICIT_COST = 50.0      # per m of missing width on an infeasible side
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
 OBS_SPEED_GAIN = 1.2     # speed cap near obstacles: gain * raceline speed + offset
 OBS_SPEED_OFFSET = 0.5
-OBS_SPEED_MAX = 5.0      # ... and never above this: what lies behind an obstacle is hidden
+OBS_SPEED_MAX = 3.5      # ... and never above this: what lies behind an obstacle is hidden
                          # until the car is beside it, so keep enough time to react [m/s]
 POINT_GRID = 0.03         # obstacle point memory resolution [m]
 MAX_POINTS = 300
@@ -62,6 +62,26 @@ ROOM_CAP = 0.6           # ... counting spare room up to this much
 REF_BUFFER = 0.05        # the lateral reference passes this much wider than the bound
 RAMP_BASE = 1.5          # the reference starts shifting RAMP_BASE + RAMP_PER_SPEED * v
 RAMP_PER_SPEED = 0.25    # metres (in s) before the obstacle zone, and returns as fast
+# [1211_mpcc] kinematic reach: on the inside of a tight curve the car centre cannot follow a
+# radius below the minimum turning radius (wheelbase 0.33 / tan(0.4189) = 0.74 m, plus margin),
+# so a passing side there is only as wide as the reachable part. Derived from the raceline
+# curvature of whatever map is loaded; 0 disables.
+MIN_TURN_RADIUS = 0.0      # 0.85 tried: offline 13/16 but ROS 3/16 (5 obstacles), so off by default
+CURVATURE_WINDOW = 0.25  # +- metres of s the curvature is averaged over
+# [1211_mpcc] map bounds: where the occupancy map leaves more room beside the raceline than the
+# waypoint d_left/d_right (e.g. the hairpin entry, up to 0.8 m more), use the map's free distance
+# along the normal minus MAP_MARGIN. On the inside of a curve it is capped at MAP_INNER_FRACTION of
+# the curvature radius so (s, n) stays a unique projection. Never narrower than the waypoint bounds.
+MAP_BOUNDS = 0
+# [1211_mpcc] the MPCC places the footprint along the tangent at its stage, but in a tight curve
+# the track bends away under the front of the car: its outer corner is CURVE_FRONT**2 * kappa / 2
+# further out than modelled (about 0.08 m at the hairpin, kappa 1/m). The outer bound is tightened
+# by that much (never the inner one). 0 disables.
+CURVE_FRONT = 0.4
+MAP_MARGIN = 0.05
+MAP_CLEAR = 0.25         # wall distance kept by the car centre [m] (car half diagonal ~0.27)
+MAP_INNER_FRACTION = 0.6
+REACH_CORRIDOR = 0       # 1: also limit the MPCC corridor bounds to the reachable part
 
 
 class Obstacle:
@@ -98,6 +118,8 @@ class ObstacleField:
     def __init__(self, track, map_yaml, half_width, half_length, footprint_offset=0.0,
                  boundary_margin=0.0, margin_speed=0.0):
         self.track = track
+        self._reach_cache = None
+        self._map_cache = None
         self.half_width = half_width
         # Clearance the MPCC keeps from every corridor edge: margin + margin_speed * v.
         self.boundary_margin = boundary_margin
@@ -203,6 +225,69 @@ class ObstacleField:
         return tuple(sorted((id(o), o.side) for o in self.obstacles if o.confirmed))
 
     # ------------------------------------------------------------- corridor
+    def _curvature(self, s):
+        tr, w = self.track, CURVATURE_WINDOW
+        return (np.interp(s + w, tr.s, tr.psi) - np.interp(s - w, tr.s, tr.psi)) / (2 * w)
+
+    def _map_arrays(self):
+        """[1211_mpcc] (d_left, d_right, body d_left, body d_right) on track.s, widened to the map."""
+        if self._map_cache is None:
+            tr = self.track
+            dl, dr = tr.d_left.copy(), tr.d_right.copy()
+            w = CURVATURE_WINDOW
+            kappa = (np.interp(tr.s + w, tr.s, tr.psi) - np.interp(tr.s - w, tr.s, tr.psi)) / (2 * w)
+            n = np.arange(0.0, 3.0, 0.01)
+            H, W = self.wall_distance.shape
+            for i in range(len(tr.s)):
+                nx, ny = -math.sin(tr.psi[i]), math.cos(tr.psi[i])
+                for sign, arr in ((1, dl), (-1, dr)):
+                    px, py = tr.x[i] + sign * n * nx, tr.y[i] + sign * n * ny
+                    c = np.clip(((px - self.origin[0]) / self.resolution).astype(int), 0, W - 1)
+                    r = np.clip(((py - self.origin[1]) / self.resolution).astype(int), 0, H - 1)
+                    # Centre positions along the normal that keep MAP_CLEAR from every wall
+                    # pixel (catches wall tips the normal ray itself passes by).
+                    hit = np.nonzero(self.wall_distance[r, c] < MAP_CLEAR)[0]
+                    free = (n[hit[0]] if len(hit) else n[-1]) + self.half_width - MAP_MARGIN
+                    if sign * kappa[i] > 1e-3:
+                        free = min(free, MAP_INNER_FRACTION / abs(kappa[i]))
+                    arr[i] = max(arr[i], free)
+            step = float(np.median(np.diff(tr.s)))
+            from mpcc import BODY_AHEAD
+            k = max(1, int(round(BODY_AHEAD / step)))
+            idx = np.minimum(np.arange(len(tr.s))[:, None] + np.arange(k + 1)[None, :], len(tr.s) - 1)
+            self._map_cache = (dl, dr, dl[idx].min(axis=1), dr[idx].min(axis=1))
+        return self._map_cache
+
+    def side_bounds(self, s):
+        if not MAP_BOUNDS:
+            return self.track.lateral_bounds(s)
+        a = self._map_arrays()
+        return np.interp(s, self.track.s, a[0]), np.interp(s, self.track.s, a[1])
+
+    def body_bounds(self, s):
+        if not MAP_BOUNDS:
+            return self.track.body_bounds(s)
+        a = self._map_arrays()
+        return np.interp(s, self.track.s, a[2]), np.interp(s, self.track.s, a[3])
+
+    def reach_bounds(self, s, d_left, d_right):
+        """[1211_mpcc] Limit edge bounds (d_left, d_right at s) to what the car centre can reach
+        on the inside of a curve: centre radius >= MIN_TURN_RADIUS, i.e. n <= 1/kappa - R_min
+        for a left curve. Bounds are edge distances, so half_width is added back."""
+        if MIN_TURN_RADIUS <= 0:
+            return d_left, d_right
+        if self._reach_cache is None:
+            tr = self.track
+            w = CURVATURE_WINDOW
+            kappa = (np.interp(tr.s + w, tr.s, tr.psi) - np.interp(tr.s - w, tr.s, tr.psi)) / (2 * w)
+            lim = np.full(len(tr.s), np.inf)
+            big = np.abs(kappa) > 1e-3
+            lim[big] = 1.0 / np.abs(kappa[big]) - MIN_TURN_RADIUS + self.half_width
+            self._reach_cache = (np.where(kappa > 0, lim, np.inf), np.where(kappa < 0, lim, np.inf))
+        lim_l = np.interp(s, self.track.s, self._reach_cache[0])
+        lim_r = np.interp(s, self.track.s, self._reach_cache[1])
+        return np.minimum(d_left, lim_l), np.minimum(d_right, lim_r)
+
     def corridor_function(self, car_s, car_n, car_v=0.0):
         """Return f(s_bar) -> (low, high) for the MPCC, deciding passing sides."""
         L = self.track.length
@@ -230,8 +315,8 @@ class ObstacleField:
         options = []
         for s_lo, s_hi, o in active:
             # Track width over the whole stretch where the footprint is beside the obstacle.
-            dl, dr = self.track.lateral_bounds(np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN,
-                                                           s_hi - self.rear + LONGITUDINAL_MARGIN, 9))
+            s_side = np.linspace(s_lo - self.front - LONGITUDINAL_MARGIN, s_hi - self.rear + LONGITUDINAL_MARGIN, 9)
+            dl, dr = self.reach_bounds(s_side, *self.side_bounds(s_side))
             # A partly seen obstacle may extend further on either side: assume the
             # hidden part (up to MIN_WIDTH in total) lies on the side being evaluated.
             edge_left = max(o.n_max, o.n_min + MIN_WIDTH)
@@ -260,28 +345,42 @@ class ObstacleField:
         # enough longitudinal distance for the lateral change.
         # The MPCC can brake for a weave, so judge it at a moderate speed.
         switch_ratio = SWITCH_RATIO_BASE + SWITCH_RATIO_PER_SPEED * min(car_v, WEAVE_SPEED)
+        # [1211_mpcc] The total cost is a chain (per-obstacle side cost + a term for each adjacent pair), so the
+        # best combination is found by dynamic programming in O(n) instead of trying all 2^n combinations
+        # (the brute force took tens of seconds with many remembered obstacles and froze the node). Same result.
+        def unary(opt, side):
+            return opt[4][side] + (LOCK_BREAK_COST if opt[2].locked and opt[2].side != side else 0.0)
+
+        def pair(a, sa, b, sb):
+            if sa == sb:
+                return 0.0
+            lateral = max(0.0, sa * (a[3][sa] - b[3][sb]))
+            distance = b[0] - a[1] - (self.front - self.rear)
+            if lateral > 0.0 and distance < lateral * switch_ratio:
+                return 2 * INFEASIBLE_COST + WEAVE_DEFICIT_COST * (lateral - max(distance, 0.0) / switch_ratio)
+            return 0.0
+
         best, best_cost = None, math.inf
-        for combo in itertools.product((1, -1), repeat=len(options)):
-            # A locked side can still be given up (e.g. a second obstacle shows up
-            # behind the first), but only for a clear gain; the shift cost already
-            # accounts for how far the car is from the new side.
-            total = sum(opt[4][side] + (LOCK_BREAK_COST if opt[2].locked and opt[2].side != side else 0.0)
-                        for opt, side in zip(options, combo))
-            for (a, sa), (b, sb) in zip(zip(options, combo), zip(options[1:], combo[1:])):
-                if sa == sb:
-                    continue
-                # Lateral change forced by the two limits (none if they overlap).
-                lateral = max(0.0, sa * (a[3][sa] - b[3][sb]))
-                distance = b[0] - a[1] - (self.front - self.rear)
-                # No lateral change (the car fits between the two limits) is
-                # always possible, even if the obstacles overlap along the path.
-                if lateral > 0.0 and distance < lateral * switch_ratio:
-                    # Penalise by the lateral change that cannot be made in time.
-                    # A weave that does not fit is a physical impossibility (turning
-                    # radius), worse than a side that is only tighter than the margins.
-                    total += 2 * INFEASIBLE_COST + WEAVE_DEFICIT_COST * (lateral - max(distance, 0.0) / switch_ratio)
-            if total < best_cost:
-                best, best_cost = combo, total
+        if options:
+            sides = (1, -1)
+            acc = [{sd: unary(options[0], sd) for sd in sides}]
+            back = [{}]
+            for i in range(1, len(options)):
+                a, b = options[i - 1], options[i]
+                row, brow = {}, {}
+                for sb in sides:
+                    # ties: the earlier side in (1, -1) wins, as in itertools.product order
+                    cands = [(acc[-1][sa] + pair(a, sa, b, sb), k, sa) for k, sa in enumerate(sides)]
+                    c, _, sa = min(cands)
+                    row[sb], brow[sb] = c + unary(b, sb), sa
+                acc.append(row)
+                back.append(brow)
+            last = min(sides, key=lambda sd: (acc[-1][sd], sides.index(sd)))
+            best_cost = acc[-1][last]
+            seq = [last]
+            for i in range(len(options) - 1, 0, -1):
+                seq.append(back[i][seq[-1]])
+            best = tuple(reversed(seq))
         for opt, side in zip(options, best or ()):
             opt[2].side = side
         # A weave between two close obstacles is only possible slowly: cap the
@@ -308,8 +407,15 @@ class ObstacleField:
                                                                        {k: round(v, 2) for k, v in opt[4].items()}, opt[2].locked))
 
         def corridor(s_bar, speeds=None):
-            d_left, d_right = self.track.body_bounds(s_bar)
+            d_left, d_right = self.body_bounds(s_bar)
+            if REACH_CORRIDOR:
+                d_left, d_right = self.reach_bounds(s_bar, d_left, d_right)
             low, high = -d_right.copy(), d_left.copy()
+            if CURVE_FRONT > 0:
+                kappa = self._curvature(s_bar)
+                bend = 0.5 * CURVE_FRONT**2 * np.abs(kappa)
+                low = np.where(kappa > 0, low + bend, low)
+                high = np.where(kappa < 0, high - bend, high)
             n_ref = np.zeros_like(s_bar)
             v_cap = np.full(len(s_bar), np.inf)
             for s_from, s_to, v_weave in self.weave_caps:

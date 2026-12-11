@@ -22,9 +22,20 @@ G = 9.81
 KS_SWITCH = 0.5
 
 
+def stack_root():
+    """[1211_mpcc] race_stack root: the folder above this file (or its symlinked install location) holding stack_master."""
+    import os
+    here = Path(__file__)
+    for base in (Path(os.environ.get('BERLIN_RACE_STACK', '')) if os.environ.get('BERLIN_RACE_STACK') else None,
+                 here.absolute().parents[3], here.resolve().parents[3], Path.home() / 'forza_ws/race_stack'):
+        if base is not None and (base / 'stack_master/config/SIM/sim_params.yaml').exists():
+            return base
+    return here.resolve().parents[3]
+
+
 def load_params(path=None):
     if path is None:
-        path = Path(__file__).resolve().parents[3] / 'stack_master/config/SIM/sim_params.yaml'
+        path = stack_root() / 'stack_master/config/SIM/sim_params.yaml'
     with open(path) as stream:
         return {key: float(value) for key, value in yaml.safe_load(stream).items()}
 

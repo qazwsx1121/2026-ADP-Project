@@ -1,0 +1,16 @@
+obs=5 seed=2026 laps=10 end=ok best=11.349 times=[12.27, 13.12, 11.35, 23.56, 11.54, 11.65, 10.03, 11.52, 11.63, 12.3] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=7 laps=10 end=ok best=11.59 times=[11.6, 11.99, 11.93, 11.6, 11.59, 11.67, 12.76, 11.75, 11.74, 10.75] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=42 laps=10 end=ok best=11.19 times=[11.48, 12.23, 12.53, 11.76, 12.16, 11.19, 13.16, 11.37, 11.54, 12.01] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4001 laps=3 end=coll:obstacle@(-0.96,-4.59) best=11.29 times=[11.29, 11.35, 10.57] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4002 laps=5 end=coll:wall@(4.22,-16.66) best=11.47 times=[12.63, 11.47, 9.24, 11.96, 11.75] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4003 laps=10 end=ok best=11.39 times=[12.16, 11.58, 11.7, 11.71, 11.96, 11.45, 11.39, 9.04, 12.33, 12.45] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=11 laps=10 end=ok best=10.34 times=[11.14, 11.56, 11.4, 11.94, 11.55, 12.67, 10.88, 11.83, 10.34, 11.96] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=100 laps=10 end=ok best=10.762 times=[11.96, 11.49, 11.82, 12.17, 8.47, 11.82, 10.76, 11.94, 11.19, 11.77] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=5 laps=4 end=coll:wall@(-0.40,-5.78) best=11.15 times=[11.68, 11.72, 11.29, 11.15] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=13 laps=10 end=ok best=10.96 times=[11.8, 11.65, 13.38, 11.16, 12.22, 11.52, 7.48, 10.96, 7.7, 11.92] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=21 laps=5 end=coll:wall@(-0.34,-6.81) best=11.309 times=[12.21, 11.54, 11.31, 12.29, 11.62] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=33 laps=5 end=coll:wall@(-4.97,-3.68) best=11.36 times=[11.71, 9.3, 11.45, 12.37, 11.36] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=77 laps=10 end=ok best=11.47 times=[12.19, 11.65, 12.1, 11.59, 12.46, 11.98, 11.47, 11.8, 12.15, 32.02] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=123 laps=0 end=coll:wall@(-1.24,-3.17) best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=555 laps=1 end=coll:obstacle@(-1.18,-5.76) best=12.6 times=[12.6] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=999 laps=10 end=ok best=11.15 times=[11.84, 11.15, 9.09, 11.8, 23.12, 11.3, 11.69, 11.74, 7.56, 11.96] BMPCC_OBS_SPEED_MAX=3.5 

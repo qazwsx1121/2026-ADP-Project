@@ -1,0 +1,8 @@
+obs=5 seed=2026 laps=4 coll=0 best=9.38 times=[10.47, 6.37, 9.38, 9.65] []
+obs=5 seed=7 laps=9 coll=1 best=9.12 times=[9.38, 9.54, 9.39, 9.37, 9.12, 9.43, 9.23, 9.36, 9.55] [{'t': 97.826, 'lap': 9, 'kind': 'wall', 'x': 2.458, 'y': -1.281}]
+obs=5 seed=42 laps=1 coll=1 best=9.37 times=[9.37] [{'t': 23.719, 'lap': 1, 'kind': 'wall', 'x': 0.171, 'y': -5.199}]
+obs=5 seed=4001 laps=1 coll=1 best=9.17 times=[9.17] [{'t': 13.68, 'lap': 1, 'kind': 'obstacle', 'x': 0.73, 'y': -9.906}]
+obs=5 seed=4002 laps=7 coll=1 best=8.93 times=[9.5, 9.29, 9.12, 9.55, 9.63, 9.21, 8.93] [{'t': 101.678, 'lap': 7, 'kind': 'obstacle', 'x': -1.063, 'y': -3.484}]
+obs=5 seed=4003 laps=6 end=coll:wall@(6.76,-16.85) best=9.24 times=[9.83, 9.57, 9.56, 9.56, 9.82, 9.24] 
+obs=5 seed=11 laps=9 end=coll:wall@(2.71,-16.68) best=8.439 times=[8.7, 9.31, 9.37, 9.81, 9.52, 10.54, 8.94, 9.28, 8.44] 
+obs=5 seed=100 laps=10 end=ok best=9.08 times=[9.78, 9.53, 9.98, 9.95, 9.36, 9.08, 9.13, 9.52, 4.35, 9.62] 

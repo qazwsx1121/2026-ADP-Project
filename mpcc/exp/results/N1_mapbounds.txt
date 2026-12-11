@@ -1,0 +1,16 @@
+obs=5 seed=2026 laps=4 end=coll:obstacle@(-0.92,-5.11) best=12.169 times=[13.45, 13.28, 7.36, 12.17] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=7 laps=10 end=ok best=12.03 times=[12.44, 12.55, 12.69, 12.03, 12.34, 12.3, 12.75, 12.13, 12.26, 7.05] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=42 laps=10 end=ok best=11.79 times=[12.15, 12.53, 13.42, 12.24, 11.76, 6.65, 10.81, 11.79, 12.14, 12.51] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=4001 laps=10 end=ok best=11.42 times=[12.28, 11.74, 12.15, 13.07, 12.73, 12.02, 12.8, 11.42, 11.89, 11.73] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=4002 laps=10 end=ok best=11.689 times=[12.66, 11.95, 11.86, 13.23, 12.32, 12.51, 11.69, 12.8, 12.91, 12.04] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=4003 laps=10 end=stop best=11.859 times=[12.72, 11.97, 12.24, 12.29, 12.49, 12.04, 11.86, 11.89, 12.65, 13.63] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=11 laps=10 end=ok best=11.58 times=[12.08, 12.04, 9.91, 12.33, 12.08, 12.89, 11.58, 12.27, 10.38, 12.51] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=100 laps=10 end=ok best=11.89 times=[12.51, 12.38, 13.38, 12.51, 12.18, 12.28, 12.01, 12.24, 11.89, 12.31] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=5 laps=4 end=coll:wall@(-0.40,-5.85) best=11.91 times=[12.29, 12.13, 11.93, 11.91] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=13 laps=10 end=ok best=11.721 times=[12.34, 12.35, 12.22, 11.84, 12.44, 11.94, 7.16, 11.72, 12.04, 12.34] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=21 laps=5 end=coll:wall@(-1.03,-3.02) best=11.85 times=[12.89, 11.87, 11.85, 12.57, 12.36] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=33 laps=9 end=coll:wall@(-0.22,-5.88) best=11.73 times=[12.52, 11.73, 12.24, 12.99, 12.03, 6.65, 12.35, 9.2, 12.63] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=77 laps=10 end=ok best=11.361 times=[12.77, 12.21, 12.39, 12.03, 13.07, 12.25, 11.9, 11.98, 12.65, 11.36] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=123 laps=0 end=coll:wall@(-1.24,-5.22) best=None times=[] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=555 laps=1 end=coll:wall@(-1.12,-3.10) best=13.18 times=[13.18] BMPCC_MAP_BOUNDS=1 
+obs=5 seed=999 laps=7 end=coll:obstacle@(2.63,-18.30) best=11.561 times=[12.47, 9.19, 11.71, 12.69, 11.56, 12.15, 11.94] BMPCC_MAP_BOUNDS=1 

@@ -69,6 +69,17 @@ class MpccConfig:
     compiled: bool = True     # ahead-of-time C code for the NLP functions (cached .so)
     solver: str = 'ipopt'
     solver_options: dict = field(default_factory=dict)
+    # [1211_mpcc] a warm-started solve can settle on the standstill local optimum (the car
+    # stops for good with nothing blocking it): when the car is slow and the plan makes no
+    # progress, solve once more from the raceline rollout with the cold solver.
+    standstill_speed: float = 0.5
+    standstill_progress: float = 0.1
+    # [1211_mpcc] start ramp: for start_ramp_time s after the first solve the speed cap is
+    # start_speed + start_accel * t. Right after launch the PF pose can lag the car; a full-throttle
+    # start then steered into the wall (2 of 32 ROS runs crashed within 0.35 s of the start).
+    start_ramp_time: float = 2.0
+    start_speed: float = 1.0
+    start_accel: float = 2.0
 
 
 class Track:
@@ -286,6 +297,11 @@ class MPCC:
         start = time.perf_counter()
         c, N, tr = self.cfg, self.cfg.horizon, self.track
         x0 = np.r_[state, s0]
+        # [1211_mpcc] the stage-0 state has hard bounds (steering limits, 0 <= v <= v_max); a
+        # predicted state slightly past them (e.g. steering 0.427 > 0.419 after the actuator
+        # model overshoots) made IPOPT report Infeasible_Problem_Detected for the whole solve.
+        x0[2] = min(max(x0[2], self.p['s_min']), self.p['s_max'])
+        x0[3] = min(max(x0[3], 0.0), c.v_max)
         if self.warm is not None:
             Xw, Uw = self.warm
             X_init = np.hstack((Xw[:, 1:], Xw[:, -1:]))
@@ -308,6 +324,12 @@ class MPCC:
             if mismatch < c.relinearize_tolerance or time.perf_counter() - start > c.relinearize_budget:
                 break
             s_bar, X_init, U_init, lam = X[vm.NX, 1:].copy(), X, U, lam_next
+        if (ok and c.standstill_progress > 0 and state[3] < c.standstill_speed
+                and X[vm.NX, -1] - X[vm.NX, 0] < c.standstill_progress):
+            X_r, U_r = self._rollout_guess(x0)
+            U2, X2, ok2, stats2, lam2 = self._solve_at(x0, X_r[vm.NX, 1:], X_r, U_r, u_prev, corridor, None)
+            if ok2 and X2[vm.NX, -1] - X2[vm.NX, 0] > X[vm.NX, -1] - X[vm.NX, 0]:
+                U, X, stats, lam_next = U2, X2, stats2, lam2
         if ok:
             self.warm = (X, U)
             self.lam_g, self.lam_x = lam_next

@@ -25,6 +25,7 @@ for _var in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
 
 import argparse  # noqa: E402
 import math  # noqa: E402
+import queue  # noqa: E402
 import signal
 import sys
 import threading
@@ -48,7 +49,7 @@ from mpcc import MPCC, MpccConfig, Track  # noqa: E402
 from obstacles import ObstacleField  # noqa: E402
 from scan_refine import ScanRefiner  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = vm.stack_root()
 COMMAND_PERIOD = 0.01
 STEER_DELAY = 0.02          # gym steer_buffer_size = 2 at 0.01 s
 PLAN_TIMEOUT = 0.30         # reuse a plan at most this long after a failed solve
@@ -61,15 +62,28 @@ REFINE_TIMEOUT = 0.15       # fall back to the PF pose if no refined pose for th
 REFINE_MAX_RESIDUAL = 0.05  # median |distance to wall| of inlier scan points [m]
 
 
-LOG_LOCK = threading.Lock()
+LOG_QUEUE = queue.SimpleQueue()
+
+
+def _log_writer():
+    # [1211_mpcc] stdout is written by this thread only. Before, every control thread wrote and
+    # flushed stdout itself under one lock; when the write blocked (disk writeback), the solver,
+    # scan and command callbacks all stopped for seconds (gaps of 1-25 s in ROS drive logs) while
+    # the car kept its last command and drove into a wall.
+    while True:
+        lines = [LOG_QUEUE.get()]
+        while not LOG_QUEUE.empty() and len(lines) < 1000:
+            lines.append(LOG_QUEUE.get())
+        sys.stdout.write(''.join(lines))
+        sys.stdout.flush()
+
+
+threading.Thread(target=_log_writer, daemon=True).start()
 
 
 def log(*fields):
-    """One whole line per call; the solver and command threads both log."""
-    line = ' '.join(str(f) for f in fields) + '\n'
-    with LOG_LOCK:
-        sys.stdout.write(line)
-        sys.stdout.flush()
+    """One whole line per call; never blocks the caller (see _log_writer)."""
+    LOG_QUEUE.put(' '.join(str(f) for f in fields) + '\n')
 
 
 def yaw_of(q):
@@ -81,10 +95,16 @@ class MpccNode(Node):
         super().__init__('berlin_mpcc')
         self.p = vm.load_params()
         self.cfg = MpccConfig(v_max=top_speed)
+        # [1211_mpcc] experiment overrides: BMPCC_CFG_<field>=value (development only, logged at start)
+        for k, v in os.environ.items():
+            if k.startswith('BMPCC_CFG_') and isinstance(getattr(self.cfg, k[10:], None), (int, float)):
+                setattr(self.cfg, k[10:], type(getattr(self.cfg, k[10:]))(float(v)))
+                print(f'[mpcc] override {k[10:]} = {getattr(self.cfg, k[10:])}', flush=True)
         self.track = Track(ROOT / 'stack_master/maps/berlin/global_waypoints.json')
         self.mpcc = MPCC(self.track, self.p, self.cfg)
         self.F_fine = vm.rk4_step(vm.dynamics(self.p, clip_inputs=True), 0.01)
         self.solve_times = []
+        self.first_solve = None  # [1211_mpcc] start ramp reference time
         self.field = ObstacleField(self.track, ROOT / 'stack_master/maps/berlin/berlin.yaml',
                                    self.cfg.half_width, self.cfg.half_length,
                                    self.cfg.footprint_offset, self.cfg.boundary_margin,
@@ -254,6 +274,17 @@ class MpccNode(Node):
         _, car_n = self.field.to_path(state[None, :2])
         with self.field_lock:
             corridor = self.field.corridor_function(self.s, float(car_n[0]), float(state[3]))
+            if self.first_solve is None:
+                self.first_solve = time.monotonic()
+            ramp_t = time.monotonic() - self.first_solve
+            if ramp_t < self.cfg.start_ramp_time:
+                # [1211_mpcc] start ramp (see MpccConfig.start_ramp_time)
+                base = corridor
+                cap = self.cfg.start_speed + self.cfg.start_accel * ramp_t
+
+                def corridor(s_bar, speeds=None, _base=base, _cap=cap):
+                    low, high, n_ref, v_cap = _base(s_bar, speeds)
+                    return low, high, n_ref, np.minimum(v_cap, _cap)
             signature = self.field.signature()
             obstacles = [(round(float(o.center[0]), 2), round(float(o.center[1]), 2), round(o.s_min, 2),
                           round(o.n_min, 2), round(o.n_max, 2), o.side)
@@ -335,6 +366,7 @@ class MpccNode(Node):
 
     def stop(self):
         self.running = False
+        time.sleep(0.05)  # let the log writer drain
         cmd = AckermannDriveStamped()
         if self.drive:
             self.publisher.publish(cmd)
@@ -343,7 +375,7 @@ class MpccNode(Node):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--solver', default=None, help='ignored (run_trial.py compatibility)')
-    parser.add_argument('--speed', type=float, default=10.0, help='MPCC top speed [m/s]')
+    parser.add_argument('--speed', type=float, default=5.0, help='MPCC top speed [m/s]')
     parser.add_argument('--drive', action='store_true')
     args = parser.parse_args()
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)

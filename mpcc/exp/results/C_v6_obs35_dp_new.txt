@@ -1,0 +1,8 @@
+obs=5 seed=5 laps=4 end=coll:wall@(-0.31,-5.70) best=11.2 times=[11.72, 11.72, 12.39, 11.2] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=13 laps=10 end=ok best=10.73 times=[11.81, 12.2, 13.33, 11.22, 12.2, 11.41, 10.73, 10.93, 11.41, 11.99] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=21 laps=5 end=coll:wall@(-0.46,-7.35) best=11.24 times=[12.35, 11.28, 11.24, 12.26, 11.57] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=33 laps=3 end=coll:wall@(-2.05,-3.48) best=11.131 times=[11.72, 11.13, 11.97] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=77 laps=4 end=coll:wall@(1.24,-16.34) best=11.56 times=[12.2, 11.67, 12.12, 11.56] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=123 laps=0 end=coll:wall@(3.50,-12.79) best=None times=[] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=555 laps=10 end=ok best=10.65 times=[12.42, 12.42, 11.67, 11.43, 11.81, 11.4, 10.65, 11.14, 10.29, 13.06] BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=999 laps=3 end=coll:obstacle@(0.02,-8.55) best=11.13 times=[11.83, 11.13, 11.16] BMPCC_OBS_SPEED_MAX=3.5 

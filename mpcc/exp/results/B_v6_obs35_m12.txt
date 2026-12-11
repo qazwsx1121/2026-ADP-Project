@@ -1,0 +1,8 @@
+obs=5 seed=2026 laps=1 end=coll:obstacle@(6.92,-5.70) best=13.1 times=[13.1] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=7 laps=0 end=stop best=None times=[] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=42 laps=4 end=coll:wall@(-1.80,-3.42) best=11.78 times=[11.86, 12.24, 14.52, 11.78] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4001 laps=5 end=coll:wall@(2.40,-15.72) best=11.33 times=[11.59, 11.33, 11.71, 12.76, 12.52] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4002 laps=0 end=coll:wall@(-5.09,-3.25) best=None times=[] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=4003 laps=10 end=ok best=11.36 times=[12.24, 11.63, 11.8, 11.82, 11.74, 11.36, 6.38, 11.77, 12.43, 13.42] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=11 laps=10 end=ok best=10.31 times=[11.56, 11.67, 8.05, 12.05, 11.51, 12.9, 7.29, 11.89, 10.31, 12.06] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 
+obs=5 seed=100 laps=8 end=coll:obstacle@(-0.67,-4.58) best=11.32 times=[11.9, 11.88, 11.81, 12.21, 11.47, 8.38, 11.32, 11.99] BMPCC_LATERAL_MARGIN=0.12 BMPCC_OBS_SPEED_MAX=3.5 

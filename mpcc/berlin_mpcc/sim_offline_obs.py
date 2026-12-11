@@ -23,7 +23,7 @@ from mpcc import MPCC, MpccConfig, Track
 from obstacles import ObstacleField
 from sim_offline import gym_step, speed_command
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = vm.stack_root()
 MAP = ROOT / 'stack_master/maps/berlin'
 SIM_DT = 0.01
 SCAN_PERIOD = 0.025
