@@ -11,10 +11,12 @@ C++로 옮긴 ROS 2 노드입니다. 12/10부터 SVG-MPPI(svg_mppi 패키지)를
 ## 실행
 ```bash
 cd ~/forza_ws/race_stack && colcon build --packages-select biased_mppi && source install/setup.bash
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=gt   # T1
+ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf   # T1 (pf 필수, gt는 감점. RViz 2D Pose Estimate 로 시작 위치 지정)
 ros2 launch biased_mppi biased_mppi_launch.xml                                      # T2 (설정: config/biased_mppi.yaml)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3   # T3
 ```
+기본 설정 (12/11~): 실험 B46 (장애물 5개 10랩 18 seed 18/18 무충돌, 10랩 약 105 s; 결과 `exp_tools/results/1211_biased/README.md`)
+
 실험 스크립트: `bash exp_tools/tools/run_exp.sh <tag> obs=3 seed=301 eval=1 maxlaps=10 pose=pf` (기본으로 이 노드를 띄움)
 
 ## 알고리즘 (mppi_torch `mppi_mode: simple` + `sample_other_priors: True` 그대로)
