@@ -63,6 +63,7 @@ bash ~/final_demo/run_demo.sh 3 1234     # 장애물 3개, seed 1234
 - 차와 파티클 필터가 그 자리로 함께 옮겨지고, 차가 다시 출발하면 새 session 이 시작됩니다 (기록판에 LIVE).
 - 3 m 보다 덜 뒤로 옮기면 새 session 이 열리지 않습니다 (기록판에 LIVE 가 안 나오고, 로그 `race.log` 에 `no new session ... move the car back further`). 조금 더 뒤로 다시 옮기면 됩니다.
 - 옮긴 곳부터 잰 첫 랩은 기록판에 PART 로 나오고, 공식 규칙대로 어느 session 에도 들어가지 않습니다.
+- 참고: 결승선을 지나 3 m 안에서 충돌하면 공식 race_manager 가 새 session 을 열지 않습니다 (충돌 위치 s 에서 3 m 를 뺀 값이 0 보다 작아져, 어디로 옮겨도 `no new session`). 공식 채점기의 동작이며 우리 코드와는 관계없습니다.
 
 ### 5단계. 끝내기
 - `run_demo.sh` 를 실행한 터미널에서 **`Ctrl+C`** 를 한 번 누릅니다. `종료 중...` 다음 몇 초 뒤 `로그와 결과: ...` 가 나오면 모두 꺼진 것입니다 (RViz, 기록판 창도 닫힘).
@@ -130,7 +131,7 @@ bash /home/misys/install_final_demo.sh
 ### 2. 파티클 필터 (수업 `particle_filter` 패키지의 파일 1개를 고침)
 - `race_stack/particle_filter/particle_filter/particle_filter.py` (원본 대비 diff: 저장소 `race_stack_changes/particle_filter.diff`)
 - 오도메트리 이동량을 EKF 위치 차이 대신 EKF 속도 × 메시지 간격으로 계산, 시스템 시계 점프와 EKF 멈춤 대응 (지민혁, 11/24)
-- 내보내는 위치의 시각(stamp) 옵션 `pose_stamp` (국소이, 12/09)
+- 내보내는 위치의 시각(stamp) 옵션 `pose_stamp` (국소이, 12/09). 최종은 기본값 `publish` (원본 동작, 12/12 비교 결과: 저장소 `race_stack_changes/README.md`)
 - 고친 함수마다 담당자 주석, 나머지 함수는 원본 그대로
 
 ### 3. 공식 평가 설정 (교수님 12/11 배포본을 그대로 넣음, 우리가 고친 것 아님)
