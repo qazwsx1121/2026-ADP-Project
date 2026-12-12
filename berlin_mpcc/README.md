@@ -5,6 +5,7 @@ Liniger et al.(2015) 방식의 Model Predictive Contouring Control(MPCC)을 Forz
 CasADi 3.8.2 + IPOPT로 풀고, NLP는 C 코드로 미리 컴파일해서 씁니다.
 
 이 폴더는 `apply_to_pc.sh`가 복사하지 않습니다 (`apply_to_pc.sh`는 Biased-MPPI만 설치).
+[12/12] v32로 갱신, 지민혁의 출발 대기(`BERLIN_START_SETTLE`)를 합침. 개선 기록: [`exp_tools/results/1212_mpcc/README.md`](../exp_tools/results/1212_mpcc/README.md)
 [12/10] 저장소 정리 때 `members/byeongdsu/berlin_mpcc/`에서 루트 `berlin_mpcc/`로 옮겼습니다 (`biased_mppi/`와 같은 높이).
 
 ## 폴더 구성
@@ -15,7 +16,7 @@ CasADi 3.8.2 + IPOPT로 풀고, NLP는 C 코드로 미리 컴파일해서 씁니
 | `race_stack/stack_master/launch/` | `berlin_sim_launch.xml`(시뮬레이터 + 위치 추정), `berlin_mpcc_launch.xml`(MPCC 노드) | `stack_master/launch/` |
 | `race_stack/stack_master/stack_master/` | `berlin_start.py`(평가 출발 자세로 위치 초기화), `berlin_model_odom.py`(명령·IMU 기반 오도메트리), `berlin_sensor_odom.py` | `stack_master/stack_master/` |
 | `race_stack/race_stack.diff` | 기존 파일 수정분: `setup.py`(위 노드 등록), `package.xml`, `base_system_launch.xml`·`frenet_odom_republisher_launch.xml`·`ekf_launch.py`(`use_ekf` 인자), `particle_filter.py`(yaw 래핑, LiDAR 위치 보정) | race_stack 루트에서 `git apply` |
-| `tools/` | 실험 도구: `mpcc_trial.sh`(ROS 1회 실행·요약), `run_trial.py`, `sim_ctl.sh`, `crash_timeline.py`, `gen_layouts.py`, `noise_relay.py`(센서 노이즈 주입), `sched_dev20.json`(개발용 장애물 배치 60개) | 주행에 사용하지 않음. 경로가 `/home/misys/forza_ws/...`로 고정되어 있음 |
+| `tools/` | 실험 도구: `mpcc_trial.sh`(ROS 1회 실행·요약), `run_trial.py`, `sim_ctl.sh`, `crash_timeline.py`, `gen_layouts.py`, `noise_relay.py`(센서 노이즈 주입), `sched_dev20.json`(개발용 장애물 배치 60개), `gen_layouts2.py`(Race Manager 배치 코드를 그대로 불러 ROS와 같은 랩별 배치 생성), `sched_n301.json`·`sched_n321.json`(시드 301~320 / 321~340 × 장애물 3·5개 × 10랩) | 주행에 사용하지 않음. 경로가 `/home/misys/forza_ws/...`로 고정되어 있음 |
 | `results/` | ROS 실행 결과 원본 요약 | — |
 
 `berlin_mpcc/` 파일:

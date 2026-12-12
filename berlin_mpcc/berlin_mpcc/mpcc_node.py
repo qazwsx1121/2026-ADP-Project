@@ -65,12 +65,16 @@ REFINE_MAX_RESIDUAL = 0.05  # median |distance to wall| of inlier scan points [m
 # have discovered it yet (0.6-0.8 s measured): its first /drive commands are then dropped while
 # this node's actuator copy and the PF's command-based odometry assume they were applied, so the
 # car started with the PF 1.3-1.5 m off (12/11: 8 of 21 runs, 5 crashed right after the start).
+# A pose this far [m] from where the car could have driven since the last solve
+# means it was moved by hand (/initialpose after a collision): plan from scratch.
+JUMP_DISTANCE = 1.0
 START_SETTLE = float(os.environ.get('BERLIN_START_SETTLE') or 1.5)
 
 
 LOG_LOCK = threading.Lock()
 
 
+# log 함수는 서병수 담당
 def log(*fields):
     """One whole line per call; the solver and command threads both log."""
     line = ' '.join(str(f) for f in fields) + '\n'
@@ -79,11 +83,13 @@ def log(*fields):
         sys.stdout.flush()
 
 
+# yaw_of 함수는 서병수 담당
 def yaw_of(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2))
 
 
 class MpccNode(Node):
+    # __init__ 함수는 서병수 담당 (출발 대기 상태 변수는 지민혁)
     def __init__(self, top_speed, drive):
         super().__init__('berlin_mpcc')
         self.p = vm.load_params()
@@ -107,7 +113,8 @@ class MpccNode(Node):
         self.pf_lag = 0.0
         self.pf_pose = None
         self.refined_time = -math.inf
-        self.refine_ok = self.refine_fail = 0
+        self.refine_ok = self.refine_fail = self.refine_retry = 0
+        self.last_refined = None
         self.lag_score = None
         self.lag_samples = 0
         self.yaw_rate = 0.0
@@ -124,6 +131,7 @@ class MpccNode(Node):
         self.s = None
         self.obstacle_signature = ()
         self.u_prev = np.zeros(3)
+        self.last_solve = None      # (time, x, y) of the previous solve
         self.fail_streak = 0
         self.drive = drive
         self.publisher = self.create_publisher(AckermannDriveStamped, '/drive', 1)
@@ -141,6 +149,7 @@ class MpccNode(Node):
         log("LIMITS", top_speed, "MPCC")
 
     # ---------------------------------------------------------------- inputs
+    # on_pose 함수는 서병수 담당
     def on_pose(self, msg):
         pose = msg.pose.pose
         # Age of the estimate (scan time to now), so the pose is propagated
@@ -154,10 +163,14 @@ class MpccNode(Node):
         pf = (pose.position.x, pose.position.y, yaw_of(pose.orientation), now - age)
         with self.lock:
             self.pf_pose = pf
+            if self.last_refined is None:
+                # Before the first scan match: the PF pose (initialised at the start pose).
+                self.last_refined = pf[:3]
             # The PF is the fallback anchor when scan refinement is not available.
             if self.pose is None or now - self.refined_time > REFINE_TIMEOUT:
                 self.pose = (pf[0], pf[1], pf[2], pf[3] - self.pf_lag)
 
+    # on_scan 함수는 서병수 담당
     def on_scan(self, msg):
         self.scan_time = time.monotonic()
         if self.pose is None:
@@ -181,10 +194,20 @@ class MpccNode(Node):
         # Accept the refined pose on its own alignment quality: the PF can lag
         # or diverge at speed, so it must not veto a good scan match.
         good = refined is not None and info.get('residual', 1.0) < REFINE_MAX_RESIDUAL
+        if not good and self.last_refined is not None:
+            # The prediction assumes the car follows the commands. If it did not
+            # (e.g. held at the start), the prediction runs away and no longer
+            # converges: retry from the last matched pose (car not moved).
+            retry, retry_info = self.refiner.refine(msg.ranges, msg.angle_min, msg.angle_increment,
+                                                    np.array(self.last_refined))
+            if retry is not None and retry_info.get('residual', 1.0) < REFINE_MAX_RESIDUAL:
+                refined, info, good = retry, retry_info, True
+                self.refine_retry += 1
         if good:
             with self.lock:
                 self.pose = (refined[0], refined[1], refined[2], self.scan_time)
             self.refined_time = self.scan_time
+            self.last_refined = tuple(refined[:3])
             self.refine_ok += 1
             pose = refined
             log("RPOSE", self.scan_time, *refined, info['residual'], info['inliers'])
@@ -194,12 +217,14 @@ class MpccNode(Node):
         with self.field_lock:
             self.field.update(msg.ranges, msg.angle_min, msg.angle_increment, tuple(pose), self.scan_time)
 
+    # on_imu 함수는 서병수 담당
     def on_imu(self, msg):
         if math.isfinite(msg.angular_velocity.z):
             self.yaw_rate = msg.angular_velocity.z
             self.imu_time = time.monotonic()
 
     # ------------------------------------------------------------ estimation
+    # estimate 함수는 서병수 담당
     def estimate(self, lead, anchor=None):
         """Vehicle state `lead` seconds from now, from the PF pose and actuator copies.
 
@@ -224,6 +249,7 @@ class MpccNode(Node):
             yaw += h * rate
         return np.array([x, y, steer, speed, yaw, rate, beta])
 
+    # predict 함수는 서병수 담당
     def predict(self, state, lead):
         """Roll the vehicle model forward over `lead` seconds with the inputs of the current plan."""
         with self.lock:
@@ -240,6 +266,7 @@ class MpccNode(Node):
         return x
 
     # ---------------------------------------------------------------- solver
+    # solver_loop 함수는 서병수 담당 (출발 대기 조건은 지민혁)
     def solver_loop(self):
         period = self.cfg.dt
         next_time = time.monotonic()
@@ -254,6 +281,7 @@ class MpccNode(Node):
             else:
                 next_time = time.monotonic()
 
+    # inputs_ready 함수는 지민혁 담당
     def inputs_ready(self, now):
         """Start-up gate: True once all inputs have been fresh for START_SETTLE seconds."""
         if self.started:
@@ -271,12 +299,40 @@ class MpccNode(Node):
             log("START", now)
         return self.started
 
+    # reset_after_move 함수는 서병수 담당
+    def reset_after_move(self, state):
+        """The car was put somewhere else (after a collision the operator moves it
+        back with /initialpose): drop everything tied to the old place."""
+        log("JUMP", time.monotonic(), *state[:2])
+        with self.lock:
+            self.plan = None
+            self.speed = 0.0
+            self.steer = 0.0
+        self.u_prev = np.zeros(3)
+        self.s = None
+        self.mpcc.warm = None
+        self.mpcc.lam_g = None
+        self.obstacle_signature = ()
+
+    # solve_once 함수는 서병수 담당
     def solve_once(self):
         # The plan takes effect after the solve: start it from the state
         # predicted that far ahead by running the current plan's inputs.
         recent = self.solve_times[-10:]
         lead = min(max(float(np.median(recent)) + 0.005 if recent else 0.03, LEAD_MIN), LEAD_MAX)
         state = self.predict(self.estimate(0.0), lead)
+        if not np.all(np.isfinite(state)):
+            log("BAD_STATE", time.monotonic(), *state)
+            self.fail_streak += 1
+            return
+        now = time.monotonic()
+        if self.last_solve is not None:
+            t_prev, x_prev, y_prev = self.last_solve
+            reach = JUMP_DISTANCE + max(float(state[3]), 1.0) * (now - t_prev)
+            if math.hypot(state[0] - x_prev, state[1] - y_prev) > reach:
+                self.reset_after_move(state)
+                state = self.predict(self.estimate(0.0), lead)
+        self.last_solve = (now, float(state[0]), float(state[1]))
         self.s = self.track.project(state[0], state[1], self.s)
         _, car_n = self.field.to_path(state[None, :2])
         with self.field_lock:
@@ -293,6 +349,7 @@ class MpccNode(Node):
         self.solve_times.append(solve_time)
         del self.solve_times[:-50]
         ok = info['ok'] and np.all(np.isfinite(U)) and np.all(np.isfinite(X))
+        self.field.solver_result(bool(ok))
         if ok:
             with self.lock:
                 self.plan = (start + lead, X, U)
@@ -303,13 +360,14 @@ class MpccNode(Node):
         # run_trial.py and summarize_run.py read PLAN lines (10 fields).
         log("PLAN", time.monotonic(), *state[[0, 1, 4, 3]], solve_time,
             0.0 if ok else -1.0, float(X[vm.NX, -1] - X[vm.NX, 0]) if ok else -1.0, self.s)
-        log("AGE", time.monotonic(), self.pose_age, self.pf_lag, self.refine_ok, self.refine_fail)
+        log("AGE", time.monotonic(), self.pose_age, self.pf_lag, self.refine_ok, self.refine_fail, self.refine_retry)
         if obstacles:
             log("OBS", time.monotonic(), obstacles)
         if not ok:
             log("SOLVER_FAIL", time.monotonic(), info['status'], self.fail_streak)
 
     # --------------------------------------------------------------- command
+    # on_command_timer 함수는 서병수 담당
     def on_command_timer(self):
         now = time.monotonic()
         with self.lock:
@@ -345,6 +403,7 @@ class MpccNode(Node):
             self.publisher.publish(cmd)
         log("CMD", now, speed_cmd, steer_cmd)
 
+    # advance_actuators 함수는 서병수 담당
     def advance_actuators(self, now, steer_cmd, speed_cmd):
         """Copy of the gym pid + actuator limits over one command period."""
         p = self.p
@@ -360,6 +419,7 @@ class MpccNode(Node):
                 self.speed = max(0.0, self.speed + 0.01 * accel)
                 self.steer = min(max(self.steer + 0.01 * sv, p['s_min']), p['s_max'])
 
+    # stop 함수는 서병수 담당
     def stop(self):
         self.running = False
         cmd = AckermannDriveStamped()
@@ -367,6 +427,7 @@ class MpccNode(Node):
             self.publisher.publish(cmd)
 
 
+# main 함수는 서병수 담당
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--solver', default=None, help='ignored (run_trial.py compatibility)')
@@ -398,6 +459,10 @@ def main():
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+        # Leave even if a thread is stuck: a node that keeps running after the
+        # stop request would hold the last command or keep publishing.
+        sys.stdout.flush()
+        os._exit(0)
 
 
 if __name__ == '__main__':

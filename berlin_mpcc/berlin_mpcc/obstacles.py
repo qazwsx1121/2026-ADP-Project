@@ -46,7 +46,12 @@ CAP_DECEL = 6.0          # deceleration assumed ahead of a speed cap [m/s^2]
 SQUEEZE_SPEED = 3.0      # a side is passable if the margins fit at this speed [m/s]
 SQUEEZE_EXTRA = 0.02     # ... with this much to spare [m]
 WEAVE_SPEED_MIN = 2.5    # lowest speed cap for a tight weave [m/s]
+WEAVE_LAT_ACC = 6.0      # lateral acceleration allowed in the S-curve between two obstacles [m/s^2]
+WEAVE_CURVE_MIN = 1.5    # floor of the S-curve speed cap [m/s]
 DEFICIT_COST = 50.0      # per m of missing width on an infeasible side
+WEAVE_FAIL_COUNT = 2     # MPCC failures among the last WEAVE_FAIL_WINDOW solves while weaving ...
+WEAVE_FAIL_WINDOW = 5    # ... mark the weave as not executable
+WEAVE_FAIL_COST = 10.0   # cost added to a weave the MPCC failed to execute
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
 OBS_SPEED_GAIN = 1.2     # speed cap near obstacles: gain * raceline speed + offset
@@ -122,6 +127,22 @@ class ObstacleField:
         self.tree = cKDTree(self.dense_xy)
         self.obstacles = []
         self.weave_caps = []
+        # Solver feedback: weaves (pairs of obstacles passed on opposite sides)
+        # the MPCC could not execute. The side choice only approximates the
+        # vehicle's limits (turning radius in a curved track); a weave the
+        # optimiser finds infeasible is given up for the other combinations.
+        self.active_weaves = []
+        self.failed_weaves = set()
+        self.recent_results = []
+
+    def solver_result(self, ok):
+        """Report whether the last MPCC solve succeeded."""
+        # Failures need not be consecutive: a weave at the edge of what the
+        # car can do alternates between failed and barely solved plans.
+        self.recent_results = (self.recent_results + [ok])[-WEAVE_FAIL_WINDOW:]
+        if not ok and self.recent_results.count(False) >= WEAVE_FAIL_COUNT and self.active_weaves:
+            # The nearest weave is the one being executed.
+            self.failed_weaves.add(self.active_weaves[0])
 
     # ------------------------------------------------------------ detection
     def to_path(self, xy):
@@ -255,6 +276,9 @@ class ObstacleField:
             if (o.side != 0 and o.hits >= LOCK_HITS and room[o.side] >= width_min
                     and s_lo - self.front - car_s < RAMP_BASE + RAMP_PER_SPEED * car_v):
                 o.locked = True
+            elif o.locked and room[o.side] < width_min:
+                # More of the obstacle showed up and the committed side no longer fits.
+                o.locked = False
             options.append((s_lo, s_hi, o, n_pass, cost, fit_speed))
         # Choose all sides jointly: weaving between two close obstacles needs
         # enough longitudinal distance for the lateral change.
@@ -270,6 +294,8 @@ class ObstacleField:
             for (a, sa), (b, sb) in zip(zip(options, combo), zip(options[1:], combo[1:])):
                 if sa == sb:
                     continue
+                if (id(a[2]), id(b[2])) in self.failed_weaves:
+                    total += WEAVE_FAIL_COST
                 # Lateral change forced by the two limits (none if they overlap).
                 lateral = max(0.0, sa * (a[3][sa] - b[3][sb]))
                 distance = b[0] - a[1] - (self.front - self.rear)
@@ -284,6 +310,11 @@ class ObstacleField:
                 best, best_cost = combo, total
         for opt, side in zip(options, best or ()):
             opt[2].side = side
+        self.active_weaves = [(id(a[2]), id(b[2]))
+                              for (a, sa), (b, sb) in zip(zip(options, best or ()), zip(options[1:], (best or ())[1:]))
+                              if sa != sb]
+        alive = {id(o) for o in self.obstacles}
+        self.failed_weaves = {w for w in self.failed_weaves if w[0] in alive and w[1] in alive}
         # A weave between two close obstacles is only possible slowly: cap the
         # speed from before the first to the second obstacle accordingly.
         self.weave_caps = []
@@ -299,6 +330,12 @@ class ObstacleField:
             distance = max(b[0] - a[1] - (self.front - self.rear), 0.0)
             v_weave = (distance / lateral - SWITCH_RATIO_BASE) / SWITCH_RATIO_PER_SPEED
             v_weave = max(v_weave, WEAVE_SPEED_MIN)
+            # S-curve between the two obstacles: a lateral change over the gap
+            # needs a curvature of about 4 * lateral / gap^2 (two arcs), so the
+            # speed must keep the lateral acceleration v^2 * kappa bounded.
+            gap = max(b[0] - a[1], 0.1)
+            v_curve = gap * math.sqrt(WEAVE_LAT_ACC / (4.0 * lateral))
+            v_weave = min(v_weave, max(v_curve, WEAVE_CURVE_MIN))
             if v_weave < car_v + 3.0:
                 self.weave_caps.append((a[0] - self.front - RAMP_BASE, b[1] - self.rear, v_weave))
         if DEBUG_SIDES and options:

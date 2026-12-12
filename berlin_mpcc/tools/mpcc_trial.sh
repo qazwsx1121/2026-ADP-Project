@@ -3,10 +3,15 @@
 D=/home/misys/forza_ws/berlin-speed-data.WiRZGW; OUT=$D/mpcc-runs/$1
 cd /home/misys/forza_ws/race_stack && source /opt/ros/humble/setup.bash && source install/setup.bash && export ROS_DOMAIN_ID=30
 $D/sim_ctl.sh ensure
+# Leftovers of an earlier trial (harness-started only) would drive or publish obstacles.
+LEFT=$(pgrep -f "^python3 -u [^ ]*berlin_mpcc/mpcc_node.py|^/usr/bin/python3 /opt/ros/humble/bin/ros2 launch race_manager |^/usr/bin/python3 [^ ]*/lib/race_manager/(scorer|obstacle_spawner) ")
+if [ -n "$LEFT" ]; then echo "WARN killing leftover trial processes: $LEFT"; kill -9 $LEFT; sleep 1; fi
 mkdir -p $D/mpcc-runs/code/$1 && cp planner/local_planners/berlin_mpcc/*.py $D/mpcc-runs/code/$1/
 python3 $D/record_estimation.py $D/mpcc-runs/$1.est & REC=$!
-timeout 260 python3 $D/run_trial.py $2 $OUT $3 $4 $5 planner/local_planners/berlin_mpcc/mpcc_node.py none > /dev/null 2>&1
+timeout ${TRIAL_TIMEOUT:-260} python3 $D/run_trial.py $2 $OUT $3 $4 $5 planner/local_planners/berlin_mpcc/mpcc_node.py none > /dev/null 2>&1
 kill -INT $REC; wait $REC 2>/dev/null
+LEFT=$(pgrep -f "^python3 -u [^ ]*berlin_mpcc/mpcc_node.py|^/usr/bin/python3 /opt/ros/humble/bin/ros2 launch race_manager |^/usr/bin/python3 [^ ]*/lib/race_manager/(scorer|obstacle_spawner) ")
+if [ -n "$LEFT" ]; then echo "WARN trial left processes behind, killed: $LEFT"; kill -9 $LEFT; fi
 python3 - $OUT <<'P'
 import json,glob,sys,numpy as np
 o=sys.argv[1]; d=json.load(open(glob.glob(o+'/race_result*.json')[0]))

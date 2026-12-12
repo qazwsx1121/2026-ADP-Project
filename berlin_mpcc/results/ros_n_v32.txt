@@ -1,0 +1,119 @@
+== v32 seed 301 obs3
+laps 0 times [] best None coll 1 [{'t': 0.0, 'lap': 0, 'kind': 'obstacle', 'x': 7.058, 'y': -6.895}]
+solve ms med 17.6 p95 94.5 max 171 | fails 3/41 | pose age med 7 ms max 10 | steer reversals 4.49/s | vmax cmd 7.8
+== v32 seed 301 obs5
+laps 10 times [8.74, 9.66, 10.03, 9.49, 9.82, 9.171, 8.91, 9.92, 10.66, 9.18] best 8.74 coll 0 []
+solve ms med 15.0 p95 35.9 max 180 | fails 28/1931 | pose age med 5 ms max 11 | steer reversals 4.94/s | vmax cmd 9.1
+== v32 seed 302 obs3
+laps 10 times [9.6, 8.81, 8.81, 9.14, 9.89, 8.59, 9.32, 8.97, 8.87, 9.16] best 8.59 coll 0 []
+solve ms med 14.6 p95 30.2 max 155 | fails 22/1876 | pose age med 5 ms max 11 | steer reversals 4.74/s | vmax cmd 8.5
+== v32 seed 302 obs5
+laps 10 times [10.07, 9.541, 9.7, 10.57, 11.34, 9.54, 12.75, 9.37, 9.88, 9.61] best 9.37 coll 0 []
+solve ms med 15.0 p95 43.1 max 196 | fails 42/2055 | pose age med 5 ms max 11 | steer reversals 5.29/s | vmax cmd 9.3
+== v32 seed 303 obs3
+laps 10 times [8.86, 9.0, 9.1, 9.13, 9.03, 8.65, 8.91, 8.73, 9.33, 8.96] best 8.65 coll 0 []
+solve ms med 14.5 p95 22.6 max 162 | fails 21/1834 | pose age med 5 ms max 11 | steer reversals 4.10/s | vmax cmd 8.5
+== v32 seed 303 obs5
+laps 10 times [9.9, 9.55, 10.31, 9.54, 9.43, 9.42, 9.12, 9.41, 9.72, 9.44] best 9.12 coll 0 []
+solve ms med 14.7 p95 30.3 max 160 | fails 23/1960 | pose age med 6 ms max 11 | steer reversals 4.61/s | vmax cmd 9.5
+== v32 seed 304 obs3
+laps 9 times [8.641, 8.489, 8.61, 9.22, 9.01, 8.52, 9.29, 9.09, 9.07] best 8.489 coll 1 [{'t': 84.01, 'lap': 9, 'kind': 'obstacle', 'x': -0.923, 'y': -4.564}]
+solve ms med 14.6 p95 37.2 max 153 | fails 33/1699 | pose age med 6 ms max 11 | steer reversals 4.30/s | vmax cmd 9.7
+== v32 seed 304 obs5
+laps 1 times [9.83] best 9.83 coll 1 [{'t': 18.5, 'lap': 1, 'kind': 'wall', 'x': 5.359, 'y': -3.714}]
+solve ms med 15.0 p95 55.2 max 163 | fails 7/414 | pose age med 6 ms max 11 | steer reversals 4.66/s | vmax cmd 8.6
+== v32 seed 305 obs3
+== v32 seed 305 obs5
+laps 10 times [9.49, 10.75, 9.33, 9.53, 9.35, 9.49, 9.32, 9.37, 9.46, 9.351] best 9.32 coll 0 []
+solve ms med 14.7 p95 25.4 max 187 | fails 17/1942 | pose age med 5 ms max 11 | steer reversals 4.96/s | vmax cmd 8.7
+== v32 seed 306 obs3
+laps 9 times [8.6, 8.819, 8.74, 8.921, 8.409, 8.78, 8.82, 8.85, 9.19] best 8.409 coll 1 [{'t': 83.73, 'lap': 9, 'kind': 'obstacle', 'x': -1.297, 'y': -3.548}]
+solve ms med 14.8 p95 39.2 max 197 | fails 30/1696 | pose age med 6 ms max 12 | steer reversals 4.83/s | vmax cmd 9.1
+== v32 seed 306 obs5
+laps 10 times [8.46, 9.69, 9.71, 9.14, 9.27, 9.02, 9.38, 9.38, 10.13, 9.44] best 8.46 coll 0 []
+solve ms med 15.1 p95 36.0 max 192 | fails 26/1909 | pose age med 5 ms max 11 | steer reversals 4.56/s | vmax cmd 8.9
+== v32 seed 307 obs3
+laps 10 times [9.01, 9.23, 11.099, 8.99, 8.821, 9.06, 8.88, 8.69, 9.0, 8.621] best 8.621 coll 0 []
+solve ms med 15.2 p95 29.6 max 192 | fails 23/1857 | pose age med 7 ms max 11 | steer reversals 4.19/s | vmax cmd 9.7
+== v32 seed 307 obs5
+laps 4 times [9.75, 9.56, 10.34, 9.11] best 9.11 coll 1 [{'t': 45.44, 'lap': 4, 'kind': 'obstacle', 'x': -1.359, 'y': -3.922}]
+solve ms med 15.3 p95 42.8 max 181 | fails 10/956 | pose age med 6 ms max 11 | steer reversals 4.69/s | vmax cmd 9.7
+== v32 seed 308 obs3
+laps 10 times [9.14, 8.78, 8.499, 8.96, 8.62, 9.2, 8.69, 8.6, 10.18, 8.75] best 8.499 coll 0 []
+solve ms med 14.8 p95 23.8 max 164 | fails 21/1825 | pose age med 5 ms max 11 | steer reversals 4.12/s | vmax cmd 8.8
+== v32 seed 308 obs5
+laps 10 times [9.48, 12.31, 9.58, 9.1, 9.2, 9.8, 9.25, 9.27, 9.81, 8.93] best 8.93 coll 0 []
+solve ms med 15.0 p95 30.8 max 166 | fails 21/1965 | pose age med 5 ms max 11 | steer reversals 4.83/s | vmax cmd 9.6
+== v32 seed 309 obs3
+laps 3 times [9.61, 8.94, 8.55] best 8.55 coll 1 [{'t': 31.39, 'lap': 3, 'kind': 'obstacle', 'x': -0.984, 'y': -4.786}]
+solve ms med 14.9 p95 40.4 max 208 | fails 8/667 | pose age med 7 ms max 11 | steer reversals 4.82/s | vmax cmd 8.4
+== v32 seed 309 obs5
+laps 3 times [10.25, 9.7, 9.11] best 9.11 coll 1 [{'t': 33.97, 'lap': 3, 'kind': 'obstacle', 'x': -0.974, 'y': -4.785}]
+solve ms med 14.9 p95 42.2 max 180 | fails 9/726 | pose age med 6 ms max 11 | steer reversals 4.59/s | vmax cmd 7.6
+== v32 seed 310 obs3
+laps 10 times [8.98, 9.41, 8.46, 9.05, 8.69, 9.75, 8.86, 8.84, 8.73, 8.55] best 8.46 coll 0 []
+solve ms med 14.7 p95 25.7 max 187 | fails 22/1826 | pose age med 5 ms max 11 | steer reversals 4.73/s | vmax cmd 8.6
+== v32 seed 310 obs5
+laps 10 times [9.29, 10.06, 8.99, 9.67, 9.47, 10.62, 9.02, 10.02, 9.49, 9.32] best 8.99 coll 0 []
+solve ms med 15.1 p95 30.0 max 183 | fails 19/1950 | pose age med 5 ms max 11 | steer reversals 4.47/s | vmax cmd 8.9
+== v32 seed 311 obs3
+laps 2 times [8.72, 8.79] best 8.72 coll 1 [{'t': 21.839, 'lap': 2, 'kind': 'obstacle', 'x': -0.942, 'y': -5.596}]
+solve ms med 15.2 p95 38.6 max 145 | fails 4/497 | pose age med 5 ms max 10 | steer reversals 4.81/s | vmax cmd 8.4
+== v32 seed 311 obs5
+laps 2 times [9.04, 9.25] best 9.04 coll 1 [{'t': 22.6, 'lap': 2, 'kind': 'obstacle', 'x': -0.873, 'y': -5.577}]
+solve ms med 15.4 p95 37.9 max 161 | fails 5/510 | pose age med 5 ms max 11 | steer reversals 4.36/s | vmax cmd 9.6
+== v32 seed 312 obs3
+laps 2 times [8.7, 8.96] best 8.7 coll 1 [{'t': 23.32, 'lap': 2, 'kind': 'wall', 'x': -2.21, 'y': -4.641}]
+solve ms med 14.6 p95 45.0 max 162 | fails 12/501 | pose age med 5 ms max 10 | steer reversals 4.72/s | vmax cmd 8.4
+== v32 seed 312 obs5
+laps 5 times [9.23, 9.15, 11.48, 9.52, 9.16] best 9.15 coll 1 [{'t': 52.72, 'lap': 5, 'kind': 'obstacle', 'x': -0.956, 'y': -5.567}]
+solve ms med 15.4 p95 44.8 max 199 | fails 16/1081 | pose age med 7 ms max 10 | steer reversals 5.26/s | vmax cmd 9.1
+== v32 seed 313 obs3
+laps 10 times [8.36, 9.02, 9.32, 9.08, 8.96, 8.77, 8.47, 8.33, 9.27, 8.9] best 8.33 coll 0 []
+solve ms med 14.5 p95 35.9 max 166 | fails 25/1796 | pose age med 5 ms max 11 | steer reversals 4.36/s | vmax cmd 9.3
+== v32 seed 313 obs5
+laps 10 times [9.13, 9.76, 9.27, 9.56, 9.62, 9.64, 9.65, 9.12, 9.4, 9.45] best 9.12 coll 0 []
+solve ms med 15.6 p95 27.2 max 173 | fails 17/1945 | pose age med 7 ms max 11 | steer reversals 4.61/s | vmax cmd 9.2
+== v32 seed 314 obs3
+laps 10 times [9.21, 8.77, 9.07, 8.919, 8.8, 8.85, 8.55, 8.56, 8.72, 9.01] best 8.55 coll 0 []
+solve ms med 14.2 p95 25.6 max 159 | fails 23/1811 | pose age med 5 ms max 11 | steer reversals 4.34/s | vmax cmd 9.6
+== v32 seed 314 obs5
+laps 10 times [9.221, 9.56, 9.84, 9.01, 9.12, 9.58, 9.59, 9.09, 9.36, 9.9] best 9.01 coll 0 []
+solve ms med 14.7 p95 31.6 max 161 | fails 22/1920 | pose age med 5 ms max 11 | steer reversals 4.51/s | vmax cmd 8.7
+== v32 seed 315 obs3
+laps 10 times [8.22, 8.88, 9.0, 8.47, 9.26, 9.91, 8.64, 8.85, 8.89, 9.23] best 8.22 coll 0 []
+solve ms med 14.0 p95 22.1 max 188 | fails 17/1842 | pose age med 5 ms max 11 | steer reversals 4.37/s | vmax cmd 8.6
+== v32 seed 315 obs5
+laps 10 times [8.53, 11.23, 9.161, 8.978, 10.73, 10.509, 8.93, 9.8, 9.53, 9.7] best 8.53 coll 0 []
+solve ms med 15.0 p95 39.4 max 187 | fails 29/1935 | pose age med 6 ms max 11 | steer reversals 4.52/s | vmax cmd 9.0
+== v32 seed 316 obs3
+laps 10 times [8.501, 9.15, 9.77, 9.14, 8.88, 9.25, 8.84, 8.79, 8.83, 9.4] best 8.501 coll 0 []
+solve ms med 15.3 p95 26.8 max 158 | fails 36/1862 | pose age med 7 ms max 11 | steer reversals 4.45/s | vmax cmd 8.8
+== v32 seed 316 obs5
+laps 10 times [9.11, 9.43, 10.1, 9.48, 9.5, 9.36, 8.42, 9.95, 9.24, 9.53] best 8.42 coll 0 []
+solve ms med 14.8 p95 23.4 max 163 | fails 16/1928 | pose age med 5 ms max 11 | steer reversals 4.31/s | vmax cmd 9.7
+== v32 seed 317 obs3
+laps 10 times [8.84, 8.71, 8.84, 9.0, 8.87, 9.04, 8.85, 9.41, 9.15, 8.38] best 8.38 coll 0 []
+solve ms med 14.6 p95 25.1 max 166 | fails 25/1820 | pose age med 5 ms max 11 | steer reversals 4.42/s | vmax cmd 9.8
+== v32 seed 317 obs5
+laps 10 times [9.43, 9.15, 9.77, 9.67, 9.75, 9.18, 9.49, 9.82, 9.47, 9.13] best 9.13 coll 0 []
+solve ms med 14.8 p95 28.9 max 164 | fails 19/1937 | pose age med 6 ms max 11 | steer reversals 4.32/s | vmax cmd 9.5
+== v32 seed 318 obs3
+laps 0 times [] best None coll 1 [{'t': 4.679, 'lap': 0, 'kind': 'obstacle', 'x': -1.485, 'y': -3.535}]
+solve ms med 15.5 p95 64.9 max 185 | fails 4/147 | pose age med 5 ms max 10 | steer reversals 5.70/s | vmax cmd 8.6
+== v32 seed 318 obs5
+laps 6 times [10.44, 9.73, 10.7, 9.52, 9.63, 10.65] best 9.52 coll 1 [{'t': 62.41, 'lap': 6, 'kind': 'obstacle', 'x': 2.824, 'y': -18.335}]
+solve ms med 15.3 p95 42.3 max 199 | fails 24/1248 | pose age med 6 ms max 11 | steer reversals 5.10/s | vmax cmd 8.0
+== v32 seed 319 obs3
+laps 10 times [8.53, 8.8, 10.29, 8.49, 8.84, 9.351, 8.62, 8.46, 9.05, 8.34] best 8.34 coll 0 []
+solve ms med 14.4 p95 23.6 max 166 | fails 20/1817 | pose age med 5 ms max 11 | steer reversals 4.36/s | vmax cmd 8.5
+== v32 seed 319 obs5
+laps 10 times [8.77, 9.67, 10.68, 9.261, 9.83, 9.48, 9.18, 9.36, 9.43, 9.57] best 8.77 coll 0 []
+solve ms med 14.8 p95 35.5 max 164 | fails 20/1937 | pose age med 6 ms max 11 | steer reversals 4.47/s | vmax cmd 9.6
+== v32 seed 320 obs3
+laps 0 times [] best None coll 1 [{'t': 3.989, 'lap': 0, 'kind': 'obstacle', 'x': 0.487, 'y': -9.909}]
+solve ms med 16.4 p95 82.6 max 172 | fails 11/122 | pose age med 6 ms max 11 | steer reversals 6.73/s | vmax cmd 8.2
+== v32 seed 320 obs5
+laps 10 times [10.97, 10.17, 9.491, 9.469, 9.8, 9.41, 9.25, 10.17, 9.91, 9.94] best 9.25 coll 0 []
+solve ms med 15.2 p95 34.2 max 197 | fails 24/1999 | pose age med 5 ms max 12 | steer reversals 5.03/s | vmax cmd 8.6
+DONE
