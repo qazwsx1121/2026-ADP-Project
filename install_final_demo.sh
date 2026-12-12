@@ -9,6 +9,7 @@
 #      final_setting/          (교수님 12/11 배포 공식 평가 설정: sim.yaml, race_manager) -> race_stack/ 같은 경로
 #                              race_stack 원본(git HEAD)과 같을 때만 바꾼다. 이미 다른 버전이 있으면 그대로 두고 알린다
 #      final_demo/             (실행 스크립트, 제출 README)   -> /home/misys/final_demo, /home/misys/README.md
+#      이 스크립트 사본, git log --stat                       -> /home/misys/install_final_demo.sh, git_commit_history.txt
 #   3) colcon build (biased_mppi + 바뀐 패키지) 후 설치 확인
 #   F1Tenth Gym 시뮬레이터와 race_manager 코드는 고치지 않는다 (공식 배포본을 그대로 넣기만 함).
 #
@@ -54,7 +55,9 @@ else
   command -v git >/dev/null || { apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git; }
   SRC=$TARGET_HOME/2026-ADP-Project
   if [ -d "$SRC/.git" ]; then
-    run_user "git -C '$SRC' fetch --all --tags && git -C '$SRC' checkout '$REF' && (git -C '$SRC' pull --ff-only 2>/dev/null || true)"
+    # 평가 PC 처럼 네트워크가 없으면 받아 둔 저장소를 그대로 쓴다
+    run_user "git -C '$SRC' fetch --all --tags" 2>/dev/null || echo "네트워크 없음: 받아 둔 $SRC 를 그대로 사용"
+    run_user "git -C '$SRC' checkout -q '$REF' && (git -C '$SRC' pull -q --ff-only 2>/dev/null || true)"
   else
     run_user "git clone '$REPO_URL' '$SRC' && git -C '$SRC' checkout '$REF'"
   fi
@@ -117,6 +120,15 @@ if [ -f "$SRC/final_demo/README.md" ]; then
   [ -f "$TARGET_HOME/README.md" ] && run_user "cp '$TARGET_HOME/README.md' '$BACKUP/home_README.md'"
   run_user "cp '$SRC/final_demo/README.md' '$TARGET_HOME/README.md'"
   echo "final_demo/README.md -> $TARGET_HOME/README.md"
+fi
+# 제출물: 이 설치 스크립트 사본, 커밋 기록 (git log --stat, .mailmap 으로 GitHub 계정 대신 팀원 이름 표시)
+if ! [ "$SCRIPT_DIR/install_final_demo.sh" -ef "$TARGET_HOME/install_final_demo.sh" ]; then
+  run_user "cp '$SRC/install_final_demo.sh' '$TARGET_HOME/install_final_demo.sh'"
+  echo "install_final_demo.sh -> $TARGET_HOME/install_final_demo.sh"
+fi
+if run_user "git -C '$SRC' rev-parse -q --verify HEAD" >/dev/null 2>&1; then
+  run_user "git -C '$SRC' log --stat > '$TARGET_HOME/git_commit_history.txt'"
+  echo "git log --stat -> $TARGET_HOME/git_commit_history.txt ($(run_user "git -C '$SRC' log --oneline -1"))"
 fi
 
 # ---------------------------------------------------------------- 3) build + check
