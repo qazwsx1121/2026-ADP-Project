@@ -1,0 +1,141 @@
+#!/bin/bash
+# install_final_demo.sh — 8조 최종 레이스 스택(Biased-MPPI)을 misys:forza_full 컨테이너에 설치한다.
+#
+# 하는 일
+#   1) 소스 준비: 이 스크립트가 저장소 안에 있으면 그 저장소를, 아니면 GitHub 에서 /home/misys/2026-ADP-Project 로 받는다
+#   2) 파일 설치 (바꾸기 전 파일은 /home/misys/forza_ws/backup_final_demo_<시각>/ 에 보관)
+#      biased_mppi/            (8조 주행 노드 패키지)          -> race_stack/biased_mppi
+#      race_stack_changes/     (수업 스택에서 고친 파일: 파티클 필터) -> race_stack/ 같은 경로에 덮어씀
+#      final_setting/          (교수님 12/11 배포 공식 평가 설정: sim.yaml, race_manager) -> race_stack/ 같은 경로
+#                              race_stack 원본(git HEAD)과 같을 때만 바꾼다. 이미 다른 버전이 있으면 그대로 두고 알린다
+#      final_demo/             (실행 스크립트, 제출 README)   -> /home/misys/final_demo, /home/misys/README.md
+#   3) colcon build (biased_mppi + 바뀐 패키지) 후 설치 확인
+#   F1Tenth Gym 시뮬레이터와 race_manager 코드는 고치지 않는다 (공식 배포본을 그대로 넣기만 함).
+#
+# 사용 (컨테이너 안, root 또는 misys 모두 가능)
+#   bash install_final_demo.sh                 # GitHub main 을 받아 설치 (저장소 밖에서 실행할 때)
+#   REF=<커밋|브랜치|태그> bash install_final_demo.sh
+#   bash /path/to/2026-ADP-Project/install_final_demo.sh   # 받아 둔 저장소로 설치
+set -eo pipefail
+
+REPO_URL=${REPO_URL:-https://github.com/qazwsx1121/2026-ADP-Project.git}
+REF=${REF:-main}
+TARGET_USER=${TARGET_USER:-misys}
+TARGET_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
+[ -n "$TARGET_HOME" ] || { echo "[install] 사용자 $TARGET_USER 가 없습니다"; exit 1; }
+FORZA_WS=${FORZA_WS:-$TARGET_HOME/forza_ws}
+WS=$FORZA_WS/race_stack
+DEMO_DST=$TARGET_HOME/final_demo
+STAMP=$(date +%Y%m%d_%H%M%S)
+BACKUP=$FORZA_WS/backup_final_demo_$STAMP
+
+step() { echo; echo "==== [install] $* ===="; }
+fail() { echo "[install] 실패: $*" >&2; exit 1; }
+
+# root 로 실행해도 파일은 misys 소유로 만들고 빌드도 misys 로 한다
+if [ "$(id -u)" = 0 ]; then
+  AS_USER=(sudo -u "$TARGET_USER" -H)
+else
+  [ "$(id -un)" = "$TARGET_USER" ] || fail "root 또는 $TARGET_USER 로 실행하세요 (현재: $(id -un))"
+  AS_USER=()
+fi
+run_user() { "${AS_USER[@]}" bash -c "$1"; }
+
+[ -d "$WS/stack_master" ] || fail "race_stack 이 없습니다: $WS (misys:forza_full 컨테이너에서 실행하세요)"
+[ -f /opt/ros/humble/setup.bash ] || fail "ROS 2 Humble 이 없습니다"
+
+# ---------------------------------------------------------------- 1) source
+step "1/3 소스 준비"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [ -f "$SCRIPT_DIR/biased_mppi/package.xml" ] && [ -d "$SCRIPT_DIR/final_setting" ]; then
+  SRC=$SCRIPT_DIR
+  echo "저장소 사용: $SRC ($(git -C "$SRC" log --oneline -1 2>/dev/null || echo 'git 정보 없음'))"
+else
+  command -v git >/dev/null || { apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git; }
+  SRC=$TARGET_HOME/2026-ADP-Project
+  if [ -d "$SRC/.git" ]; then
+    run_user "git -C '$SRC' fetch --all --tags && git -C '$SRC' checkout '$REF' && (git -C '$SRC' pull --ff-only 2>/dev/null || true)"
+  else
+    run_user "git clone '$REPO_URL' '$SRC' && git -C '$SRC' checkout '$REF'"
+  fi
+  echo "GitHub 에서 받음: $SRC ($(git -C "$SRC" log --oneline -1))"
+fi
+for f in biased_mppi/package.xml biased_mppi/src/biased_mppi_node.cpp final_demo/run_demo.sh exp_tools/tools/init_pf_pose.py; do
+  [ -f "$SRC/$f" ] || fail "$f 가 소스에 없습니다"
+done
+
+# ---------------------------------------------------------------- 2) files
+step "2/3 파일 설치 (이전 파일은 $BACKUP)"
+run_user "mkdir -p '$BACKUP'"
+CHANGED_PKGS=""
+backup_file() {  # backup_file <race_stack 기준 경로>
+  [ -f "$WS/$1" ] && run_user "mkdir -p '$BACKUP/race_stack/$(dirname "$1")' && cp '$WS/$1' '$BACKUP/race_stack/$1'" || true
+}
+
+# (a) 주행 노드 패키지
+if [ -d "$WS/biased_mppi" ]; then run_user "mv '$WS/biased_mppi' '$BACKUP/biased_mppi'"; fi
+run_user "cp -r '$SRC/biased_mppi' '$WS/biased_mppi'"
+echo "biased_mppi -> $WS/biased_mppi"
+
+# (b) 수업 스택에서 고친 파일 (파티클 필터)
+while IFS= read -r f; do
+  rel=${f#$SRC/race_stack_changes/}
+  backup_file "$rel"
+  run_user "mkdir -p '$(dirname "$WS/$rel")' && cp '$f' '$WS/$rel'"
+  echo "$rel -> $WS/$rel"
+  CHANGED_PKGS="$CHANGED_PKGS ${rel%%/*}"
+done < <(find "$SRC/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff" | sort)
+
+# (c) 공식 평가 설정 (교수님 배포본). race_stack 원본 그대로일 때만 바꾸고, 다른 버전이 이미 있으면 건드리지 않는다
+while IFS= read -r f; do
+  rel=${f#$SRC/final_setting/}
+  dst="$WS/$rel"
+  if [ -f "$dst" ] && cmp -s "$f" "$dst"; then
+    echo "$rel: 이미 공식 배포본과 같음"
+    continue
+  fi
+  if [ -f "$dst" ] && run_user "git -C '$WS' cat-file -e 'HEAD:$rel'" 2>/dev/null \
+      && ! run_user "git -C '$WS' show 'HEAD:$rel'" 2>/dev/null | cmp -s - "$dst"; then
+    echo "$rel: 원본도 배포본도 아닌 다른 버전이 있어 그대로 둠 (확인 필요: $dst)"
+    continue
+  fi
+  backup_file "$rel"
+  run_user "mkdir -p '$(dirname "$dst")' && cp '$f' '$dst'"
+  echo "$rel -> $dst (공식 배포본)"
+  case "$rel" in
+    stack_master/*) CHANGED_PKGS="$CHANGED_PKGS stack_master" ;;
+    utilities/nodes/race_manager/*) CHANGED_PKGS="$CHANGED_PKGS race_manager" ;;
+  esac
+done < <(find "$SRC/final_setting" -type f | sort)
+CHANGED_PKGS=$(echo $CHANGED_PKGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
+
+# (d) 실행 스크립트와 제출 문서 (/home/misys 아래)
+if [ -d "$DEMO_DST" ]; then run_user "mv '$DEMO_DST' '$BACKUP/final_demo'"; fi
+run_user "mkdir -p '$DEMO_DST' && cp '$SRC/final_demo/run_demo.sh' '$SRC/exp_tools/tools/init_pf_pose.py' '$DEMO_DST/' && chmod +x '$DEMO_DST/run_demo.sh'"
+echo "run_demo.sh, init_pf_pose.py -> $DEMO_DST/"
+if [ -f "$SRC/final_demo/README.md" ]; then
+  [ -f "$TARGET_HOME/README.md" ] && run_user "cp '$TARGET_HOME/README.md' '$BACKUP/home_README.md'"
+  run_user "cp '$SRC/final_demo/README.md' '$TARGET_HOME/README.md'"
+  echo "final_demo/README.md -> $TARGET_HOME/README.md"
+fi
+
+# ---------------------------------------------------------------- 3) build + check
+step "3/3 빌드 (biased_mppi $CHANGED_PKGS)"
+run_user "source /opt/ros/humble/setup.bash && { [ -f '$WS/install/setup.bash' ] && source '$WS/install/setup.bash' || true; } && \
+  cd '$WS' && colcon build --packages-select biased_mppi $CHANGED_PKGS --cmake-args -DCMAKE_BUILD_TYPE=Release" \
+  || fail "colcon build (위 메시지 확인)"
+
+run_user "source /opt/ros/humble/setup.bash && source '$WS/install/setup.bash' && \
+  test -x \"\$(ros2 pkg prefix biased_mppi)/lib/biased_mppi/biased_mppi_node\" && \
+  test -f \"\$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml\" && \
+  test -f \"\$(ros2 pkg prefix biased_mppi)/share/biased_mppi/launch/biased_mppi_launch.xml\"" \
+  || fail "설치 확인 (biased_mppi_node / 설정 / launch 파일이 없음)"
+SIM_SHARE=$(run_user "source /opt/ros/humble/setup.bash && source '$WS/install/setup.bash' && ros2 pkg prefix stack_master")/share/stack_master/config/SIM/sim.yaml
+cmp -s "$SRC/final_setting/stack_master/config/SIM/sim.yaml" "$SIM_SHARE" \
+  && echo "출발 자세: 공식 sim.yaml 사용 중" || echo "주의: 설치된 sim.yaml 이 공식 배포본과 다릅니다 ($SIM_SHARE)"
+
+echo
+echo "==== [install] 완료 ===="
+echo "실행 (컨테이너 터미널 하나에서):  bash $DEMO_DST/run_demo.sh <장애물 수 1|3|5> [seed]"
+echo "자세한 사용법: $TARGET_HOME/README.md 의 [레이스 스택 사용법]"
+echo "이전 파일: $BACKUP"
