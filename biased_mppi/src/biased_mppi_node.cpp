@@ -1,4 +1,5 @@
 // biased_mppi_node.cpp
+// [담당] 이 파일의 함수는 모두 국소이 담당 (pose_stamp_clock.hpp 의 PoseStampClock 클래스만 이해담 담당)
 //
 // Biased-MPPI (Trevisan & Alonso-Mora, RA-L 2024, "Biased-MPPI: Informing Sampling-Based Model Predictive Control
 // by Fusing Ancillary Controllers") for the ForzaETH race stack, ported to C++ from the authors' reference planner

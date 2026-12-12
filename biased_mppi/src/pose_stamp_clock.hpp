@@ -5,6 +5,7 @@
 #include <deque>
 #include <optional>
 
+// PoseStampClock 클래스는 이해담 담당 (12/06 시계 점프 때 위치 나이 계산 수정, 9df3706). 국소이가 svg_mppi(12/07)와 biased_mppi(12/10)로 옮김
 // A pose header uses the ROS clock. Keep recent ROS-to-steady mappings so
 // a queued pose stamped before a clock step can still retain its real age.
 class PoseStampClock {

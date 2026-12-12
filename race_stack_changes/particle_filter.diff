@@ -1,10 +1,30 @@
 diff --git a/particle_filter/particle_filter/particle_filter.py b/particle_filter/particle_filter/particle_filter.py
-old mode 100755
-new mode 100644
-index 1b90f17..60cfba8
+index 1b90f17..7bdbcd7 100644
 --- a/particle_filter/particle_filter/particle_filter.py
 +++ b/particle_filter/particle_filter/particle_filter.py
-@@ -110,6 +110,41 @@ class ParticleFiler(Node):
+@@ -27,6 +27,7 @@ from rclpy.node import Node
+ # libraries
+ import numpy as np
+ import range_libc
++import os
+ import time
+ from threading import Lock
+ from particle_filter import utils as Utils
+@@ -55,11 +56,13 @@ VAR_REPEAT_ANGLES_EVAL_SENSOR_ONE_SHOT = 3
+ VAR_RADIAL_CDDT_OPTIMIZATIONS = 4
+ 
+ 
++# [8조] 수업 배포 particle_filter.py 를 고친 파일. 아래에 "담당" 주석이 붙은 함수만 고쳤고, 나머지 함수는 원본 그대로임
+ class ParticleFiler(Node):
+     '''
+     This class implements Monte Carlo Localization based on odometry and a laser scanner.
+     '''
+ 
++    # __init__ 함수는 지민혁 담당 (오도메트리 점프 검사·속도 기반 이동량·시계 점프 대응 설정값), pose_stamp 옵션(C6b) 부분은 국소이 담당
+     def __init__(self):
+         super().__init__('particle_filter')
+ 
+@@ -110,6 +113,41 @@ class ParticleFiler(Node):
          self.MOTION_DISPERSION_X     = self.get_parameter('motion_dispersion_x').value
          self.MOTION_DISPERSION_Y     = self.get_parameter('motion_dispersion_y').value
          self.MOTION_DISPERSION_THETA = self.get_parameter('motion_dispersion_theta').value
@@ -46,7 +66,51 @@ index 1b90f17..60cfba8
          
          # various data containers used in the MCL algorithm
          self.MAX_RANGE_PX = None
-@@ -365,19 +400,86 @@ class ParticleFiler(Node):
+@@ -127,6 +165,17 @@ class ParticleFiler(Node):
+         self.last_time = None
+         self.last_stamp = None
+         self.first_sensor_update = True
++        # [8조 12/09 C6b] stamp of the published pose. The pose comes out of update() ~30 ms (PF compute) after the
++        # newest data it used, but was stamped with the publish time, so consumers that compensate the pose age from
++        # its stamp (svg_mppi latency compensation, scan projection of its obstacle guide) under-estimated the delay:
++        # at speed the pose lagged ~0.25 m along the track and walls showed up as obstacles.
++        # 'update_start': stamp = time update() started (follows the PF compute time, also on a slower PC)
++        # 'publish'     : original behaviour
++        # Default 'publish'; PF_STAMP_SCAN=2 in the environment selects 'update_start' (the experiments used that).
++        self.POSE_STAMP = self.declare_parameter(
++            'pose_stamp', 'update_start' if os.environ.get('PF_STAMP_SCAN', '0') == '2' else 'publish').value
++        self.pose_stamp = None
++        self.get_logger().info(f'[C6b] pose stamp: {self.POSE_STAMP}')
+         self.state_lock = Lock()
+ 
+         # cache this to avoid memory allocation in motion model
+@@ -276,6 +325,7 @@ class ParticleFiler(Node):
+         
+         return
+ 
++    # visualize 함수는 원본 코드, 위치 메시지 시각(pose_stamp) 부분만 국소이 담당
+     def visualize(self):
+         '''
+         Publish various visualization messages.
+@@ -286,7 +336,8 @@ class ParticleFiler(Node):
+         if self.pose_pub.get_subscription_count() > 0 and isinstance(self.inferred_pose, np.ndarray):
+             # Publish the inferred pose for visualization
+             ps = PoseStamped()
+-            ps.header.stamp = self.get_clock().now().to_msg()
++            ps.header.stamp = (self.pose_stamp if (self.POSE_STAMP == 'update_start' and self.pose_stamp is not None)
++                               else self.get_clock().now().to_msg())
+             ps.header.frame_id = 'map'
+             ps.pose.position.x = self.inferred_pose[0]
+             ps.pose.position.y = self.inferred_pose[1]
+@@ -351,6 +402,7 @@ class ParticleFiler(Node):
+         self.downsampled_ranges = r
+         self.lidar_initialized = True
+ 
++    # odomCB 함수는 지민혁 담당 (오도메트리 점프 검사, 속도 기반 이동량, 시스템 시계 점프·끊김 대응)
+     def odomCB(self, msg):
+         '''
+         Store deltas between consecutive odometry messages in the coordinate space of the car.
+@@ -365,19 +417,86 @@ class ParticleFiler(Node):
          pose = np.array([position[0], position[1], orientation])
          self.current_speed = msg.twist.twist.linear.x
  
@@ -135,7 +199,15 @@ index 1b90f17..60cfba8
  
          # this topic is slower than lidar, so update every time we receive a message
          self.update()
-@@ -510,9 +612,11 @@ class ParticleFiler(Node):
+@@ -492,6 +611,7 @@ class ParticleFiler(Node):
+         if self.RANGELIB_VAR > 0:
+             self.range_method.set_sensor_model(self.sensor_model_table)
+ 
++    # motion_model 함수는 원본 코드, 속도 기반 이동량 적용 부분만 지민혁 담당
+     def motion_model(self, proposal_dist, action):
+         '''
+         The motion model applies the odometry to the particle distribution. Since there the odometry
+@@ -510,9 +630,11 @@ class ParticleFiler(Node):
          cosines = np.cos(proposal_dist[:,2])
          sines = np.sin(proposal_dist[:,2])
  
@@ -150,3 +222,19 @@ index 1b90f17..60cfba8
  
          proposal_dist[:,:] += self.local_deltas
          proposal_dist[:,0] += np.random.normal(loc=0.0,scale=self.MOTION_DISPERSION_X,size=self.MAX_PARTICLES)
+@@ -695,6 +817,7 @@ class ParticleFiler(Node):
+         # returns the expected value of the pose given the particle distribution
+         return np.dot(self.particles.transpose(), self.weights)
+ 
++    # update 함수는 원본 코드, 계산 시작 시각 기록(pose_stamp) 한 줄만 국소이 담당
+     def update(self):
+         '''
+         Apply the MCL function to update particle filter state. 
+@@ -713,6 +836,7 @@ class ParticleFiler(Node):
+                 observation = np.copy(self.downsampled_ranges).astype(np.float32)
+                 action = np.copy(self.odometry_data)
+                 self.odometry_data = np.zeros(3)
++                self.pose_stamp = self.get_clock().now().to_msg()  # [12/09 C6b] time the update started
+ 
+                 # run the MCL update algorithm
+                 self.MCL(action, observation)

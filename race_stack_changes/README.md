@@ -6,6 +6,7 @@ F1Tenth Gym 시뮬레이터와 race_manager 는 수정하지 않는다 (최종 �
 | 파일 | 패키지 | 바꾼 내용 |
 |---|---|---|
 | `particle_filter/particle_filter/particle_filter.py` | particle_filter (위치 추정) | 오도메트리 이동량 계산 방식 (아래) |
+| (같은 파일) | particle_filter | 위치 메시지 시각 옵션 `pose_stamp` (12/09 국소이, 아래). 최종은 기본값 `publish` (원본 동작) |
 
 원본 대비 변경 내역: `particle_filter.diff` (컨테이너 race_stack 의 `git diff` 결과)
 
@@ -59,3 +60,22 @@ F1Tenth Gym 시뮬레이터와 race_manager 는 수정하지 않는다 (최종 �
   지금까지 run 중 13번 발생. race_manager 는 수정 금지라 기록만 함.
 - (B) 헤어핀 입구에서 MPPI 계산이 50~120 ms (주기 25 ms) 로 늘며 CPU 가 부족해 particle filter 갱신이 밀렸고, 방향이 0.25 rad 뒤처진 뒤 위치를 잃었다.
   남은 위치 추정 위험은 CPU 부족 (다음 과제: particle filter 계산량 / 우선순위).
+
+## particle_filter: 위치 메시지 시각 `pose_stamp` (12/09 국소이, 실험 C6b)
+- `pose_stamp: publish` (기본, 원본 동작): 내보내는 위치의 stamp = 내보내는 시각
+- `pose_stamp: update_start`: stamp = `update()` 를 시작한 시각. 계산 시간(~30 ms)만큼 위치가 더 오래된 것으로 표시된다. 환경변수 `PF_STAMP_SCAN=2` 로 켠다
+- SVG-MPPI 때 위치 나이를 작게 잡아 벽을 장애물로 잘못 보던 문제 대응으로 만들었다 (가짜 장애물 31% → 5~10%).
+  Biased-MPPI 실험(B0~B56)은 `PF_STAMP_SCAN=2` 로 돌렸다.
+
+### 최종 선택: 기본값 `publish` (12/12 지민혁 측정)
+Biased-MPPI B46, 장애물 1/3/5 × seed 7개(8 31 64 256 512 777 1234) × 1회, IMU/odom 노이즈 켬, 평가 방식(첫 충돌 / 10랩 / 180 s), 학교 PC.
+
+| 설정 | 10랩 무충돌 장애물 1 / 3 / 5 | 최고 랩 평균 [s] 1 / 3 / 5 |
+|---|---|---|
+| `publish` (기본) | 7/7, 7/7, 7/7 | 9.82, 10.04, 10.21 |
+| `update_start` (`PF_STAMP_SCAN=2`) | 7/7, 6/7, 6/7 | 9.77, 10.01, 10.15 |
+
+- `update_start` 의 실패 2번은 모두 seed 31 의 7번째 랩, 같은 곳(s 43.1 m, 장애물 충돌)이다. seed 31 (장애물 3·5) 만 모으면 `update_start` 4번 중 4번 실패,
+  `publish` 12번 중 3번 실패 (후진 끈 B46 과 반복 포함). 자세한 결과: `exp_tools/results/1212_final/README.md`
+- 최고 랩은 `update_start` 가 0.03~0.06 s 빠르지만, 순위에는 랩 수(무충돌 연속 랩)가 더 커서 `publish` 를 골랐다.
+  코드 기본값이 이미 `publish` 이고 데모 실행(`final_demo/run_demo.sh`)은 환경변수를 쓰지 않으므로 바꿀 것은 없다.

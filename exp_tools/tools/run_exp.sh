@@ -1,5 +1,7 @@
 #!/bin/bash
 # 실험 1회 실행 (컨테이너 안에서): 시뮬 + svg_mppi + race_manager + 기록/복구 -> DUR 초 후 종료 -> 전광판 PNG
+# [담당] 이 스크립트는 지민혁 담당. init_source=map(지도 좌표 PF 초기화) 부분은 이해담 담당,
+#        mode=biased_mppi 실행·set= 옵션·EXP_GUIDE_DUMP 부분은 국소이 담당
 #
 # 사용 (컨테이너 터미널, misys@):
 #   bash ~/shared_dir/exp_tools/tools/run_exp.sh <tag> [key=value ...]
@@ -44,6 +46,7 @@ if [ "$mode" = mpcc ]; then
   recover=0  # MPCC 실행은 자동 복구(/initialpose 로 옮기기) 없이
 fi
 
+# [이해담 담당] init_source=map: 지도 좌표로 PF 초기화 (데모용)
 if [ "$init_source" != gt ] && [ "$init_source" != map ]; then
   echo "init_source must be gt or map" >&2
   exit 2
@@ -155,6 +158,7 @@ if [ "$mode" = mpcc ]; then  # berlin_sim_launch 의 berlin_start 가 시뮬·PF
   grep -o "Berlin start pose: .*" "$OUT/base.log" | head -1 >> "$OUT/config.txt"
   sleep 2
 elif [ "$pose" = pf ]; then  # 매뉴얼의 2D Pose Estimate 단계: 시작 위치를 particle filter 에 알려줌
+  # [이해담 담당] init_source 에 따라 PF 처음 위치 지정
   if [ "$init_source" = map ]; then
     if ! timeout 60 python3 "$init_script" "${init_args[@]}" > "$OUT/init_pose.log" 2>&1; then
       echo "Map pose initialization failed; see $OUT/init_pose.log" >&2
@@ -178,6 +182,7 @@ start_mppi() {
     grep -q "LIMITS" "$OUT/mppi.log" || echo "warning: MPCC did not report LIMITS in 60 s (see $OUT/mppi.log)"
     return
   fi
+  # [국소이 담당] Biased-MPPI 실행, 시작 후 set= 값 적용
   start mppi ros2 launch biased_mppi biased_mppi_launch.xml params:=$OUT/params.yaml
   # MPPI 가 주행을 시작할 때까지 대기
   for i in $(seq 1 60); do grep -q "Biased-MPPI ready" "$OUT/mppi.log" && break; sleep 1; done
