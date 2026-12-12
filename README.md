@@ -16,6 +16,7 @@
 |---|---|
 | [`biased_mppi/`](biased_mppi/) | 최종 주행 코드: Biased-MPPI ROS 2 패키지 (PR #24, B46 기본 설정 PR #30). 설명: [`biased_mppi/README.md`](biased_mppi/README.md), 실험 기록: [`exp_tools/results/1210_biased/`](exp_tools/results/1210_biased/), [`exp_tools/results/1211_biased/`](exp_tools/results/1211_biased/) |
 | [`final_setting/`](final_setting/) | 교수님이 12/11 배포한 공식 평가 설정 파일 5개 (출발 자세 `sim.yaml`, race_manager 세션 채점). race_stack과 같은 경로 구조 (PR #30) |
+| [`install_final_demo.sh`](install_final_demo.sh), [`final_demo/`](final_demo/) | 최종 제출용 설치 스크립트, 한 줄 실행 스크립트(`run_demo.sh`), 제출 README (아래 '최종 제출') |
 | [`prepare-b46-run.sh`](prepare-b46-run.sh) | WSL에서 장애물 개수와 seed를 주면 컨테이너(`adp-berlin-b46`)에 기본 스택, 파티클 필터 초기 위치, race_manager를 띄우는 주행 준비 스크립트 (컨트롤러는 따로 실행, PR #30) |
 | [`B46 실험결과.md`](B46%20실험결과.md) | B46 장애물 5개, 10랩 seed별 결과 (PR #31) |
 | [`exp_tools/`](exp_tools/) | 공용 측정 도구와 결과 기록. `tools/run_exp.sh` (1회, `mode=biased_mppi`): 평가 방식 실행, IMU/odom·라이다·장애물 노이즈, 기록. `tools/run_cases.sh`: 장애물 1/3/5 × seed 묶음 실행과 요약 표. `mode=mpcc`는 보관한 MPCC용으로 남아 있음. 12/10에 `svg_mppi_exp/`에서 이름을 바꿈 |
@@ -85,5 +86,9 @@ PF_STAMP_SCAN=2 bash ~/shared_dir/exp_tools/tools/run_cases.sh tag=bB mode=biase
    - 트랙 구간·좌표·웨이포인트 번호별로 값을 따로 정하는 하드코딩 금지 (평가 감점)
 
 ## 최종 제출 (12/14)
-- Biased-MPPI 기준으로 `install_final_demo.sh`, 루트 README 평가 항목, `git_commit_history.txt`를 새로 씁니다.
+- 제출 README (공지의 4개 목차): [`final_demo/README.md`](final_demo/README.md). 설치하면 컨테이너의 `/home/misys/README.md` 가 됩니다.
+- 설치: `bash install_final_demo.sh` (`misys:forza_full` 컨테이너 안). `biased_mppi`, 팀 파티클 필터, 공식 평가 설정, `~/final_demo/`(실행 스크립트)를 설치·빌드하고
+  `/home/misys/` 에 `README.md`, `install_final_demo.sh`, `git_commit_history.txt`(`git log --stat`)를 만듭니다.
+- 실행 (조교용, 명령 한 줄): `bash ~/final_demo/run_demo.sh <장애물 수 1|3|5> [seed]`. 시뮬레이터, RViz, PF 초기화, race_manager, Biased-MPPI 를 한 번에 띄우고 `Ctrl+C` 로 모두 끕니다.
+- `.mailmap`: `git log`, `git shortlog`, `git blame` 에 GitHub 계정 대신 팀원 이름이 나오게 합니다.
 - 예전 SVG-MPPI용 설치 스크립트는 `archive/svg_mppi/install_final_demo.sh`에 있습니다.
