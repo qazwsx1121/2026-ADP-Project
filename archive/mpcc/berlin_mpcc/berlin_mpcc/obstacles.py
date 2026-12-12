@@ -54,6 +54,8 @@ WEAVE_FAIL_WINDOW = 5    # ... mark the weave as not executable
 WEAVE_FAIL_COST = 10.0   # cost added to a weave the MPCC failed to execute
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
+# [담당] 이 파일의 함수는 서병수 담당. weave_pairs 함수와 시험용 env 설정 3개(BERLIN_WEAVE_ALL_PAIRS, BERLIN_OBS_MARGIN,
+#        BERLIN_ROOM_WEIGHT)만 지민혁 담당 (12/11~12/12)
 # Weave check between every pair of obstacles, not only neighbours in s order (env BERLIN_WEAVE_ALL_PAIRS,
 # default 1; 0 = neighbours only = behaviour before 12/11). With three obstacles, one far to the side can sit between
 # two close ones in s order; the neighbour-only check then accepted 'left of the first, right of the second'
@@ -235,6 +237,7 @@ class ObstacleField:
         return tuple(sorted((id(o), o.side) for o in self.obstacles if o.confirmed))
 
     # ------------------------------------------------------------- corridor
+    # weave_pairs 함수는 지민혁 담당
     @staticmethod
     def weave_pairs(options, sides):
         """(option, side) pairs to check for a lateral change; options are sorted by s."""
@@ -243,6 +246,7 @@ class ObstacleField:
             return list(itertools.combinations(items, 2))
         return list(zip(items, items[1:]))
 
+    # corridor_function 함수는 서병수 담당 (S자 검사에서 weave_pairs 를 부르는 두 줄만 지민혁)
     def corridor_function(self, car_s, car_n, car_v=0.0):
         """Return f(s_bar) -> (low, high) for the MPCC, deciding passing sides."""
         L = self.track.length
