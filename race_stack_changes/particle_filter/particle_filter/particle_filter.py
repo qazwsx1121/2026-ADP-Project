@@ -56,11 +56,13 @@ VAR_REPEAT_ANGLES_EVAL_SENSOR_ONE_SHOT = 3
 VAR_RADIAL_CDDT_OPTIMIZATIONS = 4
 
 
+# [8조] 수업 배포 particle_filter.py 를 고친 파일. 아래에 "담당" 주석이 붙은 함수만 고쳤고, 나머지 함수는 원본 그대로임
 class ParticleFiler(Node):
     '''
     This class implements Monte Carlo Localization based on odometry and a laser scanner.
     '''
 
+    # __init__ 함수는 지민혁 담당 (오도메트리 점프 검사·속도 기반 이동량·시계 점프 대응 설정값), pose_stamp 옵션(C6b) 부분은 국소이 담당
     def __init__(self):
         super().__init__('particle_filter')
 
@@ -323,6 +325,7 @@ class ParticleFiler(Node):
         
         return
 
+    # visualize 함수는 원본 코드, 위치 메시지 시각(pose_stamp) 부분만 국소이 담당
     def visualize(self):
         '''
         Publish various visualization messages.
@@ -399,6 +402,7 @@ class ParticleFiler(Node):
         self.downsampled_ranges = r
         self.lidar_initialized = True
 
+    # odomCB 함수는 지민혁 담당 (오도메트리 점프 검사, 속도 기반 이동량, 시스템 시계 점프·끊김 대응)
     def odomCB(self, msg):
         '''
         Store deltas between consecutive odometry messages in the coordinate space of the car.
@@ -607,6 +611,7 @@ class ParticleFiler(Node):
         if self.RANGELIB_VAR > 0:
             self.range_method.set_sensor_model(self.sensor_model_table)
 
+    # motion_model 함수는 원본 코드, 속도 기반 이동량 적용 부분만 지민혁 담당
     def motion_model(self, proposal_dist, action):
         '''
         The motion model applies the odometry to the particle distribution. Since there the odometry
@@ -812,6 +817,7 @@ class ParticleFiler(Node):
         # returns the expected value of the pose given the particle distribution
         return np.dot(self.particles.transpose(), self.weights)
 
+    # update 함수는 원본 코드, 계산 시작 시각 기록(pose_stamp) 한 줄만 국소이 담당
     def update(self):
         '''
         Apply the MCL function to update particle filter state. 
