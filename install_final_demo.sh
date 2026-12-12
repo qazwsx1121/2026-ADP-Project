@@ -123,7 +123,7 @@ if [ -f "$SRC/final_demo/README.md" ]; then
 fi
 # 제출물: 이 설치 스크립트 사본, 커밋 기록 (git log --stat, .mailmap 으로 GitHub 계정 대신 팀원 이름 표시)
 if ! [ "$SCRIPT_DIR/install_final_demo.sh" -ef "$TARGET_HOME/install_final_demo.sh" ]; then
-  run_user "cp '$SRC/install_final_demo.sh' '$TARGET_HOME/install_final_demo.sh'"
+  run_user "cp '$SRC/install_final_demo.sh' '$TARGET_HOME/install_final_demo.sh' && chmod +x '$TARGET_HOME/install_final_demo.sh'"
   echo "install_final_demo.sh -> $TARGET_HOME/install_final_demo.sh"
 fi
 if run_user "git -C '$SRC' rev-parse -q --verify HEAD" >/dev/null 2>&1; then
