@@ -75,6 +75,7 @@ Biased-MPPI B46, 장애물 1/3/5 × seed 7개(8 31 64 256 512 777 1234) × 1회,
 | `publish` (기본) | 7/7, 7/7, 7/7 | 9.82, 10.04, 10.21 |
 | `update_start` (`PF_STAMP_SCAN=2`) | 7/7, 6/7, 6/7 | 9.77, 10.01, 10.15 |
 
-- `update_start` 의 실패 2번은 모두 seed 31 의 7번째 랩, 같은 곳(s 43.1 m, 장애물 충돌)이다. 후진을 끈 B46 으로 돌려도 `update_start` 에서는 같은 곳에서 2번 모두 실패했고, `publish` 는 2번 모두 통과했다.
+- `update_start` 의 실패 2번은 모두 seed 31 의 7번째 랩, 같은 곳(s 43.1 m, 장애물 충돌)이다. seed 31 (장애물 3·5) 만 모으면 `update_start` 4번 중 4번 실패,
+  `publish` 12번 중 3번 실패 (후진 끈 B46 과 반복 포함). 자세한 결과: `exp_tools/results/1212_final/README.md`
 - 최고 랩은 `update_start` 가 0.03~0.06 s 빠르지만, 순위에는 랩 수(무충돌 연속 랩)가 더 커서 `publish` 를 골랐다.
   코드 기본값이 이미 `publish` 이고 데모 실행(`final_demo/run_demo.sh`)은 환경변수를 쓰지 않으므로 바꿀 것은 없다.
