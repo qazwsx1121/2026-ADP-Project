@@ -1,5 +1,6 @@
 #!/bin/bash
 # 저장소 내용을 이 PC(수업 컨테이너)에 적용한다. 처음 설치와 업데이트 모두 이 스크립트 하나로.
+# [담당] 이 스크립트는 지민혁 담당, 2)~3) biased_mppi 교체 부분(SVG-MPPI 제거)과 빌드 대상 biased_mppi 는 국소이 담당
 #
 #   1) ~/shared_dir/exp_tools 의 코드 폴더(tools, configs, analysis, report, pylib)와 안내서를 저장소 것으로 갱신
 #      -> runs/, tuning/ 같은 실험·학습 결과는 건드리지 않음
@@ -57,7 +58,7 @@ else
 fi
 chmod +x "$SHARED"/exp_tools/tools/*.sh 2>/dev/null || true
 
-# 2)~3) [12/10] SVG-MPPI 제거: race_stack 의 svg_mppi 는 백업으로 옮기고, biased_mppi 를 저장소 것으로 교체 + 빌드
+# 2)~3) [12/10, 국소이 담당] SVG-MPPI 제거: race_stack 의 svg_mppi 는 백업으로 옮기고, biased_mppi 를 저장소 것으로 교체 + 빌드
 if [ -d "$WS/svg_mppi" ] && ! same "$REPO/svg_mppi" "$WS/svg_mppi"; then
   mkdir -p "$SHARED/exp_tools/backup"
   mv "$WS/svg_mppi" "$SHARED/exp_tools/backup/race_stack_svg_mppi_$STAMP"
