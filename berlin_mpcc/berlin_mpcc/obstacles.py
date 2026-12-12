@@ -54,6 +54,11 @@ WEAVE_FAIL_WINDOW = 5    # ... mark the weave as not executable
 WEAVE_FAIL_COST = 10.0   # cost added to a weave the MPCC failed to execute
 import os as _os
 DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
+# Weave check between every pair of obstacles, not only neighbours in s order (env BERLIN_WEAVE_ALL_PAIRS,
+# default 1; 0 = neighbours only = behaviour before 12/11). With three obstacles, one far to the side can sit between
+# two close ones in s order; the neighbour-only check then accepted 'left of the first, right of the second'
+# 1 m later (12/11 ROS runs: s46.6/46.6/47.6 cluster, 4 of 4 crashed).
+WEAVE_ALL_PAIRS = _os.environ.get('BERLIN_WEAVE_ALL_PAIRS', '1') != '0'
 OBS_SPEED_GAIN = 1.2     # speed cap near obstacles: gain * raceline speed + offset
 OBS_SPEED_OFFSET = 0.5
 OBS_SPEED_MAX = 5.0      # ... and never above this: what lies behind an obstacle is hidden
@@ -224,6 +229,14 @@ class ObstacleField:
         return tuple(sorted((id(o), o.side) for o in self.obstacles if o.confirmed))
 
     # ------------------------------------------------------------- corridor
+    @staticmethod
+    def weave_pairs(options, sides):
+        """(option, side) pairs to check for a lateral change; options are sorted by s."""
+        items = list(zip(options, sides))
+        if WEAVE_ALL_PAIRS:
+            return list(itertools.combinations(items, 2))
+        return list(zip(items, items[1:]))
+
     def corridor_function(self, car_s, car_n, car_v=0.0):
         """Return f(s_bar) -> (low, high) for the MPCC, deciding passing sides."""
         L = self.track.length
@@ -291,7 +304,7 @@ class ObstacleField:
             # accounts for how far the car is from the new side.
             total = sum(opt[4][side] + (LOCK_BREAK_COST if opt[2].locked and opt[2].side != side else 0.0)
                         for opt, side in zip(options, combo))
-            for (a, sa), (b, sb) in zip(zip(options, combo), zip(options[1:], combo[1:])):
+            for (a, sa), (b, sb) in self.weave_pairs(options, combo):
                 if sa == sb:
                     continue
                 if (id(a[2]), id(b[2])) in self.failed_weaves:
@@ -323,7 +336,7 @@ class ObstacleField:
                 # A tight side: pass no faster than the margins allow.
                 self.weave_caps.append((opt[0] - self.front - RAMP_BASE,
                                         opt[1] - self.rear, max(opt[5][side], WEAVE_SPEED_MIN)))
-        for (a, sa), (b, sb) in zip(zip(options, best or ()), zip(options[1:], (best or ())[1:])):
+        for (a, sa), (b, sb) in self.weave_pairs(options, best or ()):
             lateral = max(0.0, sa * (a[3][sa] - b[3][sb]))
             if sa == sb or lateral <= 0.0:
                 continue
