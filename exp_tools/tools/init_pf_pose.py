@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Initialize PF from experiment GT or an explicit Berlin map pose."""
+# [담당] 함수마다 아래 주석. 지도 좌표로 처음 위치 지정(--source map, 데모용)은 이해담, GT 로 지정(실험용)과 /initialpose 발행은 지민혁이 시작
 import argparse
 import math
 import sys
 import time
 
 
+# spin_until 함수는 지민혁 담당
 def spin_until(rclpy, node, cond, timeout):
     t0 = time.monotonic()  # the system clock can jump (WSL2)
     while not cond() and time.monotonic() - t0 < timeout:
@@ -13,6 +15,7 @@ def spin_until(rclpy, node, cond, timeout):
     return cond()
 
 
+# parse_args 함수는 이해담 담당
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=("gt", "map"), default="gt")
@@ -29,6 +32,7 @@ def parse_args(argv):
     return args
 
 
+# gt_pose 함수는 이해담 담당 (실험 도구 전용. 데모 run_demo.sh 는 --source map 만 씀)
 def gt_pose(rclpy, node):
     from nav_msgs.msg import Odometry
 
@@ -43,6 +47,7 @@ def gt_pose(rclpy, node):
         node.destroy_subscription(sub)
 
 
+# initialize 함수는 이해담 담당 (지도 좌표, 확인·재시도), /initialpose 발행·PF 위치 구독·공분산 부분은 지민혁 담당
 def initialize(rclpy, node, args):
     from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 
@@ -70,10 +75,12 @@ def initialize(rclpy, node, args):
     msg.pose.covariance[0] = msg.pose.covariance[7] = 0.01
     msg.pose.covariance[35] = 0.005
 
+    # pf_err 함수는 지민혁 담당
     def pf_err():
         q = got.get("pf")
         return math.hypot(q.pose.position.x - p.x, q.pose.position.y - p.y) if q else float("inf")
 
+    # confirmed 함수는 이해담 담당
     def confirmed():
         if not pf_err() < 1.0:
             return False
@@ -105,6 +112,7 @@ def initialize(rclpy, node, args):
     return 1 if args.source == "map" else 0
 
 
+# main 함수는 이해담 담당 (끝의 노드 정리 두 줄만 지민혁)
 def main():
     argv = sys.argv[1:]
     split = argv.index("--ros-args") if "--ros-args" in argv else len(argv)

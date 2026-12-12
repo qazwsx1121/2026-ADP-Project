@@ -25,7 +25,9 @@ from geometry_msgs.msg import PoseWithCovarianceStamped, PoseArray
 from visualization_msgs.msg import MarkerArray
 
 
+# [담당] 이 파일의 함수는 지민혁 담당. sides 함수와 guide 경로 기록 몇 줄(__init__, on_obs, tick)만 국소이 담당
 class ExpMonitor(Node):
+    # __init__ 함수는 지민혁 담당, guide 경로 구독·장애물 s 기록 부분은 국소이 담당
     def __init__(self):
         super().__init__("exp_monitor")
         self.out_dir = self.declare_parameter("out_dir", "/tmp/exp").value
@@ -136,6 +138,7 @@ class ExpMonitor(Node):
             p = m.poses[-1].pose.position
             self.best_end = (p.x, p.y)
 
+    # on_obs 함수는 지민혁 담당 (장애물 s 저장 한 줄만 국소이)
     def on_obs(self, m):
         obs = [(p.position.x, p.position.y) for p in m.poses]
         if obs != self.obstacles:
@@ -212,6 +215,7 @@ class ExpMonitor(Node):
         self.coll_since = None
         self.last_move_pos, self.last_move_t = None, None
 
+    # tick 함수는 지민혁 담당 (guide_sides 열 한 줄만 국소이)
     def tick(self):
         if self.odom is None:
             return
@@ -257,6 +261,7 @@ class ExpMonitor(Node):
         elif t - self.last_move_t > self.stuck_s:
             self.do_recover("stuck")
 
+    # sides 함수는 국소이 담당
     def sides(self, s_car):
         """for each obstacle 0..4 m ahead: which side the current guide path passes it, and its centre distance"""
         g = self.guide_pts

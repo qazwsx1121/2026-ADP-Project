@@ -43,6 +43,7 @@ from learn_log import trace_metrics  # noqa: E402  [1207_학습1]
 NODE_PARAM = {"obstacle.guide.speed_scale": "guide.speed_scale"}
 
 
+# [담당] 이 파일의 함수는 지민혁 담당. main, objective 의 [1207_학습1] 옵션(여러 seed, 보조 벌점, 로그 CSV) 부분만 국소이 담당
 def flat_name(key):
     if key in NODE_PARAM:
         return NODE_PARAM[key]
@@ -114,6 +115,7 @@ def run_one(a, tag, cfg, obs, seed):
     return out_dir
 
 
+# main 함수는 지민혁 담당, [1207_학습1] 옵션(--seeds, --flip-ref, 벌점, --log-csv) 부분은 국소이 담당
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--space", required=True)
@@ -163,6 +165,7 @@ def main():
         study.enqueue_trial(space["baseline"])
     fails = [0]
 
+    # objective 함수는 지민혁 담당, 여러 seed 평가·보조 벌점 부분은 국소이 담당
     def objective(trial):
         params = suggest(space, trial)
         cfg = os.path.join(gen, f"t{trial.number:04d}.yaml")
