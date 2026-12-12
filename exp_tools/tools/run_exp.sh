@@ -86,7 +86,7 @@ SCAN_NOISE=0; OBS_NOISE=0; ODOM_NOISE=0
 # mode=mpcc: MPCC 와 그 odom 노드가 읽는 토픽 (노이즈가 켜지면 노이즈 토픽)
 IMU_T=/vesc/sensors/imu/raw; [ $ODOM_NOISE = 1 ] && IMU_T=/vesc/sensors/imu/raw_noisy
 SCAN_T=/scan; [ $SCAN_NOISE = 1 ] && SCAN_T=/scan_noisy
-[ "$mode" = mpcc ] && echo "mpcc: imu=$IMU_T scan=$SCAN_T 출발대기=${BERLIN_START_SETTLE:-1.5(기본)} s (odom 노이즈 vnoise/vscale 는 MPCC 에 영향 없음)" >> "$OUT/config.txt"
+[ "$mode" = mpcc ] && echo "mpcc: imu=$IMU_T scan=$SCAN_T 출발대기=${BERLIN_START_SETTLE:-1.5(기본)} s 모든쌍검사=${BERLIN_WEAVE_ALL_PAIRS:-1(기본)} 장애물여유=${BERLIN_OBS_MARGIN:-0.06(기본)} 여유가중치=${BERLIN_ROOM_WEIGHT:-1.0(기본)} (odom 노이즈 vnoise/vscale 는 MPCC 에 영향 없음)" >> "$OUT/config.txt"
 if [ $SCAN_NOISE = 1 ] && [ "$mode" = biased_mppi ]; then  # controller sees /scan_noisy, the simulator keeps the true scan
   sed -i 's#^\(\s*scan_topic:\s*\)/scan\b#\1/scan_noisy#' "$OUT/params.yaml"
   grep -q "scan_topic: /scan_noisy" "$OUT/params.yaml" || { echo "could not switch scan_topic"; exit 1; }

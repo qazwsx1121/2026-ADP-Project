@@ -59,6 +59,8 @@ DEBUG_SIDES = bool(_os.environ.get('DEBUG_SIDES'))
 # two close ones in s order; the neighbour-only check then accepted 'left of the first, right of the second'
 # 1 m later (12/11 ROS runs: s46.6/46.6/47.6 cluster, 4 of 4 crashed).
 WEAVE_ALL_PAIRS = _os.environ.get('BERLIN_WEAVE_ALL_PAIRS', '1') != '0'
+# Test override of the clearance beside obstacles (env BERLIN_OBS_MARGIN [m], default 0.06 above).
+LATERAL_MARGIN = float(_os.environ.get('BERLIN_OBS_MARGIN') or LATERAL_MARGIN)
 OBS_SPEED_GAIN = 1.2     # speed cap near obstacles: gain * raceline speed + offset
 OBS_SPEED_OFFSET = 0.5
 OBS_SPEED_MAX = 5.0      # ... and never above this: what lies behind an obstacle is hidden
@@ -69,6 +71,10 @@ FEASIBLE_EXTRA = 0.10    # a side is passable with this much room to spare
 LOCK_HITS = 5            # detections before a side can be locked
 ROOM_WEIGHT = 1.0        # side choice: metres of shift traded per metre of spare room ...
 ROOM_CAP = 0.6           # ... counting spare room up to this much
+# Side choice: weight of spare room against the lateral shift (env BERLIN_ROOM_WEIGHT, default 1.0 = before 12/11).
+# 3.0 prefers the wide side of an obstacle over a tight one that needs less shift (offline, 12/11: crashes
+# 38 -> 32 on the 154 eval layouts and 38 -> 32 on 144 layouts of other seeds, lap time unchanged).
+ROOM_WEIGHT = float(_os.environ.get('BERLIN_ROOM_WEIGHT') or ROOM_WEIGHT)
 REF_BUFFER = 0.05        # the lateral reference passes this much wider than the bound
 RAMP_BASE = 1.5          # the reference starts shifting RAMP_BASE + RAMP_PER_SPEED * v
 RAMP_PER_SPEED = 0.25    # metres (in s) before the obstacle zone, and returns as fast
