@@ -198,7 +198,7 @@ bash /home/misys/install_final_demo.sh
 | 파일·폴더 | 담당 | 내용 |
 |---|---|---|
 | `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B59 실험 (12/12 B59 채택, 12/13 최종 값은 바로 아래 T17) |
-| `biased_mppi/config/biased_mppi.yaml` 의 최종 값 (T17) | 국소이 (B59 까지의 값), 서병수 (T17: `brake_decel`, `collision_radius`, `min_speed`) | 12/13 후진 끄기 (`min_speed` 0.0, 교수님 공지). 비교: 서병수 seed 41 ~ 60 `exp_tools/results/1213_biased_byeongdsu/`, 학교 PC 21경우 `exp_tools/results/1213_final/` |
+| `biased_mppi/config/biased_mppi.yaml` 의 최종 값 (T17) | 국소이 (B59 까지의 값), 서병수 (T17: `brake_decel`, `collision_radius`, `min_speed`. 저장소 반영 커밋은 지민혁) | 12/13 후진 끄기 (`min_speed` 0.0, 교수님 공지). 비교: 서병수 seed 41 ~ 60 `exp_tools/results/1213_biased_byeongdsu/`, 학교 PC 21경우 `exp_tools/results/1213_final/` |
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
