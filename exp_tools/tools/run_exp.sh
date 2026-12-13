@@ -21,8 +21,9 @@
 #   eval=1             최종 평가 방식: 자동 복구 없음, 첫 충돌(차가 멈춤) / maxlaps 바퀴 / dur 초 중 먼저 오는 것에서 종료
 #   maxlaps=10         eval=1 일 때 이 바퀴 수를 채우면 종료 (평가: 최대 10바퀴 또는 3분)
 #   pose=pf            차량 위치 소스: pf(particle filter, 기본, 최종 평가와 같음) | gt(시뮬 정답, 11/20 이전 결과와 비교할 때). pf면 시작 때 /initialpose 로 측위 초기화
-#   odom=gt            속도 입력: gt(기본 스택 EKF = /car_state/odom_GT 속도 + IMU) | model(GT 없음: EKF 끄고 model_odom.py =
-#                      우리 /drive 명령 + 시뮬 속도 제어 모델 + IMU 각속도. 최종 평가는 odom_GT 사용 금지)
+#   odom=model         속도 입력: model(기본, GT 없음: EKF 끄고 model_odom.py = 우리 /drive 명령 + 시뮬 속도 제어 모델
+#                      + IMU 각속도. 최종 평가는 odom_GT 사용 금지) | gt(기본 스택 EKF = /car_state/odom_GT 속도 + IMU, 비교용).
+#                      mode=mpcc 는 기본 gt (MPCC 는 EKF 를 쓰지 않음)
 #   init_source=gt     PF 초기 자세 출처: gt(실험 기본값) | map(데모: init_x, init_y[m], init_yaw[rad] 필요)
 #   race_first=1       1: race_manager 를 먼저 켜고 첫 장애물 배치가 끝난 뒤 svg_mppi 를 켬 (race_manager 가 장애물 후보 계산에 ~3 s 걸려
 #                      그동안 차가 달리면 첫 장애물이 차 위에 생기는 문제 회피). 0: 예전 순서 (svg_mppi 먼저)
@@ -34,7 +35,7 @@
 
 TAG=${1:-run}; shift
 dur=120; params=""; mode=biased_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
-onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; odom=gt; eval=0; maxlaps=10; race_first=1
+onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; odom=; eval=0; maxlaps=10; race_first=1
 vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
 init_source=gt; init_x=""; init_y=""; init_yaw=""; mspeed=8.0; stall=0
 for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
@@ -68,6 +69,7 @@ EXP=~/shared_dir/exp_tools
 OUT=$EXP/runs/$(date +%Y%m%d_%H%M%S)_$TAG
 mkdir -p "$OUT"
 WPNTS=~/forza_ws/race_stack/stack_master/maps/berlin/global_waypoints.json
+[ -z "$odom" ] && { [ "$mode" = mpcc ] && odom=gt || odom=model; }
 echo "tag=$TAG dur=$dur params=$params mode=$mode mspeed=$mspeed stall=$stall obs=$obs seed=$seed gui=$gui recover=$recover set=$set sched=$sched debug=$debug dbgp=$dbgp onoise=$onoise orot=$orot odyn=$odyn nseed=$nseed snoise=$snoise sdrop=$sdrop sghost=$sghost vnoise=$vnoise vscale=$vscale gnoise=$gnoise gbias=$gbias ynoise=$ynoise ydrift=$ydrift pose=$pose odom=$odom race_first=$race_first eval=$eval maxlaps=$maxlaps" | tee "$OUT/config.txt"
 if [ "$init_source" = map ]; then
   printf 'init_source=map init_x=%s init_y=%s init_yaw=%s\n' "$init_x" "$init_y" "$init_yaw" >> "$OUT/config.txt"
