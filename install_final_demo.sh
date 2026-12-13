@@ -5,7 +5,7 @@
 #   1) 소스 준비: 이 스크립트가 저장소 안에 있으면 그 저장소를, 아니면 GitHub 에서 /home/misys/2026-ADP-Project 로 받는다
 #   2) 파일 설치 (바꾸기 전 파일은 /home/misys/forza_ws/backup_final_demo_<시각>/ 에 보관)
 #      biased_mppi/            (8조 주행 노드 패키지)          -> race_stack/biased_mppi
-#      race_stack_changes/     (수업 스택에서 고친 파일: 파티클 필터) -> race_stack/ 같은 경로에 덮어씀
+#      race_stack_changes/     (수업 스택에서 고친 파일: 파티클 필터, GT 없는 오도메트리) -> race_stack/ 같은 경로에 덮어씀
 #      final_setting/          (교수님 12/11 배포 공식 평가 설정: sim.yaml, race_manager) -> race_stack/ 같은 경로
 #                              race_stack 원본(git HEAD)과 같을 때만 바꾼다. 이미 다른 버전이 있으면 그대로 두고 알린다
 #      final_demo/             (실행 스크립트, 제출 README, 데모 영상) -> /home/misys/final_demo, /home/misys/README.md, /home/misys/final_demo.mp4
@@ -80,13 +80,14 @@ if [ -d "$WS/biased_mppi" ]; then run_user "mv '$WS/biased_mppi' '$BACKUP/biased
 run_user "cp -r '$SRC/biased_mppi' '$WS/biased_mppi'"
 echo "biased_mppi -> $WS/biased_mppi"
 
-# (b) 수업 스택에서 고친 파일 (파티클 필터)
+# (b) 수업 스택에서 고친 파일 (파티클 필터, GT 없는 오도메트리: EKF 끄는 launch 인자, berlin_sim_launch, berlin_start, berlin_model_odom)
 while IFS= read -r f; do
   rel=${f#$SRC/race_stack_changes/}
   backup_file "$rel"
   run_user "mkdir -p '$(dirname "$WS/$rel")' && cp '$f' '$WS/$rel'"
   echo "$rel -> $WS/$rel"
-  CHANGED_PKGS="$CHANGED_PKGS ${rel%%/*}"
+  case $rel in utilities/nodes/*) pkg=$(echo "$rel" | cut -d/ -f3) ;; *) pkg=${rel%%/*} ;; esac  # 예: frenet_odom_republisher
+  CHANGED_PKGS="$CHANGED_PKGS $pkg"
 done < <(find "$SRC/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff" | sort)
 
 # (c) 공식 평가 설정 (교수님 배포본). race_stack 원본 그대로일 때만 바꾸고, 다른 버전이 이미 있으면 건드리지 않는다

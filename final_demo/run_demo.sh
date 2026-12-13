@@ -2,8 +2,9 @@
 # run_demo.sh — 8조 최종 레이스 스택을 터미널 하나에서 한 번에 실행한다 (misys:final_demo 컨테이너 안).
 #   bash ~/final_demo/run_demo.sh <장애물 수 0|1|3|5> [seed, 기본 2026]
 # 순서
-#   1) 레이스 스택: F1Tenth Gym 시뮬레이터 + RViz + 파티클 필터 (stack_master base_system_launch.xml, pose_source:=pf)
-#   2) 파티클 필터 초기 위치 = 공식 출발 자세 (설치된 sim.yaml 의 sx, sy, stheta). GT 는 쓰지 않는다
+#   1) 레이스 스택: F1Tenth Gym 시뮬레이터 + RViz + 파티클 필터 (stack_master berlin_sim_launch.xml = base_system_launch.xml pose_source:=pf use_ekf:=false)
+#      EKF(/car_state/odom_GT 속도를 씀)는 띄우지 않고 berlin_model_odom(주행 명령 + IMU)이 /early_fusion/odom 을 냄
+#   2) 파티클 필터 초기 위치 = 공식 출발 자세 (berlin_start: 설치된 sim.yaml 의 sx, sy, stheta). GT 는 쓰지 않는다
 #   3) race_manager: 장애물 배치, 랩 기록판
 #   4) Biased-MPPI 주행 노드
 # 끝내기: 이 터미널에서 Ctrl+C (모두 종료). 로그와 결과: ~/final_demo/logs/<시각>_o<장애물>_s<seed>/
@@ -21,7 +22,7 @@ LOG=$HERE/logs/$(date +%Y%m%d_%H%M%S)_o${obs}_s${seed}
 mkdir -p "$LOG"
 
 # 이전 실행이 남아 있으면 정리
-pat='ros2 launch (stack_master base_system_launch.xml|biased_mppi biased_mppi_launch.xml|race_manager race_manager_launch.xml)'
+pat='ros2 launch (stack_master (base_system|berlin_sim)_launch.xml|biased_mppi biased_mppi_launch.xml|race_manager race_manager_launch.xml)'
 if pgrep -f "$pat" >/dev/null; then
   echo "이전 실행을 끕니다..."
   pkill -INT -f "$pat"
@@ -45,18 +46,15 @@ stop_all() {
 }
 trap stop_all INT TERM EXIT
 
-SIM=$(ros2 pkg prefix stack_master)/share/stack_master/config/SIM/sim.yaml
-read -r X Y YAW < <(python3 -c '
-import sys, yaml
-p = yaml.safe_load(open(sys.argv[1]))["bridge"]["ros__parameters"]
-print(p["sx"], p["sy"], p["stheta"])' "$SIM") || { echo "출발 자세를 읽지 못함: $SIM"; exit 1; }
-
 start_base() {
-  echo "[1/4] 레이스 스택 시작 (시뮬레이터, RViz, 파티클 필터)..."
-  start base ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
-  timeout 60 ros2 topic echo --once --field header /scan sensor_msgs/msg/LaserScan >/dev/null 2>&1 || return 1
-  echo "[2/4] 파티클 필터 초기 위치 = 공식 출발 자세 (x $X, y $Y, yaw $YAW)"
-  timeout 60 python3 "$HERE/init_pf_pose.py" --source map --x="$X" --y="$Y" --yaw="$YAW" >"$LOG/init_pose.log" 2>&1
+  echo "[1/4] 레이스 스택 시작 (시뮬레이터, RViz, 파티클 필터, GT 없는 오도메트리)..."
+  start base ros2 launch stack_master berlin_sim_launch.xml
+  # berlin_start: 시뮬레이터와 파티클 필터를 공식 출발 자세(sim.yaml)로 맞추고 끝남 (자체 제한 30 s)
+  for i in $(seq 100); do grep -q "berlin_start.*process has finished cleanly" "$LOG/base.log" 2>/dev/null && break; sleep 0.5; done
+  grep -q "berlin_start.*process has finished cleanly" "$LOG/base.log" || return 1
+  pgrep -f "lib/robot_localization/ekf_node" >/dev/null && { echo "      EKF 가 떠 있음 (GT 속도 사용): race_stack_changes 가 설치되지 않음"; return 1; }
+  pgrep -f "berlin_model_odom" >/dev/null || { echo "      berlin_model_odom 이 뜨지 않음"; return 1; }
+  echo "[2/4] 파티클 필터 초기 위치 = 공식 출발 자세 ($(grep -o 'Berlin start pose: .*' "$LOG/base.log" | head -1))"
 }
 if ! start_base; then
   echo "      파티클 필터 초기화가 끝나지 않아 레이스 스택을 한 번 다시 띄웁니다"

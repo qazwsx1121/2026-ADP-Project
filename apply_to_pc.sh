@@ -86,7 +86,8 @@ if [ -d "$REPO/race_stack_changes" ]; then
       [ -f "$SHARED/exp_tools/backup/race_stack_orig/$rel" ] || cp "$dst" "$SHARED/exp_tools/backup/race_stack_orig/$rel"
     fi
     mkdir -p "$(dirname "$dst")"; cp "$f" "$dst"
-    CHANGED_PKGS="$CHANGED_PKGS ${rel%%/*}"
+    case $rel in utilities/nodes/*) pkg=$(echo "$rel" | cut -d/ -f3) ;; *) pkg=${rel%%/*} ;; esac  # 예: frenet_odom_republisher
+    CHANGED_PKGS="$CHANGED_PKGS $pkg"
   done < <(find "$REPO/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff")
   CHANGED_PKGS=$(echo $CHANGED_PKGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
   echo "[4/4] race_stack 에 반영: $CHANGED_PKGS (원본은 $SHARED/exp_tools/backup/race_stack_orig/)"

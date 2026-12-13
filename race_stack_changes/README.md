@@ -7,6 +7,13 @@ F1Tenth Gym 시뮬레이터와 race_manager 는 수정하지 않는다 (최종 �
 |---|---|---|
 | `particle_filter/particle_filter/particle_filter.py` | particle_filter (위치 추정) | 오도메트리 이동량 계산 방식 (아래) |
 | (같은 파일) | particle_filter | 위치 메시지 시각 옵션 `pose_stamp` (12/09 국소이, 아래). 최종은 기본값 `publish` (원본 동작) |
+| `stack_master/launch/berlin_sim_launch.xml` (새 파일) | stack_master | GT 없는 시작: base_system(pose_source pf, `use_ekf:=false`) + `berlin_model_odom` + `berlin_start` (서병수, 아래) |
+| `stack_master/stack_master/berlin_model_odom.py` (새 파일) | stack_master | EKF 대신 `/early_fusion/odom`: 주행 명령 + 시뮬 속도 제어기 모델 + IMU (서병수). 출발 순간 처리 (국소이) |
+| `stack_master/stack_master/berlin_start.py` (새 파일) | stack_master | 시뮬레이터·파티클 필터를 `sim.yaml` 공식 출발 자세로 맞춤 (서병수) |
+| `stack_master/setup.py`, `stack_master/package.xml` | stack_master | 위 두 노드 등록, 의존성 |
+| `stack_master/launch/base_system_launch.xml` | stack_master | 인자 `use_ekf`(기본 true), `ekf_odom_topic` 을 아래 launch 로 넘김 |
+| `utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml` | frenet_odom_republisher | `use_ekf:=false` 면 EKF 를 띄우지 않음 |
+| `state_estimation/launch/ekf_launch.py` | state_estimation | 인자 `ekf_odom_topic`(기본 `/car_state/odom_GT`, 원래 동작) |
 
 원본 대비 변경 내역: `particle_filter.diff` (컨테이너 race_stack 의 `git diff` 결과)
 
@@ -79,3 +86,13 @@ Biased-MPPI B46, 장애물 1/3/5 × seed 7개(8 31 64 256 512 777 1234) × 1회,
   `publish` 12번 중 3번 실패 (후진 끈 B46 과 반복 포함). 자세한 결과: `exp_tools/results/1212_final/README.md`
 - 최고 랩은 `update_start` 가 0.03~0.06 s 빠르지만, 순위에는 랩 수(무충돌 연속 랩)가 더 커서 `publish` 를 골랐다.
   코드 기본값이 이미 `publish` 이고 데모 실행(`final_demo/run_demo.sh`)은 환경변수를 쓰지 않으므로 바꿀 것은 없다.
+
+## GT 없는 오도메트리와 출발 (12/13 서병수, 출발 순간 처리 국소이)
+
+최종 평가는 주행 중 GT 사용을 금지한다. 수업 기본 EKF(`ekf_sim.yaml`, 고치지 않음)는 `/car_state/odom_GT` 의 속도(vx, vy)를 입력으로 쓰고, EKF 출력
+`/early_fusion/odom` 은 파티클 필터 이동량과 `/car_state/odom` 속도(주행 노드 입력)로 들어간다.
+`berlin_sim_launch.xml` 은 EKF 를 띄우지 않고(`use_ekf:=false`) `berlin_model_odom` 이 같은 토픽을 내며, `berlin_start` 가 출발 위치를 `sim.yaml` 공식 출발 자세로 맞춘다.
+- 원리와 서병수 시험 결과: `exp_tools/results/1213_biased_byeongdsu/gtfree_odom/README.md` (브랜치 `1213_biased_gtfree_odom`), 원본 diff `archive/mpcc/berlin_mpcc/race_stack/race_stack.diff`.
+- 출발 순간 처리 (국소이, 브랜치 `1212_biasedmppi_B59_pr` 의 `exp_tools/results/1211_biased/README.md` 12/13 절): 시뮬레이터가 첫 명령을 0~1.05 s 늦게 받는 동안 모델이 속도를 올리면 파티클 필터가 앞으로 튀어 0랩이 됐다.
+  IMU 가속도로 출발을 확인한 뒤에만 속도를 올리고, 명령이 늦게 오면 IMU 가속도로 계산하고(첫 스텝의 튀는 값은 ±1.2 a_max 로 자름).
+- `base_system_launch.xml` 의 `use_ekf` 기본값은 true 라서 원래 실행 방법의 동작은 그대로다. 비교 실험: `run_exp.sh odom=ekf`.
