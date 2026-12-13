@@ -127,7 +127,9 @@ bash /home/misys/install_final_demo.sh
 
 ### 1. 새 패키지 `biased_mppi` (주행 코드: 플래너 겸 컨트롤러 1개)
 - 위치: `race_stack/biased_mppi/` (원본: 저장소 `biased_mppi/`). 노드 `biased_mppi_node`, 실행 `biased_mppi_launch.xml`, 설정 `config/biased_mppi.yaml`
-- 최종 설정: 국소이의 실험 B59 (B46 + 보이는 레이스라인 길이에 따른 속도 상한 `vis_decel` + 샘플 2000) 에서 **후진을 끔** (`vehicle.min_speed` 0.0) 〔TODO 최종 선택: T17 이면 서병수 튜닝 `brake_decel` 8.0, `collision_radius` 0.16 추가〕
+- 최종 설정: 서병수의 튜닝 T17 (저장소 `exp_tools/results/1213_biased_byeongdsu/configs/T17_k2000.yaml`). 국소이의 실험 B59 (B46 + 보이는 레이스라인 길이에 따른 속도 상한 `vis_decel` + 샘플 2000) 에서 세 값을 바꿨습니다.
+  **후진을 끔** (`vehicle.min_speed` -0.4 → 0.0), 조향한 호를 따라 막히지 않은 거리로 정하는 예측 속도 상한 √(2 · `brake_decel` · (거리 − 0.3)) 의 `mppi.brake_decel` 6.0 → 8.0,
+  차체 충돌 원 반지름 `vehicle.collision_radius` 0.17 → 0.16 m (차 폭의 절반 0.155 m)
 - 입력 `/scan`, `/car_state/odom`(파티클 필터 위치), `/global_waypoints_scaled`(레이스라인) → 출력 `/drive` (조향, 속도)
 - 알고리즘: Trevisan & Alonso-Mora, "Biased-MPPI" (IEEE RA-L 2024) 의 공식 구현(tud-amr/mppi_torch, simple 모드)을 C++ 로 옮김.
   매 주기(40 Hz) 조향·속도 입력열 샘플을 차량 모델로 예측하고, 비용(충돌, 벽·장애물 여유, 레이스라인 거리, 속도)으로 가중 평균해 하나의 명령을 냅니다.
@@ -170,14 +172,14 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 36개 (12/13 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 37개 (12/13 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
 
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
 |---|---|---|---|
 | 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행, 제출 README), `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/` (SVG-MPPI 튜닝, 헤어핀 가이드, 학습), `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
 | 국소이 | `biased_mppi/` 주행 노드 전체와 설정 (B0 ~ B59), 파티클 필터 `pose_stamp` 옵션 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `B46·B59 실험결과.md`, 학습 도구 `learn_grid.py`, `learn_log.py`, `speed_sweep.py` | `archive/svg_mppi/` 일부 (SVG-MPPI 노드 개선과 학습 결과) |
-| 서병수 | 〔TODO: T17 채택 시 `biased_mppi.yaml` 최종 값〕 | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
+| 서병수 | `biased_mppi/config/biased_mppi.yaml` 의 최종 값 T17 (B59 에서 `brake_decel` 8.0, `collision_radius` 0.16, 후진 끔) | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
 | 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
 
 ### 폴더 이름이 바뀐 기록 (`git_commit_history.txt` 에 옛 경로가 나오는 이유)
@@ -195,8 +197,8 @@ bash /home/misys/install_final_demo.sh
 ### 최종 코드 (주행에 쓰는 것)
 | 파일·폴더 | 담당 | 내용 |
 |---|---|---|
-| `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B59 실험 (12/12 B59 채택) |
-| `biased_mppi/config/biased_mppi.yaml` 의 최종 값 | 국소이 (B59) 〔TODO: T17 이면 서병수 (`brake_decel`, `collision_radius`) 추가〕 | 12/13 후진 끄기 (`min_speed` 0.0), 학교 PC 비교: `exp_tools/results/1213_final/` 〔TODO〕 |
+| `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B59 실험 (12/12 B59 채택, 12/13 최종 값은 바로 아래 T17) |
+| `biased_mppi/config/biased_mppi.yaml` 의 최종 값 (T17) | 국소이 (B59 까지의 값), 서병수 (T17: `brake_decel`, `collision_radius`, `min_speed`. 저장소 반영 커밋은 지민혁) | 12/13 후진 끄기 (`min_speed` 0.0, 교수님 공지). 비교: 서병수 seed 41 ~ 60 `exp_tools/results/1213_biased_byeongdsu/`, 학교 PC 21경우 `exp_tools/results/1213_final/` |
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
@@ -241,18 +243,22 @@ best lap time 은 랩 수가 가장 많은 session(highest lap count) 안에서 
 
 | 항목 | 값 |
 |---|---|
-| obs1_best_lap_time | 〔TODO〕 s |
-| obs1_highest_lap_count | 〔TODO〕 |
-| obs3_best_lap_time | 〔TODO〕 s |
-| obs3_highest_lap_count | 〔TODO〕 |
-| obs5_best_lap_time | 〔TODO〕 s |
-| obs5_highest_lap_count | 〔TODO〕 |
+| obs1_best_lap_time | 9.41 s |
+| obs1_highest_lap_count | 10 |
+| obs3_best_lap_time | 9.641 s |
+| obs3_highest_lap_count | 10 |
+| obs5_best_lap_time | 9.84 s |
+| obs5_highest_lap_count | 10 |
 
-| 영상 순서 | 장애물 | seed | 영상 안 시각 | 공식 기록 파일 (저장소 `exp_tools/results/1213_final/demo/`) |
-|---|---|---|---|---|
-| 1 | 1 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
-| 2 | 3 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
-| 3 | 5 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
+| 영상 순서 | 장애물 | seed | 실행 명령 | 영상 안 시각 (계측 시작 ~ 10랩 끝) | 충돌 | 공식 기록 파일 (저장소 `exp_tools/results/1213_final/demo/`) |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 31 | `bash ~/final_demo/run_demo.sh 1 31` | 0:03 ~ 1:40 | 0 | `o1_s31_race_result_20261213_161348.json` (`.png`) |
+| 2 | 3 | 31 | `bash ~/final_demo/run_demo.sh 3 31` | 1:44 ~ 3:25 | 0 | `o3_s31_race_result_20261213_160721.json` (`.png`) |
+| 3 | 5 | 512 | `bash ~/final_demo/run_demo.sh 5 512` | 3:29 ~ 5:12 | 0 | `o5_s512_race_result_20261213_160925.json` (`.png`) |
 
-- 영상: `/home/misys/final_demo.mp4` (장애물 1, 3, 5 개 순서로 이어 붙임. 왼쪽 race_manager 기록판, 오른쪽 RViz)
-- 참고 (개발 중 측정, 실험 도구 `exp_tools`, IMU/odom 노이즈 켬, 첫 충돌에서 종료): 〔TODO 최종 설정의 학교 PC 21경우 결과 요약〕
+- 영상: `/home/misys/final_demo.mp4` (5분 15초, 장애물 1, 3, 5 개 순서로 이어 붙임. 왼쪽 race_manager 기록판, 오른쪽 RViz). 2026-12-13 학교 PC, 최종 설정 T17
+- 세 주행 모두 첫 session 에서 10랩을 채워 session 이 끝났습니다 (기록판 "SESSION 1 ENDED 10 laps"). 그래서 highest lap count 는 10 이고 best lap 은 그 session 안의 값입니다.
+- 같은 날 T17 로 돌린 공식 주행 18개 (장애물 1개 8번, 3개 5번, 5개 5번)가 모두 첫 session 10랩 무충돌이었고, 그중 장애물 수마다 최고 랩이 가장 짧은 주행을 영상에 넣었습니다 (목록: `exp_tools/results/1213_final/README.md` 4절).
+- 참고 (개발 중 측정, 실험 도구 `exp_tools`, IMU/odom 노이즈 켬, 첫 충돌에서 종료): T17 학교 PC 21경우 (장애물 1 / 3 / 5 개 × seed 8, 31, 64, 256, 512, 777, 1234, 경우마다 1회)
+  19/21 완주 (장애물 1개 7/7, 3개 5/7, 5개 7/7), 최고 랩 평균 9.601 / 9.798 / 9.938 s. 실패 2번은 장애물 3개 seed 8, 256 의 s ≈ 18 ~ 20 m 장애물 충돌.
+  같은 조건 B59NR (후진만 끈 B59) 도 19/21. 자세한 표: `exp_tools/results/1213_final/README.md`, 서병수 seed 41 ~ 60 비교: `exp_tools/results/1213_biased_byeongdsu/README.md`
