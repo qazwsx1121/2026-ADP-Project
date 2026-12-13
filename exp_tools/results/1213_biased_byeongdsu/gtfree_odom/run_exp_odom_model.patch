@@ -1,0 +1,45 @@
+--- a/run_exp.sh	2026-12-13 19:55:15.456504990 +0900
++++ b/run_exp.sh	2026-12-13 19:55:23.131138942 +0900
+@@ -35,11 +35,15 @@
+ TAG=${1:-run}; shift
+ dur=120; params=""; mode=biased_mppi; obs=0; seed=2026; gui=0; recover=1; set=""; sched=""; debug=0; dbgp=0; dbgn=400
+ onoise=0; orot=0; odyn=0; nseed=0; snoise=0; sdrop=0; sghost=0; pose=pf; eval=0; maxlaps=10; race_first=1
++odom=ekf   # [서병수] biased_mppi 의 속도 출처: ekf(수업 스택 기본, EKF 가 /car_state/odom_GT 속도를 씀) | model(EKF 끔, 명령·IMU odom, GT 없음. mode=mpcc 와 같은 시작 방식)
+ vnoise=0; vscale=0; gnoise=0; gbias=0; ynoise=0; ydrift=0
+ init_source=gt; init_x=""; init_y=""; init_yaw=""; mspeed=8.0; stall=0
+ for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done   # key=value (값에 공백이 있어도 됨)
+ [ "$eval" = 1 ] && recover=0   # 평가 방식: 충돌하면 그 run 은 끝 (사람이 옮기지 않음)
+ [ "$mode" = biased_mppi ] || [ "$mode" = mpcc ] || { echo "mode must be biased_mppi or mpcc" >&2; exit 2; }
++[ "$odom" = ekf ] || [ "$odom" = model ] || { echo "odom must be ekf or model" >&2; exit 2; }
++GTFREE=0; { [ "$mode" = mpcc ] || [ "$odom" = model ]; } && GTFREE=1   # 1: berlin_sim_launch (EKF 끔, berlin_model_odom, berlin_start 출발)
++[ $GTFREE = 1 ] && [ "$pose" != pf ] && { echo "odom=model 은 pose=pf 만" >&2; exit 2; }
+ if [ "$mode" = mpcc ]; then
+   [ "$pose" = pf ] || { echo "mode=mpcc 는 pose=pf 만 지원합니다 (MPCC 는 파티클 필터 위치를 씀)" >&2; exit 2; }
+   [ "$init_source" = gt ] || { echo "mode=mpcc: 출발 위치는 berlin_start(sim.yaml) 가 정하므로 init_source 는 쓰지 않습니다" >&2; exit 2; }
+@@ -120,7 +124,7 @@
+ pkill -f mpcc_node.py 2>/dev/null; pkill -f berlin_model_odom 2>/dev/null; pkill -f berlin_start 2>/dev/null; sleep 2
+ 
+ [ "$pose" = gt ] || [ "$pose" = pf ] || { echo "pose must be gt or pf"; exit 1; }
+-if [ "$mode" = mpcc ]; then
++if [ $GTFREE = 1 ]; then
+   start base ros2 launch stack_master berlin_sim_launch.xml imu_topic:=$IMU_T   # base_system(pf, EKF 끔) + 명령·IMU odom + berlin_start
+ else
+   start base ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=$pose
+@@ -132,7 +136,7 @@
+ # 시뮬 준비 대기
+ for i in $(seq 1 60); do ros2 topic list 2>/dev/null | grep -q /global_waypoints_scaled && break; sleep 1; done
+ sleep 3
+-if [ $ODOM_NOISE = 1 ] && [ "$mode" = mpcc ]; then
++if [ $ODOM_NOISE = 1 ] && [ $GTFREE = 1 ]; then
+   # MPCC: EKF 없음. 노이즈 노드가 /vesc/sensors/imu/raw_noisy 를 내고, berlin_model_odom(imu_topic)·MPCC(BERLIN_IMU_TOPIC)가 그것을 읽음
+   start odomnoise python3 $EXP/tools/odom_imu_noise.py --ros-args -p vsig:=$vnoise -p vscale:=$vscale -p gsig:=$gnoise \
+     -p gbias:=$gbias -p ysig:=$ynoise -p ydrift:=$ydrift -p seed:=$nseed
+@@ -152,7 +156,7 @@
+   sleep 2
+   pgrep -f "lib/robot_localization/ekf_node" >/dev/null || { echo "ERROR: noisy EKF did not start (see $OUT/ekf.log)"; exit 1; }
+ fi
+-if [ "$mode" = mpcc ]; then  # berlin_sim_launch 의 berlin_start 가 시뮬·PF 를 sim.yaml 출발 자세로 맞춤 -> 끝날 때까지 대기
++if [ $GTFREE = 1 ]; then  # berlin_sim_launch 의 berlin_start 가 시뮬·PF 를 sim.yaml 출발 자세로 맞춤 -> 끝날 때까지 대기
+   for i in $(seq 1 80); do grep -q "berlin_start.*process has finished cleanly" "$OUT/base.log" && break; sleep 0.5; done  # berlin_start 자체 제한 30 s 보다 길게
+   grep -q "berlin_start.*process has finished cleanly" "$OUT/base.log" || { echo "ERROR: berlin_start did not finish (see $OUT/base.log)"; exit 1; }
+   grep -o "Berlin start pose: .*" "$OUT/base.log" | head -1 >> "$OUT/config.txt"

@@ -48,9 +48,12 @@ run_user() { "${AS_USER[@]}" bash -c "$1"; }
 # ---------------------------------------------------------------- 1) source
 step "1/3 소스 준비"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-if [ -f "$SCRIPT_DIR/biased_mppi/package.xml" ] && [ -d "$SCRIPT_DIR/final_setting" ]; then
+# 받아 둔 저장소는 misys 소유일 때만 그대로 쓴다. root 가 받은 저장소(예: /root/2026-ADP-Project)는 misys 가 읽지 못하거나
+# git 이 "dubious ownership" 으로 거부해서 (git_commit_history.txt 가 빠짐) GitHub 에서 misys 로 새로 받는다
+if [ -f "$SCRIPT_DIR/biased_mppi/package.xml" ] && [ -d "$SCRIPT_DIR/final_setting" ] \
+    && [ "$(stat -c %U "$SCRIPT_DIR")" = "$TARGET_USER" ]; then
   SRC=$SCRIPT_DIR
-  echo "저장소 사용: $SRC ($(git -C "$SRC" log --oneline -1 2>/dev/null || echo 'git 정보 없음'))"
+  echo "저장소 사용: $SRC ($(run_user "git -C '$SRC' log --oneline -1" 2>/dev/null || echo 'git 정보 없음'))"
 else
   command -v git >/dev/null || { apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git; }
   SRC=$TARGET_HOME/2026-ADP-Project
@@ -61,7 +64,7 @@ else
   else
     run_user "git clone '$REPO_URL' '$SRC' && git -C '$SRC' checkout '$REF'"
   fi
-  echo "GitHub 에서 받음: $SRC ($(git -C "$SRC" log --oneline -1))"
+  echo "GitHub 에서 받음: $SRC ($(run_user "git -C '$SRC' log --oneline -1"))"
 fi
 for f in biased_mppi/package.xml biased_mppi/src/biased_mppi_node.cpp final_demo/run_demo.sh exp_tools/tools/init_pf_pose.py; do
   [ -f "$SRC/$f" ] || fail "$f 가 소스에 없습니다"
@@ -134,6 +137,8 @@ fi
 if run_user "git -C '$SRC' rev-parse -q --verify HEAD" >/dev/null 2>&1; then
   run_user "git -C '$SRC' log --stat > '$TARGET_HOME/git_commit_history.txt'"
   echo "git log --stat -> $TARGET_HOME/git_commit_history.txt ($(run_user "git -C '$SRC' log --oneline -1"))"
+else
+  echo "주의: $SRC 의 git 기록을 읽지 못해 git_commit_history.txt 를 만들지 못했습니다"
 fi
 
 # ---------------------------------------------------------------- 3) build + check

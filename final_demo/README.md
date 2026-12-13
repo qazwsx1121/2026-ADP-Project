@@ -164,6 +164,7 @@ bash /home/misys/install_final_demo.sh
   출발 순간 처리 (국소이): IMU 가속도로 차가 실제로 출발했는지 확인한 뒤에 속도를 올리고, 명령이 늦게 도착하면 그동안은 IMU 가속도로 속도를 계산합니다
   (시뮬레이터가 첫 명령을 늦게 받으면 파티클 필터가 틀어져 0랩으로 끝나던 문제).
 - 출발 위치도 GT 가 아니라 공식 출발 자세(`sim.yaml`)입니다 (`berlin_start`).
+- 이 방식은 서병수가 먼저 같은 주행 노드로 시험했습니다 (IMU 노이즈 팀 값의 2배, T17 장애물 5개 seed 41 ~ 60 에서 18/20 완주, B59 도 18/20. 방법·결과: `exp_tools/results/1213_biased_byeongdsu/gtfree_odom/`).
 - `/car_state/odom_GT` 를 쓰는 것은 race_manager(공식 채점)뿐입니다. 주행 중 `ros2 topic info -v /car_state/odom_GT` 로 확인할 수 있습니다.
 
 ---

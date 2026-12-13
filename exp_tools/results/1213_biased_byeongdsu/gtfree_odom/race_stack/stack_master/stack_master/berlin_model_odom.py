@@ -1,0 +1,126 @@
+"""PF motion prior from drive commands, the simulator's actuator model and IMU yaw rate.
+
+Replaces the speed model of berlin_sensor_odom (fixed +2.0/-3.0 m/s^2 ramp)
+with the speed controller the F1TENTH Gym applies to every /drive command
+(f110_gym dynamic_models.pid and accl_constraints, parameters from
+stack_master/config/SIM/sim_params.yaml):
+
+    accel = kp * (v_cmd - v),  kp = 10 a_max / v_max (accelerate)
+                               kp = 10 a_max / -v_min (brake)
+    accel clipped to [-a_max, a_max * min(1, v_switch / v)]
+
+No ground truth is used: inputs are our own /drive commands and the IMU
+yaw rate. Output topic and message layout are unchanged (/early_fusion/odom).
+"""
+
+import math
+import os
+
+import rclpy
+import yaml
+from ackermann_msgs.msg import AckermannDriveStamped
+from ament_index_python.packages import get_package_share_directory
+from geometry_msgs.msg import PoseWithCovarianceStamped
+from nav_msgs.msg import Odometry
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Imu
+
+# Integration sub-step; the gym integrates at 0.01 s.
+SUB_STEP = 0.002
+# Without a fresh command the gym keeps applying the last one, but a silent
+# driver means a stopped stack, so fall back to braking to zero after this.
+COMMAND_TIMEOUT = 0.5
+
+
+def load_sim_params():
+    path = os.path.join(get_package_share_directory('stack_master'), 'config', 'SIM', 'sim_params.yaml')
+    with open(path) as stream:
+        return {key: float(value) for key, value in yaml.safe_load(stream).items()}
+
+
+class ModelOdometry(Node):
+    def __init__(self):
+        super().__init__('berlin_model_odom')
+        p = load_sim_params()
+        self.a_max = p['a_max']
+        self.v_switch = p['v_switch']
+        self.kp_accel = 10.0 * p['a_max'] / p['v_max']
+        self.kp_brake = 10.0 * p['a_max'] / (-p['v_min'])
+        self.x = self.y = self.yaw = self.speed = self.target = 0.0
+        self.previous_stamp = None
+        self.command_stamp = None
+        self.publisher = self.create_publisher(Odometry, '/early_fusion/odom', 10)
+        self.create_subscription(AckermannDriveStamped, '/drive', self.on_command, 10)
+        self.create_subscription(Imu, '/vesc/sensors/imu/raw', self.on_imu, qos_profile_sensor_data)
+        self.create_subscription(PoseWithCovarianceStamped, '/initialpose', self.on_reset, 10)
+        self.get_logger().info(
+            f'speed model: kp accel {self.kp_accel:.3f}, kp brake {self.kp_brake:.3f}, '
+            f'a_max {self.a_max}, v_switch {self.v_switch}')
+
+    def on_reset(self, _):
+        # Keep odom position continuous across a simulator reset; only the speed restarts.
+        self.target = self.speed = 0.0
+        self.command_stamp = None
+
+    def on_command(self, msg):
+        if math.isfinite(msg.drive.speed):
+            self.target = max(msg.drive.speed, 0.0)
+            self.command_stamp = self.get_clock().now()
+
+    def acceleration(self, speed, target):
+        diff = target - speed
+        accel = (self.kp_accel if diff > 0 else self.kp_brake) * diff
+        upper = self.a_max * self.v_switch / speed if speed > self.v_switch else self.a_max
+        return min(max(accel, -self.a_max), upper)
+
+    def on_imu(self, msg):
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        previous = self.previous_stamp
+        self.previous_stamp = stamp
+        rate = msg.angular_velocity.z
+        if previous is None or not math.isfinite(rate) or not 0.0 < stamp - previous < .2:
+            return
+        dt = stamp - previous
+        fresh = (self.command_stamp is not None and
+                 (self.get_clock().now() - self.command_stamp).nanoseconds * 1e-9 <= COMMAND_TIMEOUT)
+        target = self.target if fresh else 0.0
+        prior_speed = self.speed
+        steps = max(1, int(math.ceil(dt / SUB_STEP)))
+        h = dt / steps
+        for _ in range(steps):
+            self.speed = max(0.0, self.speed + h * self.acceleration(self.speed, target))
+        heading = self.yaw + rate * dt / 2
+        distance = (prior_speed + self.speed) * dt / 2
+        self.x += distance * math.cos(heading)
+        self.y += distance * math.sin(heading)
+        self.yaw = math.remainder(self.yaw + rate * dt, 2 * math.pi)
+
+        odom = Odometry()
+        odom.header = msg.header
+        odom.header.frame_id = 'odom'
+        odom.child_frame_id = 'car_state/base_link'
+        odom.pose.pose.position.x = self.x
+        odom.pose.pose.position.y = self.y
+        odom.pose.pose.orientation.z = math.sin(self.yaw / 2)
+        odom.pose.pose.orientation.w = math.cos(self.yaw / 2)
+        odom.twist.twist.linear.x = self.speed
+        odom.twist.twist.angular.z = rate
+        self.publisher.publish(odom)
+
+
+def main():
+    rclpy.init()
+    node = ModelOdometry()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
