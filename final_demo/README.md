@@ -161,6 +161,9 @@ bash /home/misys/install_final_demo.sh
   (`odom0_config` 에서 위치·방향 항목은 false). 시뮬레이터에 바퀴 속도계(VESC 오도메트리)가 없어서 그 자리를 대신하는 입력입니다.
   이 EKF 속도는 파티클 필터의 이동량 계산에 쓰입니다.
 - 팀 실험(`exp_tools`)에서는 이 EKF 입력을 노이즈를 넣은 속도·IMU(`/car_state/odom_noisy`, `/vesc/sensors/imu/raw_noisy`)로 바꿔 돌려, GT 속도 없이도 결과가 유지되는지 확인했습니다.
+- 서병수는 EKF 를 끄고 주행 명령(시뮬레이터 속도 제어기 모델)과 IMU 각속도만으로 속도·방향을 계산하는 GT 없는 오도메트리로도 같은 주행 노드를 시험했습니다
+  (IMU 노이즈 팀 값의 2배, T17 장애물 5개 seed 41 ~ 60 에서 18/20 완주, B59 도 18/20. 방법·결과: `exp_tools/results/1213_biased_byeongdsu/gtfree_odom/`).
+  수업 파일 4개를 고쳐야 하는 방식이라 최종 설치에는 넣지 않았습니다.
 - 그 밖에 `/car_state/odom_GT` 를 쓰는 것은 race_manager(공식 채점)뿐입니다.
 
 ---
