@@ -433,3 +433,84 @@ B59_fin_o5	5	52	10	0	9.98	10.54	106.3	10 laps done
 B59_fin_o5	5	53	10	0	10.35	10.70	107.3	10 laps done
 B59_fin_o5	5	54	10	0	10.18	10.50	105.7	10 laps done
 B59_fin_o5	5	55	?	?	-	-	-	?
+T17E_o5	5	2026	10	0	9.93	10.36	104.0	10 laps done
+T17E_o5	5	7	10	0	9.82	10.25	102.3	10 laps done
+T17E_o5	5	11	10	0	9.76	10.17	102.2	10 laps done
+T17E_o5	5	42	10	0	9.82	10.19	102.6	10 laps done
+T17E_o5	5	5	10	0	9.81	10.29	102.4	10 laps done
+T17E_o5	5	21	10	0	9.94	10.29	102.8	10 laps done
+T17E_o5	5	63	10	0	9.87	10.12	101.7	10 laps done
+T17E_o5	5	144	10	0	9.76	10.15	101.6	10 laps done
+T17E_o5	5	777	10	0	9.94	10.30	102.6	10 laps done
+T17E_o5	5	999	4	1	9.86	10.42	41.4	obstacle collision at t=51.5s s=17.1 (0.91,-10.62)
+T17E_o5	5	301	2	1	10.27	10.34	20.7	wall collision at t=27.2s s=3.0 (5.97,-13.98)
+T17E_o5	5	302	10	0	9.94	10.32	103.1	10 laps done
+T17E_o5	5	303	10	0	9.93	10.25	103.0	10 laps done
+T17E_o5	5	304	10	0	9.92	10.16	102.7	10 laps done
+T17E_o5	5	305	10	0	9.95	10.02	101.2	10 laps done
+T17E_o5	5	306	9	1	9.77	10.37	92.6	wall collision at t=103.9s s=24.9 (-1.79,-3.37)
+T17E_o5	5	307	10	0	9.90	10.19	102.1	10 laps done
+T17E_o5	5	308	10	0	9.82	10.14	101.5	10 laps done
+T17E_o5	5	309	10	0	9.76	10.34	102.6	10 laps done
+T17E_o5	5	310	7	0	9.81	10.17	71.5	?
+T17E_o3	3	301	?	?	-	-	-	obstacle collision at t=16.7s s=47.2 (6.73,-9.54)
+T17E_o3	3	302	10	0	9.81	10.00	100.0	10 laps done
+T17E_o3	3	303	10	0	9.71	10.04	101.0	10 laps done
+T17E_o3	3	304	10	0	9.77	10.09	105.9	10 laps done
+T17E_o3	3	305	10	0	9.81	10.14	101.4	10 laps done
+T17E_o3	3	306	10	0	9.74	10.16	101.1	10 laps done
+T17E_o3	3	307	10	0	9.85	10.09	101.1	10 laps done
+T17E_o3	3	308	10	0	9.82	10.07	100.6	10 laps done
+T17E_o3	3	309	10	0	9.74	10.24	101.4	10 laps done
+T17E_o3	3	310	7	1	9.74	10.10	71.1	obstacle collision at t=83.1s s=24.9 (-1.80,-3.70)
+T17B_col	5	3107	10	0	9.70	10.19	101.4	10 laps done
+T17B_col	5	3084	10	0	9.74	10.18	101.0	10 laps done
+T17B_col	5	3079	10	0	9.64	10.23	102.0	10 laps done
+T17B_col	5	3064	10	0	9.96	10.23	102.8	10 laps done
+T17B_col	5	3049	10	0	10.07	10.33	104.1	10 laps done
+T17B_col	5	2115	10	0	9.78	10.24	103.1	10 laps done
+T17B_col	5	2095	10	0	9.94	10.29	102.8	10 laps done
+T17B_col	5	2007	10	0	9.79	10.34	102.4	10 laps done
+T17B_col	5	2006	10	0	9.73	10.11	101.0	10 laps done
+T17B_col	5	1019	10	0	9.85	10.38	103.8	10 laps done
+T17B_hard	5	3091	2	0	10.57	10.62	21.2	?
+T17B_hard	5	3085	10	0	9.91	10.16	101.6	10 laps done
+T17B_hard	5	3026	10	0	9.98	10.33	103.9	10 laps done
+T17B_hard	5	2175	4	0	9.91	10.07	40.7	?
+T17B_hard	5	2167	7	1	9.94	10.34	73.4	obstacle collision at t=82.8s s=17.7 (0.64,-10.16)
+T17B_hard	5	2104	4	0	10.26	10.32	41.4	?
+T17B_hard	5	2080	6	1	9.67	10.20	61.0	wall collision at t=76.4s s=25.5 (-2.36,-3.49)
+T17B_hard	5	2074	10	0	9.93	10.31	102.3	10 laps done
+T17B_hard	5	2012	6	0	9.94	10.28	61.5	?
+T17B_hard	5	1100	1	0	10.25	10.25	10.2	?
+T17B_hard	5	1076	8	0	10.00	10.27	81.9	?
+T17B_curve	5	3003	10	0	9.75	10.16	101.8	10 laps done
+T17B_curve	5	2193	10	0	9.82	10.14	101.2	10 laps done
+T17B_curve	5	2066	10	0	10.00	10.12	101.9	10 laps done
+T17B_curve	5	2064	8	0	10.00	10.19	82.2	?
+T17B_imp	5	3087	1	1	10.47	10.47	10.5	obstacle collision at t=19.7s s=17.6 (0.73,-10.18)
+T17B_imp	5	2183	10	0	9.84	10.14	102.2	10 laps done
+T17B_imp	5	2158	10	0	10.06	10.31	103.4	10 laps done
+T17B_imp	5	2151	3	1	10.12	10.32	31.2	wall collision at t=38.0s s=1.6 (6.01,-12.68)
+T17B_imp	5	2139	10	0	9.88	10.23	101.8	10 laps done
+T17B_imp	5	2125	7	1	9.90	10.13	70.8	obstacle collision at t=83.4s s=27.5 (-4.12,-3.13)
+T17B_imp	5	2112	10	0	9.96	10.32	102.7	10 laps done
+T17B_imp	5	2075	10	0	10.13	10.43	104.2	10 laps done
+T17B_imp	5	2067	10	0	9.96	10.27	102.5	10 laps done
+T17B_imp	5	2044	10	0	9.76	10.04	101.0	10 laps done
+T17B_imp	5	2034	10	0	9.76	10.36	105.2	10 laps done
+T17B_imp	5	2030	10	0	9.81	10.32	103.0	10 laps done
+T17B_imp	5	1083	10	0	9.95	10.28	103.8	10 laps done
+T17B_imp	5	1066	?	?	-	-	-	obstacle collision at t=14.3s s=28.0 (-4.23,-2.59)
+T17B_imp	5	1009	10	0	9.87	10.20	102.1	10 laps done
+T17B_imp	5	1007	1	0	11.48	11.48	11.5	?
+T17E_o1	1	301	10	0	9.55	9.77	97.7	10 laps done
+T17E_o1	1	302	10	0	9.57	9.73	97.6	10 laps done
+T17E_o1	1	303	10	0	9.54	9.81	97.9	10 laps done
+T17E_o1	1	304	10	0	9.62	9.84	98.5	10 laps done
+T17E_o1	1	305	10	0	9.63	9.79	98.0	10 laps done
+T17E_o1	1	306	10	0	9.56	9.80	98.1	10 laps done
+T17E_o1	1	307	10	0	9.56	9.79	97.8	10 laps done
+T17E_o1	1	308	10	0	9.52	9.80	98.0	10 laps done
+T17E_o1	1	309	10	0	9.61	9.83	98.6	10 laps done
+T17E_o1	1	310	10	0	9.68	9.84	98.4	10 laps done
