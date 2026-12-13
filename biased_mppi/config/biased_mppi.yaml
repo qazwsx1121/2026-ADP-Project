@@ -1,4 +1,4 @@
-# Default = experiment B46 (exp_tools/configs/exp1211/B46_b6.yaml = B20s185 + brake_decel 6 + horizon_dist 6 + ref_lat_accel 8 / ref_decel 6 + reference_speed_scale 2.0 + clearance 100 + clearance_margin_v 0.08 + stall_weight 1000; results: exp_tools/results/1211_biased/README.md)
+# Default = experiment B59 (exp_tools/configs/exp1211/B59_k2000.yaml = B46 + mppi.vis_decel 7 / vis_speed 3.5 / vis_margin 0.5 (visibility speed cap, B54) + num_samples 2000; 5 obstacles: 10 laps 18/18 seeds collision-free, 50 laps 18/18 seeds collision-free and no stall; results: exp_tools/results/1211_biased/README.md)
 # Biased-MPPI (C++ port of tud-amr/mppi_torch, mppi_mode "simple" + priors). Values are read at start only.
 biased_mppi:
   ros__parameters:
@@ -20,7 +20,10 @@ biased_mppi:
       brake_decel: 6.0              # [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
       brake_margin: 0.3
       brake_vmin: 3.0               # [B19] cap floor (B18: 1.0)
-      num_samples: 1000         # K
+      vis_decel: 7.0                # [B54] speed cmd <= sqrt(3.5^2 + 2*7*(visible raceline - 0.5))
+      vis_speed: 3.5
+      vis_margin: 0.5
+      num_samples: 2000         # K
       horizon: 30               # T
       dt: 0.05                  # 30 x 0.05 = 1.5 s
       horizon_dist: 6.0         # [B3] dt = clamp(4.0 / (30 max(v, 0.5)), 0.03, 0.15): 4 m ahead (>= 1.5 s at 0.5 m/s ... 0.9 s at 4.4 m/s)

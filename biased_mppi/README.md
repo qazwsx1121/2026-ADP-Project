@@ -15,7 +15,7 @@ ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
 ros2 launch biased_mppi biased_mppi_launch.xml                                      # T2 (설정: config/biased_mppi.yaml)
 ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num_obstacles:=3   # T3
 ```
-기본 설정 (12/11~): 실험 B46 (장애물 5개 10랩 18 seed 18/18 무충돌, 10랩 약 105 s; 결과 `exp_tools/results/1211_biased/README.md`)
+기본 설정 (12/12~): 실험 B59 = B46 + 시야 속도 제한(vis_decel 7) + num_samples 2000 (장애물 5개 10랩 18 seed 18/18 무충돌, 10랩 약 105~107 s; 50랩 18 seed 18/18 무충돌·무멈춤, 계산 7~8.4 ms/주기; 결과 `exp_tools/results/1211_biased/README.md`)
 
 실험 스크립트: `bash exp_tools/tools/run_exp.sh <tag> obs=3 seed=301 eval=1 maxlaps=10 pose=pf` (기본으로 이 노드를 띄움)
 
