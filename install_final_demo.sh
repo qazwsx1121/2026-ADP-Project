@@ -66,7 +66,7 @@ else
   fi
   echo "GitHub 에서 받음: $SRC ($(run_user "git -C '$SRC' log --oneline -1"))"
 fi
-for f in biased_mppi/package.xml biased_mppi/src/biased_mppi_node.cpp final_demo/run_demo.sh exp_tools/tools/init_pf_pose.py; do
+for f in biased_mppi/package.xml biased_mppi/src/biased_mppi_node.cpp final_demo/run_demo.sh final_demo/init_pf_pose.py; do
   [ -f "$SRC/$f" ] || fail "$f 가 소스에 없습니다"
 done
 
@@ -118,7 +118,7 @@ CHANGED_PKGS=$(echo $CHANGED_PKGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
 
 # (d) 실행 스크립트와 제출 문서 (/home/misys 아래)
 if [ -d "$DEMO_DST" ]; then run_user "mv '$DEMO_DST' '$BACKUP/final_demo'"; fi
-run_user "mkdir -p '$DEMO_DST' && cp '$SRC/final_demo/run_demo.sh' '$SRC/exp_tools/tools/init_pf_pose.py' '$DEMO_DST/' && chmod +x '$DEMO_DST/run_demo.sh'"
+run_user "mkdir -p '$DEMO_DST' && cp '$SRC/final_demo/run_demo.sh' '$SRC/final_demo/init_pf_pose.py' '$DEMO_DST/' && chmod +x '$DEMO_DST/run_demo.sh'"
 echo "run_demo.sh, init_pf_pose.py -> $DEMO_DST/"
 if [ -f "$SRC/final_demo/README.md" ]; then
   [ -f "$TARGET_HOME/README.md" ] && run_user "cp '$TARGET_HOME/README.md' '$BACKUP/home_README.md'"

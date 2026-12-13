@@ -152,7 +152,7 @@ bash /home/misys/install_final_demo.sh
 
 ### 4. 실행 스크립트 (race stack 밖, `/home/misys/final_demo/`)
 - `run_demo.sh`: 위 [레이스 스택 사용법]의 한 줄 실행
-- `init_pf_pose.py`: 파티클 필터 처음 위치를 지도 좌표로 맞추는 도구 (수동 재출발용으로 남김. 데모 출발은 `berlin_start` 가 함)
+- `init_pf_pose.py`: 파티클 필터 처음 위치를 지도 좌표로 맞추는 도구 (수동 재출발용으로 남김. 데모 출발은 `berlin_start` 가 함). 저장소 `final_demo/init_pf_pose.py` 로, 실험용 원본(`exp_tools/tools/init_pf_pose.py`)에서 GT 모드(`--source gt`, `/car_state/odom_GT` 구독)를 뺀 사본입니다
 
 ### GT 사용 여부
 - 주행 노드(`biased_mppi`)와 파티클 필터는 GT 위치(`/car_state/odom_GT` 의 위치·방향, GT TF, 장애물 정답 위치)를 쓰지 않습니다. 차 위치는 파티클 필터(`pose_source:=pf`)만 씁니다.
@@ -206,6 +206,7 @@ bash /home/misys/install_final_demo.sh
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
+| `final_demo/init_pf_pose.py` | 이해담, 지민혁 (GT 모드를 뺀 데모용 사본: 국소이) | `~/final_demo/` 에 설치되는 수동 재출발 도구 (지도 좌표만) |
 | `install_final_demo.sh`, `final_demo/run_demo.sh`, `final_demo/README.md`, `.mailmap` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김), 제출 문서 |
 | `prepare-b46-run.sh` | 이해담 | 공식 설정으로 주행 준비 (WSL 에서 컨테이너에 기본 스택·PF 초기화·race_manager) |
 | `final_setting/` | (교수님 배포본) | 이해담이 저장소에 반영. 우리 기여 아님 |
