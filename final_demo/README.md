@@ -4,11 +4,17 @@
 |---|---|---|
 | 지민혁 | qazwsx1121 | 통합·저장소 관리, 팀 파티클 필터, 실험·측정 도구, 설치·실행 스크립트 |
 | 국소이 | soi23476 | 최종 주행 코드 Biased-MPPI (`biased_mppi`), 파티클 필터 위치 시각 옵션 |
-| 서병수 | byeongdsu | MPCC 후보 (보관), MPPI → 강화학습 조사 (보관) |
+| 서병수 | byeongdsu | Biased-MPPI 랩타임 튜닝·안전 검증 (T 시리즈), MPCC 후보 (보관), MPPI → 강화학습 조사 (보관) |
 | 이해담 | Daldami | 지도 기반 파티클 필터 초기화, 시계 점프 보정, 공식 설정 반영·주행 준비 스크립트, 그래프 플래너 (보관) |
 
 - 저장소 (커밋 기록 포함): `/home/misys/2026-ADP-Project` (GitHub `qazwsx1121/2026-ADP-Project`, main)
-- 이 컨테이너의 `/home/misys` 제출물: `README.md`(이 문서), `install_final_demo.sh`, `git_commit_history.txt`, `final_demo/`(실행 스크립트)
+- 이 컨테이너의 `/home/misys` 제출물: `README.md`(이 문서), `install_final_demo.sh`, `git_commit_history.txt`, `final_demo.mp4`(데모 영상), `final_demo/`(실행 스크립트)
+
+## 목차
+1. [레이스 스택 사용법] — 컨테이너를 열고 명령 한 줄로 race stack, RViz, race_manager, 주행 코드를 띄우는 절차
+2. [변경 사항들] — 수업 `misys:forza_full` 대비 고치거나 더한 파일·패키지
+3. [내부 조사가 요구되는 파일들] — 팀원별 담당 파일, 커밋 기록 보는 법, 중간 결과물
+4. [자체 평가 결과] — obs1/3/5 의 best lap time, highest lap count (`final_demo.mp4`)
 
 ---
 
@@ -110,7 +116,7 @@ ros2 launch biased_mppi biased_mppi_launch.xml
 bash /home/misys/install_final_demo.sh
 ```
 1. 소스: `/home/misys/2026-ADP-Project` 가 있으면 그것을, 없으면 GitHub 에서 받습니다 (네트워크 없으면 받아 둔 저장소 사용).
-2. 설치: `biased_mppi` 패키지, 팀 파티클 필터, 공식 평가 설정(교수님 12/11 배포본), `~/final_demo/`, 이 README, 커밋 기록. 바꾸기 전 파일은 `~/forza_ws/backup_final_demo_<시각>/` 에 보관합니다.
+2. 설치: `biased_mppi` 패키지, 팀 파티클 필터, 공식 평가 설정(교수님 12/11 배포본), `~/final_demo/`, 이 README, 데모 영상 `~/final_demo.mp4`, 커밋 기록 `~/git_commit_history.txt`. 바꾸기 전 파일은 `~/forza_ws/backup_final_demo_<시각>/` 에 보관합니다.
 3. `colcon build` (바뀐 패키지만) 후 설치를 확인합니다. 끝에 `==== [install] 완료 ====` 가 나오면 2단계부터 하면 됩니다.
 
 ---
@@ -120,12 +126,16 @@ bash /home/misys/install_final_demo.sh
 수업 race stack(`~/forza_ws/race_stack`, `misys:forza_full`) 대비 바뀐 것 전부입니다. F1Tenth Gym 시뮬레이터와 race_manager 코드는 고치지 않았습니다.
 
 ### 1. 새 패키지 `biased_mppi` (주행 코드: 플래너 겸 컨트롤러 1개)
-- 위치: `race_stack/biased_mppi/` (원본: 저장소 `biased_mppi/`). 노드 `biased_mppi_node`, 실행 `biased_mppi_launch.xml`, 설정 `config/biased_mppi.yaml` (실험 B46 설정)
+- 위치: `race_stack/biased_mppi/` (원본: 저장소 `biased_mppi/`). 노드 `biased_mppi_node`, 실행 `biased_mppi_launch.xml`, 설정 `config/biased_mppi.yaml`
+- 최종 설정: 국소이의 실험 B59 (B46 + 보이는 레이스라인 길이에 따른 속도 상한 `vis_decel` + 샘플 2000) 에서 **후진을 끔** (`vehicle.min_speed` 0.0) 〔TODO 최종 선택: T17 이면 서병수 튜닝 `brake_decel` 8.0, `collision_radius` 0.16 추가〕
 - 입력 `/scan`, `/car_state/odom`(파티클 필터 위치), `/global_waypoints_scaled`(레이스라인) → 출력 `/drive` (조향, 속도)
 - 알고리즘: Trevisan & Alonso-Mora, "Biased-MPPI" (IEEE RA-L 2024) 의 공식 구현(tud-amr/mppi_torch, simple 모드)을 C++ 로 옮김.
   매 주기(40 Hz) 조향·속도 입력열 샘플을 차량 모델로 예측하고, 비용(충돌, 벽·장애물 여유, 레이스라인 거리, 속도)으로 가중 평균해 하나의 명령을 냅니다.
-- 보조 제어기(prior): 레이스라인을 옆으로 옮긴 선의 Pure Pursuit, Follow-the-Gap, 벽에 붙었을 때의 짧은 후진 동작.
+- 보조 제어기(prior): 레이스라인을 옆으로 옮긴 선의 Pure Pursuit, Follow-the-Gap, 멈춘 채 조향을 꺾는 동작.
   이것들은 **MPPI 샘플 후보만 만들고 `/drive` 를 내지 않습니다.** 어떤 후보든 MPPI 비용으로 평가해 섞은 결과 하나만 나가므로 MUX 가 아닙니다.
+- **후진 없음** (교수님 12/13 공지 "차량 스스로 자동 후진 불가"): 속도 하한 `vehicle.min_speed` 가 0.0 이라 모든 샘플 속도와 최종 `/drive` 속도 명령이 0 이상입니다
+  (`biased_mppi_node.cpp` 에서 샘플을 `[min_speed, max_speed]` 로 자르고, 명령은 그 샘플들의 가중 평균). 설정에 남은 `priors.reverse_times` 후보도 속도가 0 으로 잘려 "멈춘 채 조향을 꺾는 후보"가 됩니다.
+  충돌 후 다시 출발할 때는 사람이 RViz 로 차를 옮깁니다 (공식 규칙, 위 4단계).
 - 장애물은 매 주기 라이다 점으로만 봅니다. 트랙 구간·좌표·웨이포인트 번호별로 따로 정한 값은 없습니다.
 
 ### 2. 파티클 필터 (수업 `particle_filter` 패키지의 파일 1개를 고침)
@@ -143,9 +153,13 @@ bash /home/misys/install_final_demo.sh
 - `init_pf_pose.py`: 파티클 필터 처음 위치를 지도 좌표(공식 출발 자세)로 맞춤. GT 를 쓰지 않습니다
 
 ### GT 사용 여부
-- 주행 중 GT(`/car_state/odom_GT`, GT TF, 장애물 정답 위치) 사용 없음. 위치는 파티클 필터(`pose_source:=pf`)만 씁니다.
-- 주행 노드가 쓰는 TF 는 라이다 → 차체(`laser` → `base_link`) 장착 위치뿐입니다.
-- `/car_state/odom_GT` 는 race_manager(공식 채점)만 씁니다.
+- 주행 노드(`biased_mppi`)와 파티클 필터는 GT 위치(`/car_state/odom_GT` 의 위치·방향, GT TF, 장애물 정답 위치)를 쓰지 않습니다. 차 위치는 파티클 필터(`pose_source:=pf`)만 씁니다.
+- 주행 노드가 쓰는 TF 는 라이다 → 차체(`laser` → `base_link`) 장착 위치뿐입니다. 장애물은 라이다 점으로만 봅니다.
+- 수업 기본 EKF(`state_estimation/config/ekf_sim.yaml`, 고치지 않음)는 `/car_state/odom_GT` 를 구독하지만 **속도(vx, vy)만** IMU 와 합칩니다
+  (`odom0_config` 에서 위치·방향 항목은 false). 시뮬레이터에 바퀴 속도계(VESC 오도메트리)가 없어서 그 자리를 대신하는 입력입니다.
+  이 EKF 속도는 파티클 필터의 이동량 계산에 쓰입니다.
+- 팀 실험(`exp_tools`)에서는 이 EKF 입력을 노이즈를 넣은 속도·IMU(`/car_state/odom_noisy`, `/vesc/sensors/imu/raw_noisy`)로 바꿔 돌려, GT 속도 없이도 결과가 유지되는지 확인했습니다.
+- 그 밖에 `/car_state/odom_GT` 를 쓰는 것은 race_manager(공식 채점)뿐입니다.
 
 ---
 
@@ -156,12 +170,33 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 32개 (12/12 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 36개 (12/13 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+
+### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
+| 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
+|---|---|---|---|
+| 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행, 제출 README), `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/` (SVG-MPPI 튜닝, 헤어핀 가이드, 학습), `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
+| 국소이 | `biased_mppi/` 주행 노드 전체와 설정 (B0 ~ B59), 파티클 필터 `pose_stamp` 옵션 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `B46·B59 실험결과.md`, 학습 도구 `learn_grid.py`, `learn_log.py`, `speed_sweep.py` | `archive/svg_mppi/` 일부 (SVG-MPPI 노드 개선과 학습 결과) |
+| 서병수 | 〔TODO: T17 채택 시 `biased_mppi.yaml` 최종 값〕 | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
+| 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
+
+### 폴더 이름이 바뀐 기록 (`git_commit_history.txt` 에 옛 경로가 나오는 이유)
+12/10 ~ 12/12 에 최종 코드(Biased-MPPI)와 보관용 결과물을 나누면서 폴더를 옮겼습니다. 옮기기만 한 커밋이라 내용은 그대로이고, 그 전 커밋에는 옛 경로가 나옵니다.
+| 옛 경로 | 지금 경로 | 옮긴 커밋 |
+|---|---|---|
+| `svg_mppi_exp/` | `exp_tools/` | `46b4839` (12/10) |
+| `svg_mppi/`, `proj-svg_mppi/`, `docs/`, `학교PC_*.md` | `archive/svg_mppi/` | `b10fe79` (12/10) |
+| `Graph-Planner/`, 맨 위의 `pose_stamp_clock.hpp`, `svg_mppi_node.cpp` (이해담) | `archive/members/daldami/graph_planner/`, `pose_clock_fix/` | `285378b`, `44b5f25` (12/10) |
+| `members/byeongdsu/` (서병수 조사) | `archive/members/byeongdsu/` | `44b5f25` (12/10) |
+| `members/byeongdsu/berlin_mpcc/` → `berlin_mpcc/` | `archive/mpcc/berlin_mpcc/` | `2c21b0a` (12/10), `84ffa41` (12/12) |
+| `exp_tools/results/1211_mpcc/`, `1212_mpcc/` | `archive/mpcc/results/` | `84ffa41` (12/12) |
+| `B46 실험결과.md` | `B46 실험결과(finalsetting 적용 전).md` | `a76a454` (12/12) |
 
 ### 최종 코드 (주행에 쓰는 것)
 | 파일·폴더 | 담당 | 내용 |
 |---|---|---|
-| `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B56 실험, B46 채택 |
+| `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B59 실험 (12/12 B59 채택) |
+| `biased_mppi/config/biased_mppi.yaml` 의 최종 값 | 국소이 (B59) 〔TODO: T17 이면 서병수 (`brake_decel`, `collision_radius`) 추가〕 | 12/13 후진 끄기 (`min_speed` 0.0), 학교 PC 비교: `exp_tools/results/1213_final/` 〔TODO〕 |
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
@@ -175,7 +210,9 @@ bash /home/misys/install_final_demo.sh
 |---|---|
 | `exp_tools/tools/run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, `odom_imu_noise.py`, `obstacle_noise.py`, `scan_noise.py`, `tune.py`, `tune_eval.py`, `param_scheduler.py` 등 | 지민혁 (`run_exp.sh` 의 지도 좌표 초기화 부분 이해담, Biased 모드·가이드 기록 부분 국소이) |
 | `exp_tools/tools/learn_grid.py`, `learn_log.py`, `speed_sweep.py`, `exp_tools/analysis/robust_summary.py`, `near_miss.py` | 국소이 |
-| `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `B46 실험결과.md` | 국소이 (Biased-MPPI 실험 기록) |
+| `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, 저장소 맨 위의 `B46 실험결과(finalsetting 적용 전).md`, `B59 실험결과(finalsetting 적용 후).md` | 국소이 (Biased-MPPI 실험 기록, B0 ~ B59) |
+| `exp_tools/results/1213_biased_byeongdsu/` (설정 `configs/`, 도구 `tools/`, 원본 `results.tsv`) | 서병수 (Biased-MPPI 랩타임 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험) |
+| `exp_tools/results/1212_final/` | 지민혁 (PF 위치 시각 비교, 후진 끄기 비교, 충돌 후 재출발 시험) |
 | `exp_tools/pylib/` | 외부 라이브러리 사본 (numpy, optuna, tqdm). 우리 코드 아님 |
 
 ### 중간 결과물 (최종 코드 아님, 팀 합의로 기록 보관)
@@ -198,13 +235,24 @@ bash /home/misys/install_final_demo.sh
 
 ## [자체 평가 결과]
 
-`run_demo.sh` 로 공식 설정(출발 자세, session 채점)에서 잰 결과입니다. 최고 랩 시간은 랩 수가 가장 많은 session 의 값입니다.
+`final_demo.mp4` 에 담은 실행의 race_manager 공식 기록입니다. 이 README 의 한 줄 실행(`bash ~/final_demo/run_demo.sh <장애물 수> <seed>`)을
+공식 설정(교수님 배포 `sim.yaml` 출발 자세, session 채점, 180초 또는 session 10랩)으로 돌렸습니다.
+best lap time 은 랩 수가 가장 많은 session(highest lap count) 안에서 나온 최고 랩 시간입니다.
 
-| 장애물 | seed | highest_lap_count | best_lap_time [s] | 기록 파일 |
+| 항목 | 값 |
+|---|---|
+| obs1_best_lap_time | 〔TODO〕 s |
+| obs1_highest_lap_count | 〔TODO〕 |
+| obs3_best_lap_time | 〔TODO〕 s |
+| obs3_highest_lap_count | 〔TODO〕 |
+| obs5_best_lap_time | 〔TODO〕 s |
+| obs5_highest_lap_count | 〔TODO〕 |
+
+| 영상 순서 | 장애물 | seed | 영상 안 시각 | 공식 기록 파일 (저장소 `exp_tools/results/1213_final/demo/`) |
 |---|---|---|---|---|
-| 1 | (측정 후 기입) | | | |
-| 3 | (측정 후 기입) | | | |
-| 5 | (측정 후 기입) | | | |
+| 1 | 1 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
+| 2 | 3 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
+| 3 | 5 | 〔TODO〕 | 〔TODO〕 | 〔TODO〕 |
 
-- 영상: `final_demo.mp4` (장애물 1, 3, 5 개 순서로 이어 붙임)
-- 참고 (개발 중 측정, 평가 방식 도구 `exp_tools`, IMU/odom 노이즈 켬, 첫 충돌에서 종료): B46 장애물 5개 10랩 18 seed 중 18 무충돌 (`exp_tools/results/1211_biased/README.md`)
+- 영상: `/home/misys/final_demo.mp4` (장애물 1, 3, 5 개 순서로 이어 붙임. 왼쪽 race_manager 기록판, 오른쪽 RViz)
+- 참고 (개발 중 측정, 실험 도구 `exp_tools`, IMU/odom 노이즈 켬, 첫 충돌에서 종료): 〔TODO 최종 설정의 학교 PC 21경우 결과 요약〕
