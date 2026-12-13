@@ -126,7 +126,6 @@ bash /home/misys/install_final_demo.sh
 
 ### 1. 새 패키지 `biased_mppi` (주행 코드: 플래너 겸 컨트롤러 1개)
 - 위치: `race_stack/biased_mppi/` (원본: 저장소 `biased_mppi/`). 노드 `biased_mppi_node`, 실행 `biased_mppi_launch.xml`, 설정 `config/biased_mppi.yaml`
-- (브랜치 `1213_remove_gt`, 12/13 국소이: `biased_mppi.yaml` 기본값을 후진 없는 B59 로 (`min_speed` 0.0 후진 끔, `brake_decel` 6.0, `collision_radius` 0.17). GT 없는 설정으로 비교 실험용)
 - 최종 설정: 서병수의 튜닝 T17 (저장소 `exp_tools/results/1213_biased_byeongdsu/configs/T17_k2000.yaml`). 국소이의 실험 B59 (B46 + 보이는 레이스라인 길이에 따른 속도 상한 `vis_decel` + 샘플 2000) 에서 세 값을 바꿨습니다.
   **후진을 끔** (`vehicle.min_speed` -0.4 → 0.0), 조향한 호를 따라 막히지 않은 거리로 정하는 예측 속도 상한 √(2 · `brake_decel` · (거리 − 0.3)) 의 `mppi.brake_decel` 6.0 → 8.0,
   차체 충돌 원 반지름 `vehicle.collision_radius` 0.17 → 0.16 m (차 폭의 절반 0.155 m)
