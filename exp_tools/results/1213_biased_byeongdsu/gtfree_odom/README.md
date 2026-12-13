@@ -5,14 +5,45 @@
 같은 시험을 돌렸다. 팀 코드와 기본 설정은 바꾸지 않았다. 아래 결과는 팀의 EKF 결과(`../T17_42seeds.md`, `../../1213_final/README.md`)와 환경이 달라 합쳐서 읽으면 안 된다.
 
 ## 오도메트리를 계산하는 방법
-코드: `archive/mpcc/berlin_mpcc/race_stack/stack_master/stack_master/berlin_model_odom.py` (담당: 서병수, MPCC 때 작성. 이번에 내용은 바꾸지 않았다).
+코드: `race_stack/stack_master/stack_master/berlin_model_odom.py` (작성: 서병수). 이 폴더의 `race_stack/` 아래 파일 3개가 전부다.
 - 입력은 우리 노드가 내는 `/drive` 명령과 IMU(`/vesc/sensors/imu/raw`)의 각속도 z뿐이다. GT 토픽은 구독하지 않는다.
 - **속도**: 명령 속도를 시뮬레이터가 쓰는 속도 제어기 모델에 통과시킨다. `accel = kp * (v_cmd - v)`(가속 `kp = 10 a_max / v_max`, 감속 `kp = 10 a_max / -v_min`),
   `[-a_max, a_max * min(1, v_switch / v)]`로 제한. 상수는 `stack_master/config/SIM/sim_params.yaml`에서 읽는다. 0.5초 동안 새 명령이 없으면 0으로 제동한다.
 - **방향과 위치**: 방향은 IMU 각속도 z를 적분하고, 위치는 속도와 방향을 적분한다. 결과를 `/early_fusion/odom`(EKF 출력과 같은 토픽과 메시지)으로 낸다.
 - **후진**: 명령 속도를 `max(v, 0)`으로 자르므로 이 오도메트리는 후진을 표현하지 않는다.
 - 이 값이 파티클 필터의 모션 입력이 되고, 위치는 라이다와 지도로 정한다. 출발 자세는 `berlin_start.py`가 `sim.yaml`로 맞춘다.
-- 그 밖의 파일(`berlin_sim_launch.xml`, `berlin_start.py`, `berlin_sensor_odom.py`)도 같은 폴더 `archive/mpcc/berlin_mpcc/race_stack/` 아래에 이미 있다.
+
+## 적용 방법 (수업 컨테이너의 `~/forza_ws/race_stack`에)
+필요한 파일은 이 폴더의 `race_stack/` 아래 3개와, 기존 파일 4개의 작은 수정이다.
+```bash
+RS=~/forza_ws/race_stack
+D=<저장소 루트>/exp_tools/results/1213_biased_byeongdsu/gtfree_odom/race_stack
+cp $D/stack_master/stack_master/berlin_model_odom.py $D/stack_master/stack_master/berlin_start.py $RS/stack_master/stack_master/
+cp $D/stack_master/launch/berlin_sim_launch.xml $RS/stack_master/launch/
+```
+기존 파일 수정 (`archive/mpcc/berlin_mpcc/race_stack/race_stack.diff`에 모두 들어 있다. 그 diff는 파일을 더 많이 고치므로 아래만 직접 해도 된다):
+1. `stack_master/setup.py`의 `console_scripts`에 `'berlin_start = stack_master.berlin_start:main'`, `'berlin_model_odom = stack_master.berlin_model_odom:main'`을 더한다.
+2. `stack_master/launch/base_system_launch.xml`에 인자 `use_ekf`(기본 true), `ekf_odom_topic`(기본 `/car_state/odom_GT`), `pf_initialpose_topic`(기본 `/initialpose`)를 더하고 하위 launch에 그대로 넘긴다.
+3. `utilities/nodes/frenet_odom_republisher/launch/frenet_odom_republisher_launch.xml`에 같은 인자 3개를 더하고, EKF를 띄우는 `include`에 `if="$(var use_ekf)"`를 붙여 `use_ekf=false`면 EKF가 뜨지 않게 한다. EKF에는 `ekf_odom_topic`을 넘기고, 파티클 필터 `include`는 `/initialpose`를 `pf_initialpose_topic`으로 바꿔 받게 한다(PF만 초기화하고 시뮬레이터 차는 옮기지 않기 위해, `berlin_start`가 쓴다).
+   `state_estimation/launch/ekf_launch.py`에는 `ekf_odom_topic` 인자(기본 `/car_state/odom_GT`)를 선언하고 `odom0`에 그 값을 넣는다. EKF 방식의 기본 동작은 그대로다.
+- 기본값은 지금의 EKF 방식 그대로라서, 적용해도 `use_ekf`를 끄지 않으면 동작이 달라지지 않는다.
+- `race_stack.diff` 안의 `particle_filter.py` 수정은 `race_stack_changes/particle_filter.diff`와 내용이 다르다. 두 개를 함께 적용할 때는 확인이 필요하다.
+
+빌드:
+```bash
+cd $RS && source /opt/ros/humble/setup.bash && colcon build --packages-select stack_master state_estimation frenet_odom_republisher
+source install/setup.bash
+```
+수업 컨테이너는 복사 방식 설치라서 위 3개를 모두 다시 빌드해야 수정이 반영된다.
+
+실행(터미널 2개, 모두 `~/forza_ws/race_stack`에서 `source install/setup.bash` 후):
+```bash
+# 터미널 1: 시뮬레이터 + 위치 추정 (EKF 끔, berlin_model_odom, 출발 자세는 sim.yaml)
+ros2 launch stack_master berlin_sim_launch.xml
+# 터미널 2: Biased-MPPI 주행 노드 (터미널 1에서 berlin_start 가 끝난 뒤)
+ros2 launch biased_mppi biased_mppi_launch.xml
+```
+`run_exp.sh`로 돌릴 때는 아래 "실행 방법"의 패치를 적용하고 `odom=model`을 준다. 위 수동 실행은 이 세션에서 직접 돌려 확인하지 않았고, 시험은 모두 `run_exp.sh`로 했다.
 
 ## 실행 방법
 `exp_tools/tools/run_exp.sh`에 `odom=ekf|model` 옵션을 더하는 패치 `run_exp_odom_model.patch`를 첨부했다(원본 `run_exp.sh`에 `patch --dry-run`으로 적용됨을 확인).
