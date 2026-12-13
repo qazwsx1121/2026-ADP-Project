@@ -44,14 +44,14 @@ bash ~/final_demo/run_demo.sh 3 1234     # 장애물 3개, seed 1234
 - 터미널에 아래 4줄이 차례로 나오고, 보통 **10~20초 안에 차가 출발**합니다.
   ```
   [1/4] 레이스 스택 시작 (시뮬레이터, RViz, 파티클 필터)...
-  [2/4] 파티클 필터 초기 위치 = 공식 출발 자세 (x 6.082, y -10.535, yaw -1.7291)
+  [2/4] 파티클 필터 초기 위치 = 공식 출발 자세 (Berlin start pose: x=6.082, y=-10.535, yaw=-1.729)
   [3/4] race_manager 시작 (장애물 5 개, seed 2026)
   [4/4] Biased-MPPI 주행 시작
   ```
   | 단계 | 하는 일 |
   |---|---|
-  | 1/4 | F1Tenth Gym 시뮬레이터, RViz 창, 파티클 필터(위치 추정)를 띄웁니다 (`stack_master base_system_launch.xml map_name:=berlin pose_source:=pf`) |
-  | 2/4 | 파티클 필터의 처음 위치를 공식 출발 자세(설치된 `sim.yaml` 의 sx, sy, stheta)로 맞춥니다. 시뮬레이터의 정답 위치(GT)는 쓰지 않습니다. 끝나지 않으면 1/4 를 한 번 자동으로 다시 합니다 |
+  | 1/4 | F1Tenth Gym 시뮬레이터, RViz 창, 파티클 필터(위치 추정), GT 없는 오도메트리(`berlin_model_odom`)를 띄웁니다 (`stack_master berlin_sim_launch.xml` = `base_system_launch.xml map_name:=berlin pose_source:=pf use_ekf:=false`). EKF 는 띄우지 않습니다 |
+  | 2/4 | `berlin_start` 가 파티클 필터의 처음 위치를 공식 출발 자세(설치된 `sim.yaml` 의 sx, sy, stheta)로 맞춥니다. 시뮬레이터의 정답 위치(GT)는 쓰지 않습니다. 끝나지 않으면 1/4 를 한 번 자동으로 다시 합니다 |
   | 3/4 | race_manager: 장애물을 놓고, 랩 기록을 재고, 기록판 창을 띄웁니다 |
   | 4/4 | 8조 주행 노드(Biased-MPPI)를 띄웁니다. 이때부터 차가 달립니다 |
 
@@ -98,11 +98,10 @@ source /opt/ros/humble/setup.bash
 source ~/forza_ws/race_stack/install/setup.bash
 ```
 ```bash
-# 터미널 1: 시뮬레이터 + RViz + 파티클 필터
-ros2 launch stack_master base_system_launch.xml map_name:=berlin pose_source:=pf
+# 터미널 1: 시뮬레이터 + RViz + 파티클 필터 + GT 없는 오도메트리 (EKF 없음) + 공식 출발 자세로 PF 초기화(berlin_start)
+ros2 launch stack_master berlin_sim_launch.xml
 
-# 터미널 2: (RViz 가 뜬 뒤) 파티클 필터 처음 위치 = 공식 출발 자세, 그다음 race_manager
-python3 ~/final_demo/init_pf_pose.py --source map --x=6.082 --y=-10.535 --yaw=-1.7291
+# 터미널 2: (터미널 1 에 'Berlin start pose' 가 나온 뒤) race_manager
 cd ~/final_demo && ros2 launch race_manager race_manager_launch.xml map_name:=berlin num_obstacles:=5 seed:=2026
 
 # 터미널 3: 주행 노드
@@ -152,19 +151,20 @@ bash /home/misys/install_final_demo.sh
 
 ### 4. 실행 스크립트 (race stack 밖, `/home/misys/final_demo/`)
 - `run_demo.sh`: 위 [레이스 스택 사용법]의 한 줄 실행
-- `init_pf_pose.py`: 파티클 필터 처음 위치를 지도 좌표(공식 출발 자세)로 맞춤. GT 를 쓰지 않습니다
+- `init_pf_pose.py`: 파티클 필터 처음 위치를 지도 좌표로 맞추는 도구 (수동 재출발용으로 남김. 데모 출발은 `berlin_start` 가 함). 저장소 `final_demo/init_pf_pose.py` 로, 실험용 원본(`exp_tools/tools/init_pf_pose.py`)에서 GT 모드(`--source gt`, `/car_state/odom_GT` 구독)를 뺀 사본입니다
 
 ### GT 사용 여부
 - 주행 노드(`biased_mppi`)와 파티클 필터는 GT 위치(`/car_state/odom_GT` 의 위치·방향, GT TF, 장애물 정답 위치)를 쓰지 않습니다. 차 위치는 파티클 필터(`pose_source:=pf`)만 씁니다.
 - 주행 노드가 쓰는 TF 는 라이다 → 차체(`laser` → `base_link`) 장착 위치뿐입니다. 장애물은 라이다 점으로만 봅니다.
-- 수업 기본 EKF(`state_estimation/config/ekf_sim.yaml`, 고치지 않음)는 `/car_state/odom_GT` 를 구독하지만 **속도(vx, vy)만** IMU 와 합칩니다
-  (`odom0_config` 에서 위치·방향 항목은 false). 시뮬레이터에 바퀴 속도계(VESC 오도메트리)가 없어서 그 자리를 대신하는 입력입니다.
-  이 EKF 속도는 파티클 필터의 이동량 계산에 쓰입니다.
-- 팀 실험(`exp_tools`)에서는 이 EKF 입력을 노이즈를 넣은 속도·IMU(`/car_state/odom_noisy`, `/vesc/sensors/imu/raw_noisy`)로 바꿔 돌려, GT 속도 없이도 결과가 유지되는지 확인했습니다.
-- 서병수는 EKF 를 끄고 주행 명령(시뮬레이터 속도 제어기 모델)과 IMU 각속도만으로 속도·방향을 계산하는 GT 없는 오도메트리로도 같은 주행 노드를 시험했습니다
-  (IMU 노이즈 팀 값의 2배, T17 장애물 5개 seed 41 ~ 60 에서 18/20 완주, B59 도 18/20. 방법·결과: `exp_tools/results/1213_biased_byeongdsu/gtfree_odom/`).
-  수업 파일 4개를 고쳐야 하는 방식이라 최종 설치에는 넣지 않았습니다.
-- 그 밖에 `/car_state/odom_GT` 를 쓰는 것은 race_manager(공식 채점)뿐입니다.
+- 수업 기본 EKF(`state_estimation/config/ekf_sim.yaml`)는 `/car_state/odom_GT` 의 속도(vx, vy)를 입력으로 씁니다. 그래서 **EKF 를 띄우지 않습니다**
+  (`berlin_sim_launch.xml` 이 `use_ekf:=false` 로 띄움, 서병수).
+  대신 `stack_master/berlin_model_odom.py` 가 `/early_fusion/odom` 을 냅니다: 우리 `/drive` 속도 명령을 시뮬레이터 속도 제어기 모델에 넣어 속도를 계산하고,
+  방향 변화는 IMU 각속도로 계산합니다. 입력은 `/drive` 와 IMU 뿐이고 GT 토픽은 구독하지 않습니다 (서병수).
+  출발 순간 처리 (국소이): IMU 가속도로 차가 실제로 출발했는지 확인한 뒤에 속도를 올리고, 명령이 늦게 도착하면 그동안은 IMU 가속도로 속도를 계산합니다
+  (시뮬레이터가 첫 명령을 늦게 받으면 파티클 필터가 틀어져 0랩으로 끝나던 문제).
+- 출발 위치도 GT 가 아니라 공식 출발 자세(`sim.yaml`)입니다 (`berlin_start`).
+- 이 방식은 서병수가 먼저 같은 주행 노드로 시험했습니다 (IMU 노이즈 팀 값의 2배, T17 장애물 5개 seed 41 ~ 60 에서 18/20 완주, B59 도 18/20. 방법·결과: `exp_tools/results/1213_biased_byeongdsu/gtfree_odom/`).
+- `/car_state/odom_GT` 를 쓰는 것은 race_manager(공식 채점)뿐입니다. 주행 중 `ros2 topic info -v /car_state/odom_GT` 로 확인할 수 있습니다.
 
 ---
 
@@ -205,6 +205,7 @@ bash /home/misys/install_final_demo.sh
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
+| `final_demo/init_pf_pose.py` | 이해담, 지민혁 (GT 모드를 뺀 데모용 사본: 국소이) | `~/final_demo/` 에 설치되는 수동 재출발 도구 (지도 좌표만) |
 | `install_final_demo.sh`, `final_demo/run_demo.sh`, `final_demo/README.md`, `.mailmap` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김), 제출 문서 |
 | `prepare-b46-run.sh` | 이해담 | 공식 설정으로 주행 준비 (WSL 에서 컨테이너에 기본 스택·PF 초기화·race_manager) |
 | `final_setting/` | (교수님 배포본) | 이해담이 저장소에 반영. 우리 기여 아님 |
