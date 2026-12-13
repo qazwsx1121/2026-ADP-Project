@@ -5,7 +5,22 @@
 같은 시험을 돌렸다. 팀 코드와 기본 설정은 바꾸지 않았다. 아래 결과는 팀의 EKF 결과(`../T17_42seeds.md`, `../../1213_final/README.md`)와 환경이 달라 합쳐서 읽으면 안 된다.
 
 ## 오도메트리를 계산하는 방법
-코드: `race_stack/stack_master/stack_master/berlin_model_odom.py` (작성: 서병수). 이 폴더의 `race_stack/` 아래 파일 3개가 전부다.
+코드: `race_stack/stack_master/stack_master/berlin_model_odom.py` (작성: 서병수). 이 폴더의 `race_stack/` 아래 파일 3개(`berlin_model_odom.py`, `berlin_start.py`, `berlin_sim_launch.xml`)가 전부다.
+세 파일 모두 서병수가 MPCC용으로 만들어 12/10에 올렸고(커밋 4792e24), 지금은 `archive/mpcc/berlin_mpcc/race_stack/` 아래에도 같은 내용이 있다.
+
+### 작성 이력 확인 방법
+`archive/`로 옮겨진 파일은 경로만 `git log`하면 이동 커밋(지민혁)만 보인다. 이동 전 이력까지 보려면 `--follow`를 쓴다.
+```bash
+git log --follow --format='%h %an %ad %s' --date=short -- \
+  archive/mpcc/berlin_mpcc/race_stack/stack_master/stack_master/berlin_model_odom.py
+```
+결과는 아래 3개 커밋이다 (`berlin_start.py`, `berlin_sim_launch.xml`도 같다).
+| 커밋 | 작성자 | 날짜 | 내용 |
+|---|---|---|---|
+| 4792e24 | 서병수 | 12/10 | 파일 최초 추가 ("Berlin MPCC 주행 노드와 장애물 회피 추가") |
+| 2c21b0a | 지민혁 | 12/10 | `berlin_mpcc/`로 폴더 이동 (내용 변경 없음) |
+| 84ffa41 | 지민혁 | 12/12 | `archive/mpcc/`로 폴더 이동 (내용 변경 없음) |
+`git blame --follow`도 같은 방식으로 줄 단위 작성자를 보여 준다. 이 폴더(`gtfree_odom/race_stack/`)의 사본은 서병수가 이번 PR(#40)에서 추가한 것이다.
 - 입력은 우리 노드가 내는 `/drive` 명령과 IMU(`/vesc/sensors/imu/raw`)의 각속도 z뿐이다. GT 토픽은 구독하지 않는다.
 - **속도**: 명령 속도를 시뮬레이터가 쓰는 속도 제어기 모델에 통과시킨다. `accel = kp * (v_cmd - v)`(가속 `kp = 10 a_max / v_max`, 감속 `kp = 10 a_max / -v_min`),
   `[-a_max, a_max * min(1, v_switch / v)]`로 제한. 상수는 `stack_master/config/SIM/sim_params.yaml`에서 읽는다. 0.5초 동안 새 명령이 없으면 0으로 제동한다.
