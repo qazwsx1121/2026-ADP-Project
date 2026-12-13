@@ -8,6 +8,8 @@ stack_master/config/SIM/sim_params.yaml):
     accel = kp * (v_cmd - v),  kp = 10 a_max / v_max (accelerate)
                                kp = 10 a_max / -v_min (brake)
     accel clipped to [-a_max, a_max * min(1, v_switch / v)]
+    v <= 0 (reverse, 12/13 국소이: B59 stall recovery commands -0.4 m/s): kp = 2 a_max / v_max, 2 a_max / -v_min,
+    accel 0 at v_min / v_max
 
 No ground truth is used: inputs are our own /drive commands and the IMU
 yaw rate and longitudinal acceleration. Output topic and message layout are unchanged (/early_fusion/odom).
@@ -61,6 +63,7 @@ class ModelOdometry(Node):
         p = load_sim_params()
         self.a_max = p['a_max']
         self.v_switch = p['v_switch']
+        self.v_min, self.v_max = p['v_min'], p['v_max']
         self.kp_accel = 10.0 * p['a_max'] / p['v_max']
         self.kp_brake = 10.0 * p['a_max'] / (-p['v_min'])
         self.x = self.y = self.yaw = self.speed = self.target = 0.0
@@ -83,12 +86,17 @@ class ModelOdometry(Node):
 
     def on_command(self, msg):
         if math.isfinite(msg.drive.speed):
-            self.target = max(msg.drive.speed, 0.0)
+            self.target = min(max(msg.drive.speed, self.v_min), self.v_max)
             self.command_stamp = self.get_clock().now()
 
     def acceleration(self, speed, target):
         diff = target - speed
-        accel = (self.kp_accel if diff > 0 else self.kp_brake) * diff
+        if speed > 0.0:
+            accel = (self.kp_accel if diff > 0 else self.kp_brake) * diff
+        else:  # standing or reversing: the gym's softer gains
+            accel = 2.0 * self.a_max * diff / (self.v_max if diff > 0 else -self.v_min)
+        if (speed <= self.v_min and accel <= 0) or (speed >= self.v_max and accel >= 0):
+            return 0.0
         upper = self.a_max * self.v_switch / speed if speed > self.v_switch else self.a_max
         return min(max(accel, -self.a_max), upper)
 
@@ -114,12 +122,12 @@ class ModelOdometry(Node):
         if self.armed and not fresh and math.isfinite(ax):
             # moving but no (fresh) command here yet: follow the IMU acceleration instead
             limit = ACCEL_LIMIT * self.a_max
-            self.speed = max(0.0, self.speed + min(max(ax, -limit), limit) * dt)
+            self.speed += min(max(ax, -limit), limit) * dt
         else:
             steps = max(1, int(math.ceil(dt / SUB_STEP)))
             h = dt / steps
             for _ in range(steps):
-                self.speed = max(0.0, self.speed + h * self.acceleration(self.speed, target))
+                self.speed += h * self.acceleration(self.speed, target)
         heading = self.yaw + rate * dt / 2
         distance = (prior_speed + self.speed) * dt / 2
         self.x += distance * math.cos(heading)

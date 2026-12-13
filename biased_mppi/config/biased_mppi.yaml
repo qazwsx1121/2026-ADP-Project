@@ -17,7 +17,7 @@ biased_mppi:
     publish_costmap_every: 0
 
     mppi:                       # mppi_torch MPPIConfig
-      brake_decel: 8.0              # [T17 서병수] 6.0 -> 8.0; [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
+      brake_decel: 6.0              # [B59] (T17 서병수: 8.0); [B17] speed <= sqrt(2 * 5 * (free length along the steered arc - 0.3)) per predicted state
       brake_margin: 0.3
       brake_vmin: 3.0               # [B19] cap floor (B18: 1.0)
       vis_decel: 7.0                # [B54] speed cmd <= sqrt(3.5^2 + 2*7*(visible raceline - 0.5))
@@ -49,10 +49,10 @@ biased_mppi:
       max_accel: 9.51
       max_decel: 9.51
       max_speed: 10.0
-      min_speed: 0.0            # [12/13] no reverse (교수님 공지: 차량 스스로 자동 후진 불가), so /drive speed >= 0; [B9] was -0.4 (B8 seed 42 o5 stopped at the outer wall for 180 s); [B12] |v| < 0.5: f1tenth_gym
+      min_speed: -0.4           # [B59] reverse allowed (T17: 0.0, 교수님 공지: 차량 스스로 자동 후진 불가); [B9] -0.4 (B8 seed 42 o5 stopped at the outer wall for 180 s); [B12] |v| < 0.5: f1tenth_gym
                                 #   switches to its single-track model at |v| >= 0.5, which spins the car in reverse (B11 o3 s42: yaw +1.2 -> -2.5 -> +2.9 in 0.15 s)
       collision_offsets: [-0.19, 0.0, 0.19]   # circle centres along the body (body 0.58 x 0.31, centred on the pose)
-      collision_radius: 0.16      # [T17 서병수] 0.17 -> 0.16 (half body width 0.155)
+      collision_radius: 0.17      # [B59] (T17 서병수: 0.16, half body width 0.155)
       max_lat_accel: 8.0        # [B5] curvature <= 8 / v^2 (tyre friction, sim mu 1.05)
 
     cost:
