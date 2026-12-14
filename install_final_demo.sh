@@ -91,7 +91,7 @@ while IFS= read -r f; do
   echo "$rel -> $WS/$rel"
   case $rel in utilities/nodes/*) pkg=$(echo "$rel" | cut -d/ -f3) ;; *) pkg=${rel%%/*} ;; esac  # 예: frenet_odom_republisher
   CHANGED_PKGS="$CHANGED_PKGS $pkg"
-done < <(find "$SRC/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff" | sort)
+done < <(find "$SRC/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff" ! -path "*/__pycache__/*" | sort)
 
 # (c) 공식 평가 설정 (교수님 배포본). race_stack 원본 그대로일 때만 바꾸고, 다른 버전이 이미 있으면 건드리지 않는다
 while IFS= read -r f; do
@@ -152,6 +152,11 @@ run_user "source /opt/ros/humble/setup.bash && source '$WS/install/setup.bash' &
   test -f \"\$(ros2 pkg prefix biased_mppi)/share/biased_mppi/config/biased_mppi.yaml\" && \
   test -f \"\$(ros2 pkg prefix biased_mppi)/share/biased_mppi/launch/biased_mppi_launch.xml\"" \
   || fail "설치 확인 (biased_mppi_node / 설정 / launch 파일이 없음)"
+run_user "source /opt/ros/humble/setup.bash && source '$WS/install/setup.bash' && \
+  test -f \"\$(ros2 pkg prefix stack_master)/share/stack_master/launch/berlin_sim_launch.xml\" && \
+  test -x \"\$(ros2 pkg prefix stack_master)/lib/stack_master/berlin_model_odom\" && \
+  test -x \"\$(ros2 pkg prefix stack_master)/lib/stack_master/berlin_start\"" \
+  || fail "설치 확인 (GT 없는 스택: berlin_sim_launch.xml / berlin_model_odom / berlin_start 가 없음)"
 SIM_SHARE=$(run_user "source /opt/ros/humble/setup.bash && source '$WS/install/setup.bash' && ros2 pkg prefix stack_master")/share/stack_master/config/SIM/sim.yaml
 cmp -s "$SRC/final_setting/stack_master/config/SIM/sim.yaml" "$SIM_SHARE" \
   && echo "출발 자세: 공식 sim.yaml 사용 중" || echo "주의: 설치된 sim.yaml 이 공식 배포본과 다릅니다 ($SIM_SHARE)"
