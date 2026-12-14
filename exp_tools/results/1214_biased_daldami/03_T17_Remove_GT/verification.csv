@@ -1,0 +1,7 @@
+run,evidence_group,score_json,laps,collisions,verification
+o1-2026,remove_gt_matrix,demo-logs/20261213_234525_o1_s2026/race_result/race_result_20261213_234534.json,10,0,matched
+o1-304,remove_gt_matrix,demo-logs/20261213_234728_o1_s304/race_result/race_result_20261213_234731.json,10,0,matched
+o3-2026,remove_gt_matrix,demo-logs/20261213_234919_o3_s2026/race_result/race_result_20261213_234923.json,10,0,matched
+o3-304,remove_gt_matrix,demo-logs/20261213_235113_o3_s304/race_result/race_result_20261213_235116.json,10,0,matched
+o5-2026,remove_gt_matrix,demo-logs/20261213_235309_o5_s2026/race_result/race_result_20261213_235312.json,10,0,matched
+o5-304,remove_gt_matrix,demo-logs/20261213_235502_o5_s304/race_result/race_result_20261213_235505.json,10,0,matched

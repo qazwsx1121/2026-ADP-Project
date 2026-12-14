@@ -1,0 +1,2 @@
+requested_obstacles,first_actual_obstacles,seed,status,end_reason,first_finish_line,collision_types,stationary_event,total_laps,clean_laps_same_session,best_lap_same_session_s,selected_session,calc_median_ms,calc_p95_ms,calc_max_ms,calc_samples,attempt,run_dir,detail
+5,5,20,completed,10_laps,True,none,False,10,10,10.39,1,3.291835,4.754716,21.83316,4263,1,runs/o5_seed20/attempt-1,Latest replay with RViz collision overlay and rosbag recording

@@ -1,0 +1,159 @@
+{
+  "nodes": [
+    "/berlin_model_odom",
+    "/biased_mppi",
+    "/bridge",
+    "/demo_observer",
+    "/ego_robot_state_publisher",
+    "/frenet_odom_republisher",
+    "/global_parameters",
+    "/global_republisher",
+    "/lifecycle_manager_localization",
+    "/map_server",
+    "/obstacle_spawner",
+    "/particle_filter",
+    "/rviz",
+    "/scorer",
+    "/speed_scaler",
+    "/transform_listener_impl_58ac5c492390",
+    "/transform_listener_impl_63656d041430"
+  ],
+  "endpoints": {
+    "/early_fusion/odom": {
+      "publishers": [
+        "/berlin_model_odom"
+      ],
+      "subscribers": [
+        "/frenet_odom_republisher",
+        "/particle_filter"
+      ]
+    },
+    "/car_state/odom_GT": {
+      "publishers": [
+        "/bridge"
+      ],
+      "subscribers": [
+        "/demo_observer",
+        "/scorer"
+      ]
+    },
+    "/car_state/pose_GT": {
+      "publishers": [
+        "/bridge"
+      ],
+      "subscribers": []
+    },
+    "/pf/viz/inferred_pose": {
+      "publishers": [
+        "/particle_filter"
+      ],
+      "subscribers": [
+        "/frenet_odom_republisher"
+      ]
+    },
+    "/car_state/odom": {
+      "publishers": [
+        "/frenet_odom_republisher"
+      ],
+      "subscribers": [
+        "/biased_mppi",
+        "/rviz"
+      ]
+    },
+    "/scan": {
+      "publishers": [
+        "/bridge"
+      ],
+      "subscribers": [
+        "/biased_mppi",
+        "/particle_filter",
+        "/rviz"
+      ]
+    },
+    "/drive": {
+      "publishers": [
+        "/biased_mppi"
+      ],
+      "subscribers": [
+        "/berlin_model_odom",
+        "/bridge",
+        "/demo_observer"
+      ]
+    },
+    "/vesc/sensors/imu/raw": {
+      "publishers": [
+        "/bridge"
+      ],
+      "subscribers": [
+        "/berlin_model_odom"
+      ]
+    },
+    "/initialpose": {
+      "publishers": [
+        "/rviz"
+      ],
+      "subscribers": [
+        "/berlin_model_odom",
+        "/bridge",
+        "/demo_observer",
+        "/particle_filter"
+      ]
+    }
+  },
+  "inputs": {
+    "particle_filter": [
+      "/clicked_point",
+      "/early_fusion/odom",
+      "/initialpose",
+      "/joy",
+      "/scan"
+    ],
+    "frenet_odom_republisher": [
+      "/clock",
+      "/early_fusion/odom",
+      "/global_waypoints",
+      "/pf/viz/inferred_pose"
+    ],
+    "biased_mppi": [
+      "/car_state/odom",
+      "/global_waypoints_scaled",
+      "/parameter_events",
+      "/scan"
+    ],
+    "berlin_model_odom": [
+      "/drive",
+      "/initialpose",
+      "/vesc/sensors/imu/raw"
+    ],
+    "scorer": [
+      "/car_state/odom_GT",
+      "/sim/collision"
+    ]
+  },
+  "parameters": {
+    "biased_mppi": {
+      "vehicle.min_speed": 0.0,
+      "mppi.brake_decel": 8.0,
+      "vehicle.collision_radius": 0.16,
+      "odom_topic": "/car_state/odom",
+      "scan_topic": "/scan",
+      "drive_topic": "/drive"
+    },
+    "particle_filter": {
+      "scan_topic": "/scan",
+      "odometry_topic": "/early_fusion/odom"
+    },
+    "frenet_odom_republisher": {
+      "pose_topic": "/pf/viz/inferred_pose"
+    },
+    "scorer": {
+      "odom_topic": "/car_state/odom_GT",
+      "time_limit_s": 180.0,
+      "session_max_laps": 10
+    },
+    "obstacle_spawner": {
+      "num_obstacles": 1,
+      "seed": 304
+    }
+  }
+}
