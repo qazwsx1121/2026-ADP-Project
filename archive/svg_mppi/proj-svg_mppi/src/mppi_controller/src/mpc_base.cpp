@@ -359,6 +359,7 @@ namespace cpu {
         return std::make_pair(sum_collision_cost + steer_rate_cost(local_state_seq), sum_collision_cost);
     }
 
+    // steer_rate_cost 함수는 지민혁 담당 (공식 코드에 더한 함수, ed47c59). 이 파일의 다른 함수는 공식 코드 (kohonda/proj-svg_mppi)
     // [team 8, 2026-12-05] sum of q_steer_rate * (d steer / dt)^2 over the predicted steer state (0 when q_steer_rate = 0)
     double MPCBase::steer_rate_cost(const StateSeq& state_seq) const {
         if (q_steer_rate_ <= 0.0) return 0.0;

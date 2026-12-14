@@ -26,6 +26,9 @@ Start handling (12/13 국소이, from exp_tools model_odom.py; 0-lap runs withou
   the speed 3.8 m/s high and the car never finished a lap).
 """
 
+# [담당] 서병수가 12/10 MPCC 용으로 작성 (원본: archive/mpcc/berlin_mpcc/race_stack/stack_master/stack_master/berlin_model_odom.py, 4792e24).
+# 국소이가 12/13 최종 스택으로 옮기며 출발 순간 처리(4e5aea6)와 후진 표현(8701dc6)을 더함. 함수마다 아래 주석.
+
 import math
 import os
 
@@ -45,19 +48,23 @@ SUB_STEP = 0.002
 # Without a fresh command the gym keeps applying the last one, but a silent
 # driver means a stopped stack, so fall back to braking to zero after this.
 COMMAND_TIMEOUT = 0.5
+# ARM_ACCEL, ACCEL_LIMIT 은 국소이 담당 (출발 순간 처리)
 # IMU longitudinal acceleration that proves the car has started [m/s^2]
 ARM_ACCEL = 0.5
 # IMU fallback clip, x a_max (the a_x finite difference spikes on the first sim step)
 ACCEL_LIMIT = 1.2
 
 
+# load_sim_params 함수는 서병수 담당
 def load_sim_params():
     path = os.path.join(get_package_share_directory('stack_master'), 'config', 'SIM', 'sim_params.yaml')
     with open(path) as stream:
         return {key: float(value) for key, value in yaml.safe_load(stream).items()}
 
 
+# ModelOdometry 클래스는 서병수 담당 (함수별로 국소이가 고친 부분은 각 함수 위 주석)
 class ModelOdometry(Node):
+    # __init__ 함수는 서병수 담당, 출발 감지 상태(armed)와 후진 속도 범위(v_min, v_max) 부분만 국소이 담당
     def __init__(self):
         super().__init__('berlin_model_odom')
         p = load_sim_params()
@@ -78,17 +85,20 @@ class ModelOdometry(Node):
             f'speed model: kp accel {self.kp_accel:.3f}, kp brake {self.kp_brake:.3f}, '
             f'a_max {self.a_max}, v_switch {self.v_switch}')
 
+    # on_reset 함수는 서병수 담당, 출발 감지 초기화(armed) 한 줄만 국소이 담당
     def on_reset(self, _):
         # Keep odom position continuous across a simulator reset; only the speed restarts.
         self.target = self.speed = 0.0
         self.command_stamp = None
         self.armed = False
 
+    # on_command 함수는 서병수 담당, 후진 명령을 v_min ~ v_max 로 받는 부분만 국소이 담당
     def on_command(self, msg):
         if math.isfinite(msg.drive.speed):
             self.target = min(max(msg.drive.speed, self.v_min), self.v_max)
             self.command_stamp = self.get_clock().now()
 
+    # acceleration 함수는 서병수 담당, 정지·후진(v <= 0) 이득과 v_min / v_max 에서 멈추는 부분은 국소이 담당
     def acceleration(self, speed, target):
         diff = target - speed
         if speed > 0.0:
@@ -100,6 +110,7 @@ class ModelOdometry(Node):
         upper = self.a_max * self.v_switch / speed if speed > self.v_switch else self.a_max
         return min(max(accel, -self.a_max), upper)
 
+    # on_imu 함수는 서병수 담당, 출발 감지(armed)·명령이 늦을 때 IMU 가속도 사용·튀는 값 자르기는 국소이 담당
     def on_imu(self, msg):
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         previous = self.previous_stamp
@@ -147,6 +158,7 @@ class ModelOdometry(Node):
         self.publisher.publish(odom)
 
 
+# main 함수는 서병수 담당
 def main():
     rclpy.init()
     node = ModelOdometry()

@@ -9,6 +9,7 @@
 #   4) Biased-MPPI 주행 노드
 # 끝내기: 이 터미널에서 Ctrl+C (모두 종료). 로그와 결과: ~/final_demo/logs/<시각>_o<장애물>_s<seed>/
 # 실행 순서와 PF 초기화 재시도는 이해담의 prepare-b46-run.sh(WSL에서 docker exec 로 실행)를 컨테이너 안에서 쓰도록 옮긴 것.
+# [담당] 지민혁 작성. 함수마다 아래 주석 (start_base 의 GT 없는 스택 시작 부분은 국소이, 4e5aea6)
 set -o pipefail
 obs=${1:-}; seed=${2:-2026}
 if [[ ! $obs =~ ^(0|1|3|5)$ || ! $seed =~ ^[0-9]+$ ]]; then
@@ -31,11 +32,13 @@ if pgrep -f "$pat" >/dev/null; then
 fi
 
 PGIDS=()
+# start 함수는 지민혁 담당
 start() {  # start <로그 이름> <명령...> : 새 프로세스 그룹으로 띄워 한꺼번에 끌 수 있게
   local name=$1; shift
   env --default-signal=INT,QUIT setsid "$@" </dev/null >"$LOG/$name.log" 2>&1 &
   PGIDS+=($!)
 }
+# stop_all 함수는 지민혁 담당
 stop_all() {
   trap - INT TERM EXIT
   echo; echo "종료 중..."
@@ -46,6 +49,7 @@ stop_all() {
 }
 trap stop_all INT TERM EXIT
 
+# start_base 함수는 지민혁 담당 (처음 작성), 지금의 GT 없는 스택 시작·berlin_start 대기·EKF / berlin_model_odom 확인 부분은 국소이 담당 (4e5aea6)
 start_base() {
   echo "[1/4] 레이스 스택 시작 (시뮬레이터, RViz, 파티클 필터, GT 없는 오도메트리)..."
   start base ros2 launch stack_master berlin_sim_launch.xml
@@ -59,7 +63,7 @@ start_base() {
 if ! start_base; then
   echo "      파티클 필터 초기화가 끝나지 않아 레이스 스택을 한 번 다시 띄웁니다"
   kill -INT -- -"${PGIDS[-1]}" 2>/dev/null; sleep 4; kill -KILL -- -"${PGIDS[-1]}" 2>/dev/null; sleep 1
-  start_base || { echo "레이스 스택 시작 실패. 로그: $LOG/base.log, $LOG/init_pose.log"; exit 1; }
+  start_base || { echo "레이스 스택 시작 실패. 로그: $LOG/base.log"; exit 1; }
 fi
 
 echo "[3/4] race_manager 시작 (장애물 $obs 개, seed $seed)"

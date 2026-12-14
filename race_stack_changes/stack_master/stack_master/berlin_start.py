@@ -4,6 +4,9 @@ With --sim-config the pose is the simulator's configured start (sx, sy, stheta i
 sim.yaml the bridge loads), so the car is not moved and only the particle filter is
 initialised. This uses configuration, not ground truth."""
 
+# [담당] 이 파일의 함수는 모두 서병수 담당 (12/10 MPCC 용으로 작성, 원본 archive/mpcc/berlin_mpcc/race_stack/stack_master/stack_master/berlin_start.py, 4792e24).
+# 국소이가 12/13 최종 스택으로 그대로 옮김 (4e5aea6, 내용 변경 없음)
+
 import argparse
 import json
 import math
