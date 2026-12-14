@@ -1,0 +1,11 @@
+run,evidence_group,score_json,laps,collisions,verification
+runs/o1_seed2026/attempt-1,01_initial_matrix,01_initial_matrix/runs/o1_seed2026/attempt-1/scorer/race_result_20261212_134832.json,10,0,matched
+runs/o1_seed20/attempt-1,01_initial_matrix,01_initial_matrix/runs/o1_seed20/attempt-1/scorer/race_result_20261212_135026.json,10,0,matched
+runs/o1_seed304/attempt-1,01_initial_matrix,01_initial_matrix/runs/o1_seed304/attempt-1/scorer/race_result_20261212_135218.json,10,0,matched
+runs/o3_seed2026/attempt-1,01_initial_matrix,01_initial_matrix/runs/o3_seed2026/attempt-1/scorer/race_result_20261212_135415.json,10,0,matched
+runs/o3_seed20/attempt-1,01_initial_matrix,01_initial_matrix/runs/o3_seed20/attempt-1/scorer/race_result_20261212_135618.json,10,0,matched
+runs/o3_seed304/attempt-1,01_initial_matrix,01_initial_matrix/runs/o3_seed304/attempt-1/scorer/race_result_20261212_135814.json,10,0,matched
+runs/o5_seed2026/attempt-1,01_initial_matrix,01_initial_matrix/runs/o5_seed2026/attempt-1/scorer/race_result_20261212_140010.json,10,0,matched
+runs/o5_seed20/attempt-1,01_initial_matrix,01_initial_matrix/runs/o5_seed20/attempt-1/scorer/race_result_20261212_140213.json,8,1,matched
+runs/o5_seed304/attempt-1,01_initial_matrix,01_initial_matrix/runs/o5_seed304/attempt-1/scorer/race_result_20261212_140518.json,6,0,matched
+runs/o5_seed20/attempt-1,02_seed20_retest_154425,02_seed20_retest_154425/runs/o5_seed20/attempt-1/scorer/race_result_20261212_154431.json,10,0,matched

@@ -1,0 +1,125 @@
+{
+  "started_at": "2026-12-13T22:36:36",
+  "map": "berlin",
+  "waypoints_file": "/home/misys/forza_ws/race_stack/install/stack_master/../../stack_master/maps/berlin/global_waypoints.json",
+  "seed": 3107,
+  "laps_completed": 10,
+  "best_lap": 9.89,
+  "laps": [
+    {
+      "lap": 1,
+      "time": 10.386,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 2,
+      "time": 10.04,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 3,
+      "time": 10.37,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 4,
+      "time": 10.291,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 5,
+      "time": 10.451,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 6,
+      "time": 9.919,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 7,
+      "time": 9.89,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 8,
+      "time": 10.759,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 9,
+      "time": 10.291,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 10,
+      "time": 10.4,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    }
+  ],
+  "total_time": 102.797,
+  "collisions": {
+    "obstacle": 0,
+    "wall": 0,
+    "total": 0
+  },
+  "collision_events": [],
+  "teleports": [],
+  "timing_started_epoch": 1797169000.198544,
+  "finished": null,
+  "finished_at": null,
+  "stopped_at": 103.012,
+  "time_limit_s": 180.0,
+  "session_max_laps": 10,
+  "session_restart_back_m": 3.0,
+  "sessions": [
+    {
+      "id": 1,
+      "first_lap": 1,
+      "last_lap": 10,
+      "lap_count": 10,
+      "best_lap": 9.89,
+      "ended_by": "10 laps"
+    }
+  ]
+}

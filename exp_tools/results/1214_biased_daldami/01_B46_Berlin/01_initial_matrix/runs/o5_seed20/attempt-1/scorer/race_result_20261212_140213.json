@@ -1,0 +1,115 @@
+{
+  "started_at": "2026-12-12T14:02:13",
+  "map": "berlin",
+  "waypoints_file": "/home/misys/forza_ws/race_stack/install/stack_master/../../stack_master/maps/berlin/global_waypoints.json",
+  "seed": 20,
+  "laps_completed": 8,
+  "best_lap": 10.26,
+  "laps": [
+    {
+      "lap": 1,
+      "time": 11.696,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 2,
+      "time": 11.09,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 3,
+      "time": 10.26,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 4,
+      "time": 11.644,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 5,
+      "time": 10.494,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 6,
+      "time": 10.7,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 7,
+      "time": 11.309,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    },
+    {
+      "lap": 8,
+      "time": 12.24,
+      "obstacle": 0,
+      "wall": 0,
+      "total": 0,
+      "partial": false,
+      "session": 1
+    }
+  ],
+  "total_time": 89.433,
+  "collisions": {
+    "obstacle": 0,
+    "wall": 1,
+    "total": 1
+  },
+  "collision_events": [
+    {
+      "t": 90.194,
+      "lap": 8,
+      "kind": "wall",
+      "x": 6.047,
+      "y": -14.671
+    }
+  ],
+  "teleports": [],
+  "timing_started_epoch": 1797051736.8233688,
+  "finished": "time limit 180 s",
+  "finished_at": 180.006,
+  "stopped_at": null,
+  "time_limit_s": 180.0,
+  "session_max_laps": 10,
+  "session_restart_back_m": 3.0,
+  "sessions": [
+    {
+      "id": 1,
+      "first_lap": 1,
+      "last_lap": 8,
+      "lap_count": 8,
+      "best_lap": 10.26,
+      "ended_by": "collision"
+    }
+  ]
+}
