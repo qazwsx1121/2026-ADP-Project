@@ -8,7 +8,7 @@
 #      race_stack_changes/     (수업 스택에서 고친 파일: 파티클 필터, GT 없는 오도메트리) -> race_stack/ 같은 경로에 덮어씀
 #      final_setting/          (교수님 12/11 배포 공식 평가 설정: sim.yaml, race_manager) -> race_stack/ 같은 경로
 #                              race_stack 원본(git HEAD)과 같을 때만 바꾼다. 이미 다른 버전이 있으면 그대로 두고 알린다
-#      final_demo/             (실행 스크립트, 제출 README, 데모 영상) -> /home/misys/final_demo, /home/misys/README.md, /home/misys/final_demo.mp4
+#      final_demo/             (실행 스크립트, 제출 README, 데모 영상, 발표 PDF) -> /home/misys/final_demo, /home/misys/README.md, /home/misys/final_demo.mp4, /home/misys/*.pdf
 #      이 스크립트 사본, git log --stat                       -> /home/misys/install_final_demo.sh, git_commit_history.txt
 #   3) colcon build (biased_mppi + 바뀐 패키지) 후 설치 확인
 #   F1Tenth Gym 시뮬레이터와 race_manager 코드는 고치지 않는다 (공식 배포본을 그대로 넣기만 함).
@@ -129,6 +129,12 @@ if [ -f "$SRC/final_demo/final_demo.mp4" ]; then
   run_user "cp '$SRC/final_demo/final_demo.mp4' '$TARGET_HOME/final_demo.mp4'"
   echo "final_demo/final_demo.mp4 -> $TARGET_HOME/final_demo.mp4"
 fi
+# 제출물 5번: 최종 발표 PDF (final_demo/ 안의 .pdf 를 이름 그대로 /home/misys 로)
+for pdf in "$SRC"/final_demo/*.pdf; do
+  [ -f "$pdf" ] || continue
+  run_user "cp \"$pdf\" '$TARGET_HOME/'"
+  echo "final_demo/$(basename "$pdf") -> $TARGET_HOME/$(basename "$pdf")"
+done
 # 제출물: 이 설치 스크립트 사본, 커밋 기록 (git log --stat, .mailmap 으로 GitHub 계정 대신 팀원 이름 표시)
 if ! [ "$SCRIPT_DIR/install_final_demo.sh" -ef "$TARGET_HOME/install_final_demo.sh" ]; then
   run_user "cp '$SRC/install_final_demo.sh' '$TARGET_HOME/install_final_demo.sh' && chmod +x '$TARGET_HOME/install_final_demo.sh'"
