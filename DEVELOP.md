@@ -1,11 +1,13 @@
-# 2026-ADP-Project (8조, Berlin)
+# 2026-ADP-Project 팀 개발 안내 (8조, Berlin)
+
+제출 문서(공지의 4개 목차)는 저장소 맨 위의 [`README.md`](README.md) 입니다. 이 문서는 팀원용 개발 안내로, 12/14 까지 맨 위의 `README.md` 였습니다.
 
 ## 최종 주행 코드: Biased-MPPI, 설정 T17 (12/14 확정)
 - 최종 평가에는 [`biased_mppi/`](biased_mppi/)의 Biased-MPPI를 씁니다. 설정은 T17 (`biased_mppi/config/biased_mppi.yaml` 기본값 = B59 + 후진 끔 `min_speed` 0.0, `brake_decel` 8.0, `collision_radius` 0.16)입니다.
 - 위치는 파티클 필터, 속도는 GT 를 쓰지 않는 오도메트리(`berlin_model_odom`, EKF 대신)로 구합니다. 수업 race stack 에서 고친 파일은 [`race_stack_changes/`](race_stack_changes/)에 있습니다.
 - 교수님이 12/11 배포한 공식 평가 설정은 [`final_setting/`](final_setting/)에 있습니다.
 - 그전에 시도한 SVG-MPPI와 MPCC는 [`archive/`](archive/)에 기록으로 남겼습니다.
-- 제출 문서: [`final_demo/README.md`](final_demo/README.md) (설치하면 컨테이너의 `/home/misys/README.md`)
+- 제출 문서: [`README.md`](README.md) (설치하면 컨테이너의 `/home/misys/README.md`)
 
 ## 지금까지 거쳐 온 과정 (커밋 날짜 기준)
 | 기간 | 주행 코드 | 한 일 | 결과와 결정 | 기록 |
@@ -71,7 +73,7 @@ PF_STAMP_SCAN=2 bash ~/shared_dir/exp_tools/tools/run_cases.sh tag=bB mode=biase
    ```
 2. **주행 코드는 `biased_mppi/`만 고칩니다.**
    - `archive/`는 기록이므로 고치지 않습니다.
-   - 공용 파일(`exp_tools/`, `README.md`, `apply_to_pc.sh`, `race_stack_changes/`, `.gitignore`)을 바꿀 때는 먼저 팀에 알립니다.
+   - 공용 파일(`exp_tools/`, `README.md`, `DEVELOP.md`, `apply_to_pc.sh`, `race_stack_changes/`, `.gitignore`)을 바꿀 때는 먼저 팀에 알립니다.
    - `exp_tools/`를 고치면 Biased-MPPI로 한 번 돌려 보고 PR을 올립니다 (측정이 깨지지 않게).
 3. **커밋은 작게, 각자 자기 계정으로 합니다.** 메시지에 무엇을 왜 바꿨는지와 결과를 한 줄로 씁니다. 예: `헤어핀 S자 정지 수정: ... (장애물 5개 seed 9개 9/9)`
 4. **실험 결과는 기록 문서에 남깁니다.** 실행 결과 원본(`runs/`)은 크므로 올리지 않습니다 (`.gitignore`).
@@ -90,7 +92,7 @@ PF_STAMP_SCAN=2 bash ~/shared_dir/exp_tools/tools/run_cases.sh tag=bB mode=biase
    - 트랙 구간·좌표·웨이포인트 번호별로 값을 따로 정하는 하드코딩 금지 (평가 감점)
 
 ## 최종 제출 (12/14)
-- 제출 README (공지의 4개 목차): [`final_demo/README.md`](final_demo/README.md). 설치하면 컨테이너의 `/home/misys/README.md` 가 됩니다.
+- 제출 README (공지의 4개 목차): 맨 위의 [`README.md`](README.md). 설치하면 컨테이너의 `/home/misys/README.md` 가 됩니다.
 - 설치: `bash install_final_demo.sh` (`misys:forza_full` 컨테이너 안). `biased_mppi`(T17), `race_stack_changes/`(팀 파티클 필터, GT 없는 오도메트리), 공식 평가 설정, `~/final_demo/`(실행 스크립트)를 설치·빌드하고
   `/home/misys/` 에 `README.md`, `install_final_demo.sh`, `git_commit_history.txt`(`git log --stat`), `final_demo.mp4`, 최종 발표 PDF(저장소 `final_demo/*.pdf`) 를 만듭니다.
   `git_commit_history.txt` 는 설치할 때의 커밋 기록이므로, 평가 PC 설치 뒤에 main 에 커밋이 더 생기면 다시 설치합니다.
