@@ -189,7 +189,7 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 50개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 51개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
 
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
@@ -197,7 +197,7 @@ bash /home/misys/install_final_demo.sh
 | 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행), 제출 README `README.md`, `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/`: 11/19 ~ 12/10 팀 주행 코드였던 SVG-MPPI 의 ROS 2 연결 노드 `svg_mppi/src/svg_mppi_node.cpp` 전체 (2073줄: 공식 ROS 1 노드 3개 이식, 가이드 경로 DP, 주행 중 파라미터 변경, 좁은 틈 감속, Pure Pursuit 컨트롤러), 공식 코드에 더한 `steer_rate_cost`, 튜닝·학습, 헤어핀 가이드. `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
 | 국소이 | `biased_mppi/` 주행 노드 전체와 설정 (B0 ~ B59, 기본값 T17 반영), GT 없는 최종 스택 `race_stack_changes/stack_master/` 등 통합과 `berlin_model_odom.py` 의 출발 순간 처리 (PR #43), `final_demo/init_pf_pose.py` (GT 모드를 뺀 사본), 파티클 필터 `pose_stamp` 옵션 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `exp_tools/results/biased_seeds_soi/` (B46, B59, T17·B59 330 seed), 학습 도구 `learn_grid.py`, `learn_log.py`, `speed_sweep.py` | `archive/svg_mppi/` 일부 (SVG-MPPI 노드 개선과 학습 결과) |
 | 서병수 | `biased_mppi/config/biased_mppi.yaml` 의 최종 값 T17 (B59 에서 `brake_decel` 8.0, `collision_radius` 0.16, 후진 끔), GT 없는 오도메트리 `berlin_model_odom.py`·출발 `berlin_start.py`·`berlin_sim_launch.xml`·EKF 끄는 launch 인자 (12/10 MPCC 용으로 작성, 원본 `archive/mpcc/berlin_mpcc/race_stack/`) | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구, GT 없는 오도메트리 시험 `gtfree_odom/`, 최종 스택 검증 `P43_verify.md`) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
-| 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | 지도 기준 PF 초기화 시험 (12/02, `archive/svg_mppi/docs/berlin_improvement_log.md` 4절: 지정 좌표와 PF 추정 위치 차이 0.21 m, 출발 확인), 시계 점프 재현 시험 (12/06 `9df3706`: 위치 외삽 400 ms → 18.54 ms, 정리 `archive/members/daldami/pose_clock_fix/README.md`), 그래프 플래너 평가 코드 `run_evaluation.py`·수동 출발 세션과 12/09 학교 PC 주행 기록 (7.0 m/s, 180초 무충돌 8랩, 최고 17.880 s, `archive/members/daldami/graph_planner/README.md`) | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
+| 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | 지도 기준 PF 초기화 시험 (12/02, `archive/svg_mppi/docs/berlin_improvement_log.md` 4절: 지정 좌표와 PF 추정 위치 차이 0.21 m, 출발 확인), 시계 점프 재현 시험 (12/06 `9df3706`: 위치 외삽 400 ms → 18.54 ms, 정리 `archive/members/daldami/pose_clock_fix/README.md`), 그래프 플래너 평가 코드 `run_evaluation.py`·수동 출발 세션과 12/09 학교 PC 주행 기록 (7.0 m/s, 180초 무충돌 8랩, 최고 17.880 s, `archive/members/daldami/graph_planner/README.md`), `exp_tools/results/1214_biased_daldami/` (개인 PC Biased-MPPI 검증 12/12 ~ 12/13: B46 장애물 1·3·5 × 시드 3개 7/9 + 재시험, B59NR 대 T17 같은 10시드 10/10 대 9/10, GT 없는 T17 6/6, 공식 JSON 대조표, PR #51) | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
 
 ### 폴더 이름이 바뀐 기록 (`git_commit_history.txt` 에 옛 경로가 나오는 이유)
 12/10 ~ 12/14 에 최종 코드(Biased-MPPI)와 보관용 결과물을 나누면서 폴더를 옮겼습니다. 옮기기만 한 커밋이라 내용은 그대로이고, 그 전 커밋에는 옛 경로가 나옵니다.
@@ -246,6 +246,7 @@ bash /home/misys/install_final_demo.sh
 | `exp_tools/results/biased_seeds_soi/` | 국소이 (seed별 결과: B46, B59, 최종 후보 T17·B59 같은 330 seed 비교) |
 | `exp_tools/results/1213_biased_byeongdsu/` (설정 `configs/`, 도구 `tools/`, 원본 `results.tsv`) | 서병수 (Biased-MPPI 랩타임 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험, GT 없는 오도메트리 `gtfree_odom/`, 최종 스택 검증 92회 `P43_verify.md`) |
 | `exp_tools/results/1212_final/` | 지민혁 (PF 위치 시각 비교, 후진 끄기 비교, 충돌 후 재출발 시험) |
+| `exp_tools/results/1214_biased_daldami/` | 이해담 (개인 PC Biased-MPPI 검증: B46 미완주 사례, B59NR 대 T17 같은 시드 비교, GT 없는 T17 6회, PR #51) |
 | `exp_tools/results/1213_final/` | 지민혁 (후진 끈 최종 후보 학교 PC 21경우 비교, 데모 영상 공식 기록, GT 없는 스택 학교 PC 시험) |
 | `exp_tools/pylib/` | 외부 라이브러리 사본 (numpy, optuna, tqdm). 우리 코드 아님 |
 
