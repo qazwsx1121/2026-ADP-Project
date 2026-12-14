@@ -82,13 +82,13 @@ bash ~/final_demo/run_demo.sh 3 1234     # 장애물 3개, seed 1234
 |---|---|
 | `race_result/race_result_<시각>.json` | race_manager 공식 기록 (`sessions` 의 `lap_count`, `best_lap`) |
 | `race_result/race_result_<시각>.png` | 기록판 그림 |
-| `base.log`, `init_pose.log`, `race.log`, `mppi.log` | 1/4 ~ 4/4 단계 각각의 로그 |
+| `base.log`, `race.log`, `mppi.log` | 1/4·2/4 레이스 스택과 출발 자세(`berlin_start`), 3/4 race_manager, 4/4 주행 노드의 로그 |
 
 ### 문제가 생기면
 | 증상 | 할 일 |
 |---|---|
 | RViz·기록판 창이 안 뜸 | 호스트에서 `xhost +local:` 를 했는지, 컨테이너를 `-e DISPLAY` 와 `-v /tmp/.X11-unix:/tmp/.X11-unix` 로 열었는지 확인 |
-| `레이스 스택 시작 실패` 로 멈춤 | `Ctrl+C` 후 2단계 명령을 다시 입력 (로그: `base.log`, `init_pose.log`) |
+| `레이스 스택 시작 실패` 로 멈춤 | `Ctrl+C` 후 2단계 명령을 다시 입력 (로그: `base.log`) |
 | 차가 출발하지 않음 | `mppi.log` 확인. `Ctrl+C` 후 다시 실행 |
 
 ### (참고) 스크립트 없이 손으로 띄우기: 터미널 3개
@@ -213,27 +213,34 @@ bash /home/misys/install_final_demo.sh
 | 맨 위의 `README.md` (팀 개발 안내), `final_demo/README.md` (제출 문서) | `DEVELOP.md`, 맨 위의 `README.md` | 12/14 README 위치 변경 커밋 (PR #50) |
 | 맨 위의 `B46 실험결과(finalsetting 적용 전).md`, `B59 실험결과(finalsetting 적용 후).md`, `1214_T17결과.md`, `1214_B59결과.md` (국소이) | `exp_tools/results/biased_seeds_soi/` | 12/14 저장소 정리 커밋 (`git log --follow` 로 이전 기록 확인) |
 
-### 최종 코드 (주행에 쓰는 것)
+### 최종 코드 (설치되어 주행·실행에 쓰는 것)
 | 파일·폴더 | 담당 | 내용 |
 |---|---|---|
 | `biased_mppi/` (`src/biased_mppi_node.cpp`, `config/biased_mppi.yaml`, `launch/`) | 국소이 | Biased-MPPI 주행 노드 전체. 12/10 SVG-MPPI 대체 후 B0 ~ B59 실험 (12/12 B59 채택, 12/13 최종 값은 바로 아래 T17) |
 | `biased_mppi/config/biased_mppi.yaml` 의 최종 값 (T17) | 국소이 (B59 까지의 값), 서병수 (T17: `brake_decel`, `collision_radius`, `min_speed`. 저장소 반영 커밋은 지민혁) | 12/13 후진 끄기 (`min_speed` 0.0, 교수님 공지). 비교: 서병수 seed 41 ~ 60 `exp_tools/results/1213_biased_byeongdsu/`, 학교 PC 21경우 `exp_tools/results/1213_final/` |
 | `biased_mppi/src/pose_stamp_clock.hpp` | 이해담 | 시스템 시계 점프 때 위치 나이 계산 (12/06, 국소이가 노드에 넣음) |
 | `race_stack_changes/particle_filter/.../particle_filter.py` | 지민혁, 국소이 | 팀 파티클 필터 (함수별 담당 주석) |
-| `race_stack_changes/stack_master/stack_master/berlin_model_odom.py` | 서병수 (모델), 국소이 (출발 순간 처리) | EKF 대신 GT 없이 `/early_fusion/odom` 을 냄 ([변경 사항들] 3절) |
+| `race_stack_changes/stack_master/stack_master/berlin_model_odom.py` | 서병수 (모델), 국소이 (출발 순간 처리, 후진 표현) | EKF 대신 GT 없이 `/early_fusion/odom` 을 냄 ([변경 사항들] 3절). 함수별 담당 주석 |
 | `race_stack_changes/stack_master/stack_master/berlin_start.py`, `stack_master/launch/berlin_sim_launch.xml` | 서병수 (국소이가 최종 스택에 넣음) | 공식 출발 자세로 PF 초기화, GT 없는 스택 시작 |
 | `race_stack_changes/` 의 `base_system_launch.xml`, `frenet_odom_republisher_launch.xml`, `ekf_launch.py`, `setup.py`, `package.xml` | 서병수 (국소이가 최종 스택에 넣음) | `use_ekf`, `ekf_odom_topic` 인자, 노드 등록 |
-| `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
-| `final_demo/init_pf_pose.py` | 이해담, 지민혁 (GT 모드를 뺀 데모용 사본: 국소이) | `~/final_demo/` 에 설치되는 수동 재출발 도구 (지도 좌표만) |
-| `install_final_demo.sh`, `final_demo/run_demo.sh`, `README.md`(제출 문서), `.mailmap` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김), 제출 문서 |
-| `prepare-b46-run.sh` | 이해담 | 공식 설정으로 주행 준비 (WSL 에서 컨테이너에 기본 스택·PF 초기화·race_manager) |
+| `final_demo/init_pf_pose.py` | 이해담, 지민혁 (GT 모드를 뺀 데모용 사본: 국소이) | `~/final_demo/` 에 설치되는 수동 재출발 도구 (지도 좌표만). 한 줄 실행(`run_demo.sh`)은 이 파일을 쓰지 않음 |
+| `install_final_demo.sh`, `final_demo/run_demo.sh` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김) |
 | `final_setting/` | (교수님 배포본) | 이해담이 저장소에 반영. 우리 기여 아님 |
+
+### 제출 문서·저장소 관리 (주행 코드 아님)
+| 파일 | 담당 | 내용 |
+|---|---|---|
+| `README.md` (이 문서) | 지민혁 (일부 국소이) | 제출 문서 (12/14 까지 `final_demo/README.md`) |
+| `DEVELOP.md` | 지민혁 (일부 국소이, 이해담) | 팀 개발 안내 (12/14 까지 맨 위의 `README.md`) |
+| `.mailmap` | 지민혁 | `git log` 등에 GitHub 계정 대신 팀원 이름이 나오게 함 |
 
 ### 실험·측정 도구 (주행 코드 아님, 설치하지 않음)
 `exp_tools/` 는 평가 방식(장애물 1/3/5, IMU/odom 노이즈, 10랩·180초)으로 후보를 같은 조건에서 비교하려고 만든 도구와 실험 기록입니다. 주행에는 쓰지 않아 [변경 사항들]에는 넣지 않았습니다.
 | 파일·폴더 | 담당 |
 |---|---|
 | `exp_tools/tools/run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, `odom_imu_noise.py`, `obstacle_noise.py`, `scan_noise.py`, `tune.py`, `tune_eval.py`, `param_scheduler.py` 등 | 지민혁 (`run_exp.sh` 의 지도 좌표 초기화 부분 이해담, Biased 모드·가이드 기록·`odom=model` (GT 없는 스택으로 실행) 부분 국소이) |
+| `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 (지도 좌표 방식 이해담, 발행·확인·재시도 지민혁). `run_exp.sh` 가 실험 시작 때 파티클 필터 처음 위치를 맞추는 데 씀 |
+| `prepare-b46-run.sh` (저장소 맨 위) | 이해담 (WSL 에서 `docker exec` 로 공식 설정 주행 준비: 기본 스택·PF 초기화·race_manager. `run_demo.sh` 실행 순서의 원본이며 설치하지 않음) |
 | `exp_tools/tools/learn_grid.py`, `learn_log.py`, `speed_sweep.py`, `exp_tools/analysis/robust_summary.py`, `near_miss.py` | 국소이 |
 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/` | 국소이 (Biased-MPPI 실험 기록, B0 ~ B59) |
 | `exp_tools/results/biased_seeds_soi/` | 국소이 (seed별 결과: B46, B59, 최종 후보 T17·B59 같은 330 seed 비교) |

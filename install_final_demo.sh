@@ -18,6 +18,9 @@
 #   bash install_final_demo.sh                 # GitHub main 을 받아 설치 (저장소 밖에서 실행할 때)
 #   REF=<커밋|브랜치|태그> bash install_final_demo.sh
 #   bash /path/to/2026-ADP-Project/install_final_demo.sh   # 받아 둔 저장소로 설치
+#
+# [담당] 지민혁 작성 (함수 step, fail, run_user, backup_file 포함). 국소이: (b) 의 패키지 이름 처리 한 줄 (4e5aea6),
+#        (d) 데모용 init_pf_pose.py 사본 경로 (9ee39ec)
 set -eo pipefail
 
 REPO_URL=${REPO_URL:-https://github.com/qazwsx1121/2026-ADP-Project.git}
@@ -90,6 +93,7 @@ while IFS= read -r f; do
   backup_file "$rel"
   run_user "mkdir -p '$(dirname "$WS/$rel")' && cp '$f' '$WS/$rel'"
   echo "$rel -> $WS/$rel"
+  # 아래 한 줄은 국소이 담당 (4e5aea6)
   case $rel in utilities/nodes/*) pkg=$(echo "$rel" | cut -d/ -f3) ;; *) pkg=${rel%%/*} ;; esac  # 예: frenet_odom_republisher
   CHANGED_PKGS="$CHANGED_PKGS $pkg"
 done < <(find "$SRC/race_stack_changes" -type f ! -name "*.md" ! -name "*.diff" ! -path "*/__pycache__/*" | sort)
