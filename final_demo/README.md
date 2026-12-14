@@ -8,7 +8,7 @@
 | 이해담 | Daldami | 지도 기반 파티클 필터 초기화, 시계 점프 보정, 공식 설정 반영·주행 준비 스크립트, 그래프 플래너 (보관) |
 
 - 저장소 (커밋 기록 포함): `/home/misys/2026-ADP-Project` (GitHub `qazwsx1121/2026-ADP-Project`, main)
-- 이 컨테이너의 `/home/misys` 제출물: `README.md`(이 문서), `install_final_demo.sh`, `git_commit_history.txt`, `final_demo.mp4`(데모 영상), `final_demo/`(실행 스크립트)
+- 이 컨테이너의 `/home/misys` 제출물: `README.md`(이 문서), `install_final_demo.sh`, `git_commit_history.txt`, `final_demo.mp4`(데모 영상), 최종 발표 PDF(`*.pdf`, 슬라이드 노트 형식), `final_demo/`(실행 스크립트)
 
 ## 목차
 1. [레이스 스택 사용법] — 컨테이너를 열고 명령 한 줄로 race stack, RViz, race_manager, 주행 코드를 띄우는 절차
@@ -115,7 +115,7 @@ ros2 launch biased_mppi biased_mppi_launch.xml
 bash /home/misys/install_final_demo.sh
 ```
 1. 소스: `/home/misys/2026-ADP-Project` 가 있으면 그것을, 없으면 GitHub 에서 받습니다 (네트워크 없으면 받아 둔 저장소 사용).
-2. 설치: `biased_mppi` 패키지, 팀 파티클 필터, 공식 평가 설정(교수님 12/11 배포본), `~/final_demo/`, 이 README, 데모 영상 `~/final_demo.mp4`, 커밋 기록 `~/git_commit_history.txt`. 바꾸기 전 파일은 `~/forza_ws/backup_final_demo_<시각>/` 에 보관합니다.
+2. 설치: `biased_mppi` 패키지, 팀 파티클 필터, 공식 평가 설정(교수님 12/11 배포본), `~/final_demo/`, 이 README, 데모 영상 `~/final_demo.mp4`, 최종 발표 PDF(저장소 `final_demo/*.pdf` → `~/`), 커밋 기록 `~/git_commit_history.txt`. 바꾸기 전 파일은 `~/forza_ws/backup_final_demo_<시각>/` 에 보관합니다.
 3. `colcon build` (바뀐 패키지만) 후 설치를 확인합니다. 끝에 `==== [install] 완료 ====` 가 나오면 2단계부터 하면 됩니다.
 
 ---
@@ -188,7 +188,7 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 48개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 49개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
 
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |

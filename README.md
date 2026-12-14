@@ -92,7 +92,7 @@ PF_STAMP_SCAN=2 bash ~/shared_dir/exp_tools/tools/run_cases.sh tag=bB mode=biase
 ## 최종 제출 (12/14)
 - 제출 README (공지의 4개 목차): [`final_demo/README.md`](final_demo/README.md). 설치하면 컨테이너의 `/home/misys/README.md` 가 됩니다.
 - 설치: `bash install_final_demo.sh` (`misys:forza_full` 컨테이너 안). `biased_mppi`(T17), `race_stack_changes/`(팀 파티클 필터, GT 없는 오도메트리), 공식 평가 설정, `~/final_demo/`(실행 스크립트)를 설치·빌드하고
-  `/home/misys/` 에 `README.md`, `install_final_demo.sh`, `git_commit_history.txt`(`git log --stat`), `final_demo.mp4` 를 만듭니다.
+  `/home/misys/` 에 `README.md`, `install_final_demo.sh`, `git_commit_history.txt`(`git log --stat`), `final_demo.mp4`, 최종 발표 PDF(저장소 `final_demo/*.pdf`) 를 만듭니다.
   `git_commit_history.txt` 는 설치할 때의 커밋 기록이므로, 평가 PC 설치 뒤에 main 에 커밋이 더 생기면 다시 설치합니다.
 - 실행 (조교용, 명령 한 줄): `bash ~/final_demo/run_demo.sh <장애물 수 1|3|5> [seed]`. 시뮬레이터, RViz, 파티클 필터, GT 없는 오도메트리(EKF 없음), 공식 출발 자세 초기화(`berlin_start`), race_manager, Biased-MPPI 를 한 번에 띄우고 `Ctrl+C` 로 모두 끕니다.
 - `.mailmap`: `git log`, `git shortlog`, `git blame` 에 GitHub 계정 대신 팀원 이름이 나오게 합니다.
