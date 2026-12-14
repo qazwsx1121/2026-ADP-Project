@@ -8,7 +8,8 @@
 #      race_stack_changes/     (수업 스택에서 고친 파일: 파티클 필터, GT 없는 오도메트리) -> race_stack/ 같은 경로에 덮어씀
 #      final_setting/          (교수님 12/11 배포 공식 평가 설정: sim.yaml, race_manager) -> race_stack/ 같은 경로
 #                              race_stack 원본(git HEAD)과 같을 때만 바꾼다. 이미 다른 버전이 있으면 그대로 두고 알린다
-#      final_demo/             (실행 스크립트, 제출 README, 데모 영상, 발표 PDF) -> /home/misys/final_demo, /home/misys/README.md, /home/misys/final_demo.mp4, /home/misys/*.pdf
+#      README.md               (제출 문서, 저장소 맨 위)        -> /home/misys/README.md
+#      final_demo/             (실행 스크립트, 데모 영상, 발표 PDF) -> /home/misys/final_demo, /home/misys/final_demo.mp4, /home/misys/*.pdf
 #      이 스크립트 사본, git log --stat                       -> /home/misys/install_final_demo.sh, git_commit_history.txt
 #   3) colcon build (biased_mppi + 바뀐 패키지) 후 설치 확인
 #   F1Tenth Gym 시뮬레이터와 race_manager 코드는 고치지 않는다 (공식 배포본을 그대로 넣기만 함).
@@ -120,10 +121,13 @@ CHANGED_PKGS=$(echo $CHANGED_PKGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
 if [ -d "$DEMO_DST" ]; then run_user "mv '$DEMO_DST' '$BACKUP/final_demo'"; fi
 run_user "mkdir -p '$DEMO_DST' && cp '$SRC/final_demo/run_demo.sh' '$SRC/final_demo/init_pf_pose.py' '$DEMO_DST/' && chmod +x '$DEMO_DST/run_demo.sh'"
 echo "run_demo.sh, init_pf_pose.py -> $DEMO_DST/"
-if [ -f "$SRC/final_demo/README.md" ]; then
+# 제출 문서: 저장소 맨 위의 README.md (12/14 전에는 final_demo/README.md)
+README_SRC=$SRC/README.md
+[ -f "$SRC/final_demo/README.md" ] && README_SRC=$SRC/final_demo/README.md
+if [ -f "$README_SRC" ]; then
   [ -f "$TARGET_HOME/README.md" ] && run_user "cp '$TARGET_HOME/README.md' '$BACKUP/home_README.md'"
-  run_user "cp '$SRC/final_demo/README.md' '$TARGET_HOME/README.md'"
-  echo "final_demo/README.md -> $TARGET_HOME/README.md"
+  run_user "cp '$README_SRC' '$TARGET_HOME/README.md'"
+  echo "${README_SRC#$SRC/} -> $TARGET_HOME/README.md"
 fi
 if [ -f "$SRC/final_demo/final_demo.mp4" ]; then
   run_user "cp '$SRC/final_demo/final_demo.mp4' '$TARGET_HOME/final_demo.mp4'"

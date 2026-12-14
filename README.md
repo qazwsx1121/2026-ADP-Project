@@ -8,6 +8,7 @@
 | 이해담 | Daldami | 지도 기반 파티클 필터 초기화, 시계 점프 보정, 공식 설정 반영·주행 준비 스크립트, 그래프 플래너 (보관) |
 
 - 저장소 (커밋 기록 포함): `/home/misys/2026-ADP-Project` (GitHub `qazwsx1121/2026-ADP-Project`, main)
+- 이 문서는 저장소 맨 위의 `README.md` 이고, 설치하면 컨테이너의 `/home/misys/README.md` 가 됩니다. 팀 개발 안내(실험 방법, 작업 규칙)는 저장소의 `DEVELOP.md` 에 있습니다.
 - 이 컨테이너의 `/home/misys` 제출물: `README.md`(이 문서), `install_final_demo.sh`, `git_commit_history.txt`, `final_demo.mp4`(데모 영상), 최종 발표 PDF(`*.pdf`, 슬라이드 노트 형식), `final_demo/`(실행 스크립트)
 
 ## 목차
@@ -188,12 +189,12 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 49개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 50개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
 
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
 |---|---|---|---|
-| 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행, 제출 README), `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/` (SVG-MPPI 튜닝, 헤어핀 가이드, 학습), `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
+| 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행), 제출 README `README.md`, `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/` (SVG-MPPI 튜닝, 헤어핀 가이드, 학습), `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
 | 국소이 | `biased_mppi/` 주행 노드 전체와 설정 (B0 ~ B59, 기본값 T17 반영), GT 없는 최종 스택 `race_stack_changes/stack_master/` 등 통합과 `berlin_model_odom.py` 의 출발 순간 처리 (PR #43), `final_demo/init_pf_pose.py` (GT 모드를 뺀 사본), 파티클 필터 `pose_stamp` 옵션 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `exp_tools/results/biased_seeds_soi/` (B46, B59, T17·B59 330 seed), 학습 도구 `learn_grid.py`, `learn_log.py`, `speed_sweep.py` | `archive/svg_mppi/` 일부 (SVG-MPPI 노드 개선과 학습 결과) |
 | 서병수 | `biased_mppi/config/biased_mppi.yaml` 의 최종 값 T17 (B59 에서 `brake_decel` 8.0, `collision_radius` 0.16, 후진 끔), GT 없는 오도메트리 `berlin_model_odom.py`·출발 `berlin_start.py`·`berlin_sim_launch.xml`·EKF 끄는 launch 인자 (12/10 MPCC 용으로 작성, 원본 `archive/mpcc/berlin_mpcc/race_stack/`) | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구, GT 없는 오도메트리 시험 `gtfree_odom/`, 최종 스택 검증 `P43_verify.md`) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
 | 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
@@ -209,6 +210,7 @@ bash /home/misys/install_final_demo.sh
 | `members/byeongdsu/berlin_mpcc/` → `berlin_mpcc/` | `archive/mpcc/berlin_mpcc/` | `2c21b0a` (12/10), `84ffa41` (12/12) |
 | `exp_tools/results/1211_mpcc/`, `1212_mpcc/` | `archive/mpcc/results/` | `84ffa41` (12/12) |
 | `B46 실험결과.md` | `B46 실험결과(finalsetting 적용 전).md` → 아래 줄 | `a76a454` (12/12) |
+| 맨 위의 `README.md` (팀 개발 안내), `final_demo/README.md` (제출 문서) | `DEVELOP.md`, 맨 위의 `README.md` | 12/14 README 위치 변경 커밋 (PR #50) |
 | 맨 위의 `B46 실험결과(finalsetting 적용 전).md`, `B59 실험결과(finalsetting 적용 후).md`, `1214_T17결과.md`, `1214_B59결과.md` (국소이) | `exp_tools/results/biased_seeds_soi/` | 12/14 저장소 정리 커밋 (`git log --follow` 로 이전 기록 확인) |
 
 ### 최종 코드 (주행에 쓰는 것)
@@ -223,7 +225,7 @@ bash /home/misys/install_final_demo.sh
 | `race_stack_changes/` 의 `base_system_launch.xml`, `frenet_odom_republisher_launch.xml`, `ekf_launch.py`, `setup.py`, `package.xml` | 서병수 (국소이가 최종 스택에 넣음) | `use_ekf`, `ekf_odom_topic` 인자, 노드 등록 |
 | `exp_tools/tools/init_pf_pose.py` | 이해담, 지민혁 | 파티클 필터 처음 위치 (지도 좌표 방식 이해담, 발행·재시도 지민혁) |
 | `final_demo/init_pf_pose.py` | 이해담, 지민혁 (GT 모드를 뺀 데모용 사본: 국소이) | `~/final_demo/` 에 설치되는 수동 재출발 도구 (지도 좌표만) |
-| `install_final_demo.sh`, `final_demo/run_demo.sh`, `final_demo/README.md`, `.mailmap` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김), 제출 문서 |
+| `install_final_demo.sh`, `final_demo/run_demo.sh`, `README.md`(제출 문서), `.mailmap` | 지민혁 | 설치, 한 줄 실행 (순서·재시도는 이해담의 `prepare-b46-run.sh` 를 옮김), 제출 문서 |
 | `prepare-b46-run.sh` | 이해담 | 공식 설정으로 주행 준비 (WSL 에서 컨테이너에 기본 스택·PF 초기화·race_manager) |
 | `final_setting/` | (교수님 배포본) | 이해담이 저장소에 반영. 우리 기여 아님 |
 
