@@ -188,7 +188,7 @@ bash /home/misys/install_final_demo.sh
 - 팀원별 커밋: `cd /home/misys/2026-ADP-Project && git log --stat --author="이름"` (예: `--author="이해담"`).
   저장소의 `.mailmap` 이 GitHub 계정을 팀원 이름으로 바꿔 보여 줍니다 (qazwsx1121 = 지민혁, soi23476 = 국소이, byeongdsu = 서병수, Daldami = 이해담).
 - 한 파일 안에서 함수마다 담당자가 다르면 함수 위에 `abc 함수는 홍길동 담당` 주석을 달았습니다.
-- 작업 기간: 11/19 ~ 12/14, PR 46개 (12/14 오후 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
+- 작업 기간: 11/19 ~ 12/14, PR 48개 (12/14 기준), 각자 자기 계정으로 커밋. PR 은 Create a merge commit 으로 합쳐서 작성자의 커밋이 그대로 남아 있습니다.
 
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
@@ -260,28 +260,30 @@ bash /home/misys/install_final_demo.sh
 
 ## [자체 평가 결과]
 
-`final_demo.mp4` 에 담은 실행의 race_manager 공식 기록입니다. 이 README 의 한 줄 실행(`bash ~/final_demo/run_demo.sh <장애물 수> <seed>`)을
-공식 설정(교수님 배포 `sim.yaml` 출발 자세, session 채점, 180초 또는 session 10랩)으로 돌렸습니다.
+`final_demo.mp4` 에 담은 실행의 race_manager 공식 기록입니다. 최종 코드(Biased-MPPI T17, GT 없는 오도메트리, EKF 없음)를 이 README 대로 설치하고
+한 줄 실행(`bash ~/final_demo/run_demo.sh <장애물 수> <seed>`)으로 공식 설정(교수님 배포 `sim.yaml` 출발 자세, session 채점, 180초 또는 session 10랩)에서 돌렸습니다.
 best lap time 은 랩 수가 가장 많은 session(highest lap count) 안에서 나온 최고 랩 시간입니다.
 
 | 항목 | 값 |
 |---|---|
-| obs1_best_lap_time | 9.41 s |
+| obs1_best_lap_time | 9.391 s |
 | obs1_highest_lap_count | 10 |
-| obs3_best_lap_time | 9.641 s |
+| obs3_best_lap_time | 9.619 s |
 | obs3_highest_lap_count | 10 |
-| obs5_best_lap_time | 9.84 s |
+| obs5_best_lap_time | 9.681 s |
 | obs5_highest_lap_count | 10 |
 
-| 영상 순서 | 장애물 | seed | 실행 명령 | 영상 안 시각 (계측 시작 ~ 10랩 끝) | 충돌 | 공식 기록 파일 (저장소 `exp_tools/results/1213_final/demo/`) |
+| 영상 순서 | 장애물 | seed | 실행 명령 | 영상 안 시각 (계측 시작 ~ 10랩 끝) | 충돌 | 공식 기록 파일 (저장소 `exp_tools/results/1213_final/demo_1214/`) |
 |---|---|---|---|---|---|---|
-| 1 | 1 | 31 | `bash ~/final_demo/run_demo.sh 1 31` | 0:03 ~ 1:40 | 0 | `o1_s31_race_result_20261213_161348.json` (`.png`) |
-| 2 | 3 | 31 | `bash ~/final_demo/run_demo.sh 3 31` | 1:44 ~ 3:25 | 0 | `o3_s31_race_result_20261213_160721.json` (`.png`) |
-| 3 | 5 | 512 | `bash ~/final_demo/run_demo.sh 5 512` | 3:29 ~ 5:12 | 0 | `o5_s512_race_result_20261213_160925.json` (`.png`) |
+| 1 | 1 | 31 | `bash ~/final_demo/run_demo.sh 1 31` | 0:03 ~ 1:39 | 0 | `o1_s31_race_result_20261214_144513.json` (`.png`) |
+| 2 | 3 | 31 | `bash ~/final_demo/run_demo.sh 3 31` | 1:44 ~ 3:23 | 0 | `o3_s31_race_result_20261214_145125.json` (`.png`) |
+| 3 | 5 | 512 | `bash ~/final_demo/run_demo.sh 5 512` | 3:28 ~ 5:10 | 0 | `o5_s512_race_result_20261214_144916.json` (`.png`) |
 
-- 영상: `/home/misys/final_demo.mp4` (5분 15초, 장애물 1, 3, 5 개 순서로 이어 붙임. 왼쪽 race_manager 기록판, 오른쪽 RViz). 2026-12-13 학교 PC, 최종 설정 T17
+- 영상: `/home/misys/final_demo.mp4` (5분 12초, 장애물 1, 3, 5 개 순서로 이어 붙임. 왼쪽 race_manager 기록판, 오른쪽 RViz). 2026-12-14 학교 PC, main(PR #47)을 `install_final_demo.sh` 로 설치한 상태
 - 세 주행 모두 첫 session 에서 10랩을 채워 session 이 끝났습니다 (기록판 "SESSION 1 ENDED 10 laps"). 그래서 highest lap count 는 10 이고 best lap 은 그 session 안의 값입니다.
-- 같은 날 T17 로 돌린 공식 주행 18개 (장애물 1개 8번, 3개 5번, 5개 5번)가 모두 첫 session 10랩 무충돌이었고, 그중 장애물 수마다 최고 랩이 가장 짧은 주행을 영상에 넣었습니다 (목록: `exp_tools/results/1213_final/README.md` 4절).
-- 참고 (개발 중 측정, 실험 도구 `exp_tools`, IMU/odom 노이즈 켬, 첫 충돌에서 종료): T17 학교 PC 21경우 (장애물 1 / 3 / 5 개 × seed 8, 31, 64, 256, 512, 777, 1234, 경우마다 1회)
-  19/21 완주 (장애물 1개 7/7, 3개 5/7, 5개 7/7), 최고 랩 평균 9.601 / 9.798 / 9.938 s. 실패 2번은 장애물 3개 seed 8, 256 의 s ≈ 18 ~ 20 m 장애물 충돌.
-  같은 조건 B59NR (후진만 끈 B59) 도 19/21. 자세한 표: `exp_tools/results/1213_final/README.md`, 서병수 seed 41 ~ 60 비교: `exp_tools/results/1213_biased_byeongdsu/README.md`
+- 경우마다 한 번씩 돌렸습니다. 장애물 3개 seed 31 은 첫 녹화의 화면 배치(기록판 창 크기)가 잘못 찍혀 한 번 더 돌려 넣었습니다 (첫 녹화도 10랩 무충돌, 최고 랩 9.72 s).
+  같은 날 녹화 전에 같은 세 경우를 돌린 결과도 모두 10랩 무충돌이었습니다 (최고 랩 9.39 / 9.63 / 9.68 s).
+- 참고 (개발 중 측정, 최종 스택과 같은 GT 없는 오도메트리):
+  - 학교 PC 한 줄 실행 21경우 (장애물 1 / 3 / 5 개 × seed 8, 31, 64, 256, 512, 777, 1234, 경우마다 1회): 21/21 첫 session 10랩 무충돌, 최고 랩 평균 9.448 / 9.643 / 9.804 s
+    (출발 순간 처리를 같은 방식으로 넣은 지민혁 시험판, 12/13 밤. 표: `exp_tools/results/1213_final/README.md` 5절)
+  - 서병수 PR #43 스택 검증 (실험 도구, IMU/odom 노이즈 켬, 180초 또는 10랩, 어려운 seed 위주 92회): 79/92 완주 (10랩, 충돌 0) (`exp_tools/results/1213_biased_byeongdsu/P43_verify.md`)
