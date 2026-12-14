@@ -1,5 +1,11 @@
 // svg_mppi_node.cpp
 //
+// [담당] 이 파일의 함수는 모두 지민혁 담당 (12/14 git blame 기준 2073줄 모두 지민혁 커밋, 11/19 1ad0fb1 ~ 12/10 068e53d).
+//   build_reference_sdf, build_local_costmap, control_loop 는 공식 ROS 1 노드를 지민혁이 ROS 2 로 옮긴 것이고,
+//   compute_guide (가이드 경로 DP), on_params·rebuild_loop (주행 중 파라미터 변경), pure_pursuit_steer, sg_smooth_steer 등은 지민혁이 새로 작성.
+//   국소이의 노드 수정 (12/07 시계 점프 수정 반영, 12/08 ~ 12/09 실험 C1 ~ C28) 은 커밋 기록에 있고 이 보관본 코드에는 들어 있지 않음
+//   (guide.curv_alat 은 국소이 C23 과 이름이 같지만, 여기 있는 것은 지민혁의 12/08 구현으로 코드가 다름).
+//
 // ROS 2 (Humble) wrapper that runs the OFFICIAL SVG-MPPI solver
 // (kohonda/proj-svg_mppi, ICRA 2024) inside the ForzaETH race stack.
 //

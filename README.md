@@ -194,7 +194,7 @@ bash /home/misys/install_final_demo.sh
 ### 팀원별 요약 (`git log --stat --author="이름"` 의 파일을 지금 경로로 정리)
 | 팀원 | 최종 코드·제출물 | 실험·검증 기록 | 중간 결과물 (최종 코드 아님) |
 |---|---|---|---|
-| 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행), 제출 README `README.md`, `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/` (SVG-MPPI 튜닝, 헤어핀 가이드, 학습), `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
+| 지민혁 | 팀 파티클 필터 `race_stack_changes/particle_filter/` (속도 기반 이동량, 시계 점프·EKF 멈춤 대응), `init_pf_pose.py` 의 발행·확인·재시도, `install_final_demo.sh`, `final_demo/` (한 줄 실행), 제출 README `README.md`, `apply_to_pc.sh`, `.mailmap` | `exp_tools/tools/` 의 평가 방식 실험 도구 (`run_exp.sh`, `run_cases.sh`, `exp_monitor.py`, 노이즈 노드 3개, 학습 `tune*.py`), `exp_tools/results/1212_final/`, `1213_final/` | `archive/svg_mppi/`: 11/19 ~ 12/10 팀 주행 코드였던 SVG-MPPI 의 ROS 2 연결 노드 `svg_mppi/src/svg_mppi_node.cpp` 전체 (2073줄: 공식 ROS 1 노드 3개 이식, 가이드 경로 DP, 주행 중 파라미터 변경, 좁은 틈 감속, Pure Pursuit 컨트롤러), 공식 코드에 더한 `steer_rate_cost`, 튜닝·학습, 헤어핀 가이드. `archive/mpcc/` 일부 (장애물 쌍 검사 `weave_pairs`) |
 | 국소이 | `biased_mppi/` 주행 노드 전체와 설정 (B0 ~ B59, 기본값 T17 반영), GT 없는 최종 스택 `race_stack_changes/stack_master/` 등 통합과 `berlin_model_odom.py` 의 출발 순간 처리 (PR #43), `final_demo/init_pf_pose.py` (GT 모드를 뺀 사본), 파티클 필터 `pose_stamp` 옵션 | `exp_tools/results/1210_biased/`, `1211_biased/`, `exp_tools/configs/exp1211/`, `exp_tools/results/biased_seeds_soi/` (B46, B59, T17·B59 330 seed), 학습 도구 `learn_grid.py`, `learn_log.py`, `speed_sweep.py` | `archive/svg_mppi/` 일부 (SVG-MPPI 노드 개선과 학습 결과) |
 | 서병수 | `biased_mppi/config/biased_mppi.yaml` 의 최종 값 T17 (B59 에서 `brake_decel` 8.0, `collision_radius` 0.16, 후진 끔), GT 없는 오도메트리 `berlin_model_odom.py`·출발 `berlin_start.py`·`berlin_sim_launch.xml`·EKF 끄는 launch 인자 (12/10 MPCC 용으로 작성, 원본 `archive/mpcc/berlin_mpcc/race_stack/`) | `exp_tools/results/1213_biased_byeongdsu/` (Biased-MPPI 튜닝 B54 → T17, 실패 원인 분석, 공식 세션·재출발 시험 도구, GT 없는 오도메트리 시험 `gtfree_odom/`, 최종 스택 검증 `P43_verify.md`) | `archive/mpcc/` (MPCC 후보), `archive/members/byeongdsu/` (MPPI → End-to-End SAC → Residual SAC) |
 | 이해담 | `init_pf_pose.py` 의 지도 좌표 초기화, `biased_mppi/src/pose_stamp_clock.hpp` (시계 점프 때 위치 나이 계산), 공식 설정 `final_setting/` 반영, `prepare-b46-run.sh` (`run_demo.sh` 의 실행 순서 원본) | | `archive/members/daldami/` (그래프 플래너, 시계 점프 보정 원본) |
@@ -245,7 +245,7 @@ bash /home/misys/install_final_demo.sh
 ### 중간 결과물 (최종 코드 아님, 팀 합의로 기록 보관)
 | 폴더 | 담당 | 내용 |
 |---|---|---|
-| `archive/svg_mppi/` | 지민혁, 국소이 | 11/19 ~ 12/10 SVG-MPPI (공식 번들 + 튜닝, 헤어핀 가이드, 학습). 12/10 회의에서 중단 |
+| `archive/svg_mppi/` | 지민혁, 국소이 | 11/19 ~ 12/10 SVG-MPPI (공식 번들 + 튜닝, 헤어핀 가이드, 학습). 12/10 회의에서 중단. ROS 2 연결 노드 `svg_mppi_node.cpp` 와 설정은 지민혁 (지금 내용 전부, 파일 맨 위 담당 주석), 국소이는 노드 수정 (12/07 시계 점프 수정 반영, 12/08 ~ 12/09 실험 C1 ~ C28, 커밋 기록)과 학습 결과 |
 | `archive/mpcc/` | 서병수 (개선 일부 지민혁) | 12/10 ~ 12/12 MPCC 후보. 장애물 5개 랩당 실패 9~13% 로 Biased-MPPI 채택 |
 | `archive/members/byeongdsu/` | 서병수 | MPPI → End-to-End SAC → Residual SAC 조사 |
 | `archive/members/daldami/` | 이해담 | 그래프 플래너 기준선, 시계 점프 위치 보정 |

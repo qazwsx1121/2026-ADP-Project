@@ -3,6 +3,10 @@
 > - 보관 직전 main의 마지막 커밋은 `b1170e9`입니다. 그 시점의 전체 파일은 `git checkout b1170e9`로 볼 수 있습니다.
 > - 본문의 링크 중 `svg_mppi/`, `proj-svg_mppi/`, `docs/`는 이 폴더 안에 있습니다. `svg_mppi_exp/`(실험 도구·결과)는 저장소 루트에 있습니다. 12/10 정리 때 이름을 `exp_tools/`로 바꿨으므로 `../../exp_tools/`로 찾으면 됩니다 (본문의 `~/shared_dir/svg_mppi_exp` 명령도 같음).
 > - 여기 있는 `install_final_demo.sh`는 SVG-MPPI를 설치하는 예전 버전입니다.
+> - **담당 (12/14 git blame 으로 확인)**: 맨 아래 "최종 제출 안내" 절은 SVG-MPPI 시절 초안이라 제출에 쓰지 않았습니다. 그 절의 담당 표만 12/14 에 확인한 값으로 고쳤습니다. 제출 문서는 저장소 맨 위의 `README.md` 입니다.
+>   - `svg_mppi/` (ROS 2 연결 노드 `svg_mppi_node.cpp` 2073줄, 설정 yaml, launch, CMake): **지민혁** (지금 내용 전부). 11/19 ~ 12/10 팀의 주행 코드
+>   - `proj-svg_mppi/`: 공식 코드. 추가한 함수 `steer_rate_cost`(`common.q_steer_rate`)만 지민혁
+>   - 국소이: 노드 수정 (12/07 시계 점프 수정 반영, 12/08 ~ 12/09 실험 C1 ~ C28, 커밋 기록), 학습 결과. 보관본 코드에는 들어 있지 않음
 
 # 2026-ADP-Project
 
@@ -145,7 +149,7 @@ bash ~/shared_dir/svg_mppi_exp/tools/train.sh berlin_noise params=$C/<설정>.ya
 
 ---
 
-# 최종 제출 안내 (`/home/misys/README.md`용)
+# (12/10 이전 초안, 제출에 쓰지 않음) 최종 제출 안내
 
 ## [레이스 스택 사용법]
 
@@ -211,12 +215,11 @@ ros2 launch race_manager race_manager_launch.xml map_name:=berlin seed:=2026 num
 
 | 파일 | 담당자 | 구현 내용 |
 |---|---|---|
-| `svg_mppi/src/svg_mppi_node.cpp` | 미확인(`git log --stat --author`로 확인 필요) | ROS 2 연결 노드 |
-| `race_stack_changes/particle_filter/particle_filter/particle_filter.py` | 미확인 | 오도메트리 이동량 계산 수정 |
-| `svg_mppi_exp/tools/` | 미확인 | 실험·학습 도구 |
+| `svg_mppi/src/svg_mppi_node.cpp` | 지민혁 (12/14 git blame: 2073줄 모두) | ROS 2 연결 노드: 공식 ROS 1 노드 3개 이식, 가이드 경로 DP, 주행 중 파라미터 변경, 좁은 틈 감속, Pure Pursuit 컨트롤러 |
+| `race_stack_changes/particle_filter/particle_filter/particle_filter.py` | 지민혁 (`pose_stamp` 옵션만 국소이) | 오도메트리 이동량 계산 수정 (최종 코드에도 쓰임) |
+| `svg_mppi_exp/tools/` (지금 `exp_tools/tools/`) | 지민혁 (`learn_grid.py`, `learn_log.py`, `speed_sweep.py` 는 국소이) | 실험·학습 도구 |
 
-- Git 작성자는 현재 `qazwsx1121`, `지민혁` 두 이름만 확인됩니다. 팀원(지민혁, 이해담, 국소이, 서병수)별 담당은 실제 기록 확인 후 채웁니다. 임의로 지정하지 않았습니다.
-- 최종 코드에서 제외된 실험 코드 여부: **미확인**.
+- 12/14 확인: 팀원별 담당은 저장소 맨 위 `README.md` 의 [내부 조사가 요구되는 파일들] 에 있습니다. SVG-MPPI 는 12/10 에 중단해 최종 코드에 포함되지 않았습니다.
 
 ## [자체 평가 결과]
 
